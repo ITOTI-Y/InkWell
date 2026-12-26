@@ -29,6 +29,7 @@ export type SlotEdit =
       readonly positive_prompt: string;
       readonly negative_prompt: string;
       readonly strength: number;
+      readonly noise?: number;
     }
   | {
       readonly kind: "inpaint";
@@ -96,7 +97,7 @@ export function build_novelai_edit_request(
         ...fit_novelai_canvas(edit.source),
         image_asset_id,
         strength: edit.strength,
-        noise: 0,
+        noise: edit.noise ?? 0,
       };
     case "inpaint": {
       if (context.mask_asset_id === undefined) {

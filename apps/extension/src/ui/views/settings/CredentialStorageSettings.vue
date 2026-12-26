@@ -1,24 +1,34 @@
 <script setup lang="ts">
 import type { CredentialStorageMode, TavernCanvasSettings } from "@tavern-canvas/contracts";
+import { KeyRound, Lock, ShieldCheck, Unlock } from "lucide-vue-next";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import AppButton from "../../components/AppButton.vue";
-import ConfirmDialog from "../../components/ConfirmDialog.vue";
-import FieldGroup from "../../components/FieldGroup.vue";
-import SegmentedControl from "../../components/SegmentedControl.vue";
-import type { StudioController } from "../../controllers/studio_controller.js";
 import {
   BROWSER_SECRET_MINIMUM_PASSPHRASE_LENGTH,
   type BrowserSecretVaultStatus,
 } from "../../../storage/browser_secret_vault.js";
-import styles from "./settings_styles.js";
+import AppButton from "../../components/AppButton.vue";
+import AppIcon from "../../components/AppIcon.vue";
+import AppInput from "../../components/AppInput.vue";
+import ConfirmDialog from "../../components/ConfirmDialog.vue";
+import FieldGroup from "../../components/FieldGroup.vue";
+import SegmentedControl from "../../components/SegmentedControl.vue";
+import SectionCard from "../../components/layout/SectionCard.vue";
+import type { ProviderProfileSummary } from "../../contracts/ui_capabilities.js";
+import type { StudioController } from "../../controllers/studio_controller.js";
 
-const props = defineProps<{
-  readonly settings: TavernCanvasSettings | null;
-  readonly vaultStatus: BrowserSecretVaultStatus;
-  readonly controller: StudioController;
-}>();
+const props = withDefaults(
+  defineProps<{
+    readonly settings: TavernCanvasSettings | null;
+    readonly vaultStatus: BrowserSecretVaultStatus;
+    readonly profiles?: readonly ProviderProfileSummary[];
+    readonly controller: StudioController;
+  }>(),
+  {
+    profiles: () => [],
+  },
+);
 
 const { t } = useI18n();
 const passphrase = ref("");
@@ -29,11 +39,11 @@ const reset_open = ref(false);
 
 const mode_options = computed(() => [
   { value: "browser_device", label: t("settings.credential_storage.modes.browser_device") },
-  { value: "host", label: t("settings.credential_storage.modes.host") },
   {
     value: "browser_encrypted",
     label: t("settings.credential_storage.modes.browser_encrypted"),
   },
+  { value: "host", label: t("settings.credential_storage.modes.host") },
 ]);
 
 const mode = computed<string>({
@@ -64,10 +74,49 @@ const status_label = computed(() => {
   }
 });
 
+const header_badge = computed<{ readonly label: string; readonly tone: string }>(() => {
+  if (mode.value === "browser_device") {
+    return {
+      label: t("settings.credential_storage.device_ready_badge"),
+      tone: "iw-badge--success",
+    };
+  }
+  if (mode.value === "host") {
+    return {
+      label: t("settings.credential_storage.host_managed_badge"),
+      tone: "iw-badge--accent",
+    };
+  }
+  const tone =
+    props.vaultStatus.state === "unlocked"
+      ? "iw-badge--success"
+      : props.vaultStatus.state === "locked"
+        ? "iw-badge--warning"
+        : props.vaultStatus.state === "error" || props.vaultStatus.state === "unavailable"
+          ? "iw-badge--error"
+          : "";
+  return { label: status_label.value, tone };
+});
+
 const vault_failure_message = computed(() =>
   props.vaultStatus.state === "error"
     ? t("settings.credential_storage.error")
     : t("settings.credential_storage.unavailable"),
+);
+
+const cloud_inventory = computed(() =>
+  props.profiles
+    .filter(
+      (profile) =>
+        profile.provider_id === "novelai" ||
+        profile.provider_id === "openai_image" ||
+        profile.provider_id === "google_image",
+    )
+    .map((profile) => ({
+      id: profile.id,
+      name: profile.display_name,
+      configured: profile.credential_reference !== null,
+    })),
 );
 
 function clear_inputs(): void {
@@ -169,36 +218,52 @@ async function reset_vault(): Promise<void> {
 </script>
 
 <template>
-  <div :class="styles.section" data-testid="credential-storage-settings">
-    <div :class="styles.section_header">
-      <h2 :class="styles.section_title">{{ t("settings.sections.credential_storage") }}</h2>
-      <span
-        v-if="mode === 'browser_encrypted'"
-        :class="styles.status_text"
-        :data-tone="vaultStatus.state === 'unlocked' ? 'success' : undefined"
-      >
-        {{ status_label }}
+  <SectionCard
+    :title="t('settings.sections.credential_storage')"
+    :subtitle="t('settings.credential_storage.mode_hint')"
+    data-testid="credential-storage-settings"
+  >
+    <template #header-action>
+      <span class="iw-badge iw-badge--pill" :class="header_badge.tone">
+        {{ header_badge.label }}
       </span>
-    </div>
+    </template>
 
-    <div :class="styles.vault_mode_row">
-      <div :class="styles.profile_identity">
-        <span :class="styles.profile_name">{{ t("settings.credential_storage.mode_label") }}</span>
-        <span :class="styles.profile_meta">{{ t("settings.credential_storage.mode_hint") }}</span>
+    <div class="iw-field">
+      <span class="iw-label">{{ t("settings.credential_storage.mode_label") }}</span>
+      <div class="max-w-full overflow-x-auto">
+        <SegmentedControl
+          v-model="mode"
+          :options="mode_options"
+          :label="t('settings.credential_storage.mode_label')"
+          :disabled="settings === null"
+        />
       </div>
-      <SegmentedControl
-        v-model="mode"
-        :options="mode_options"
-        :label="t('settings.credential_storage.mode_label')"
-        :disabled="settings === null"
-      />
     </div>
 
-    <div v-if="mode === 'browser_encrypted'" :class="styles.vault_controls">
+    <div
+      v-if="mode === 'browser_device'"
+      class="flex items-start gap-2.5 rounded-lg bg-[var(--iw-success-soft)] px-3.5 py-3 text-[13px] leading-relaxed text-[var(--iw-text)]"
+    >
+      <AppIcon :icon="ShieldCheck" :size="16" class="mt-0.5 shrink-0 text-[var(--iw-success)]" />
+      <span>{{ t("settings.credential_storage.device_callout") }}</span>
+    </div>
+
+    <div
+      v-else-if="mode === 'host'"
+      class="flex items-start gap-2.5 rounded-lg bg-[var(--iw-accent-soft)] px-3.5 py-3 text-[13px] leading-relaxed text-[var(--iw-text-secondary)]"
+    >
+      <AppIcon :icon="KeyRound" :size="16" class="mt-0.5 shrink-0 text-[var(--iw-accent-text)]" />
+      <span>{{ t("settings.credential_storage.host_callout") }}</span>
+    </div>
+
+    <div
+      v-else
+      class="iw-stack iw-stack--sm rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-4"
+    >
       <p
         v-if="vaultStatus.state === 'unavailable' || vaultStatus.state === 'error'"
-        :class="styles.status_text"
-        data-tone="error"
+        class="iw-field-error m-0"
         role="alert"
       >
         {{ vault_failure_message }}
@@ -215,35 +280,37 @@ async function reset_vault(): Promise<void> {
           required
         >
           <template #default="{ fieldId, describedBy }">
-            <input
+            <AppInput
               :id="fieldId"
               v-model="passphrase"
               type="password"
               autocomplete="new-password"
-              :aria-describedby="describedBy"
-              :class="styles.text_input"
+              :described-by="describedBy"
               data-testid="browser-vault-passphrase"
             />
           </template>
         </FieldGroup>
         <FieldGroup :label="t('settings.credential_storage.confirm_passphrase_label')" required>
           <template #default="{ fieldId, describedBy }">
-            <input
+            <AppInput
               :id="fieldId"
               v-model="confirmation"
               type="password"
               autocomplete="new-password"
-              :aria-describedby="describedBy"
-              :class="styles.text_input"
+              :described-by="describedBy"
               data-testid="browser-vault-passphrase-confirmation"
             />
           </template>
         </FieldGroup>
-        <AppButton
-          :label="t('settings.credential_storage.initialize_action')"
-          :pending="pending"
-          @click="initialize_vault"
-        />
+        <div class="flex justify-end">
+          <AppButton
+            :label="t('settings.credential_storage.initialize_action')"
+            variant="primary"
+            size="sm"
+            :pending="pending"
+            @click="void initialize_vault()"
+          />
+        </div>
       </template>
 
       <template v-else-if="vaultStatus.state === 'locked'">
@@ -253,42 +320,109 @@ async function reset_vault(): Promise<void> {
           required
         >
           <template #default="{ fieldId, describedBy }">
-            <input
-              :id="fieldId"
-              v-model="passphrase"
-              type="password"
-              autocomplete="current-password"
-              :aria-describedby="describedBy"
-              :class="styles.text_input"
-              data-testid="browser-vault-passphrase"
-              @keydown.enter="unlock_vault"
-            />
+            <div class="iw-row">
+              <div class="min-w-[160px] flex-1">
+                <AppInput
+                  :id="fieldId"
+                  v-model="passphrase"
+                  type="password"
+                  autocomplete="current-password"
+                  :described-by="describedBy"
+                  data-testid="browser-vault-passphrase"
+                  @keydown.enter="void unlock_vault()"
+                />
+              </div>
+              <AppButton
+                :label="t('settings.credential_storage.unlock_action')"
+                :icon="Unlock"
+                variant="primary"
+                size="sm"
+                :pending="pending"
+                @click="void unlock_vault()"
+              />
+              <AppButton
+                :label="t('settings.credential_storage.reset_action')"
+                variant="destructive"
+                size="sm"
+                @click="reset_open = true"
+              />
+            </div>
           </template>
         </FieldGroup>
-        <AppButton
-          :label="t('settings.credential_storage.unlock_action')"
-          :pending="pending"
-          @click="unlock_vault"
-        />
       </template>
 
-      <div v-else :class="styles.vault_unlocked_actions">
-        <AppButton
-          :label="t('settings.credential_storage.lock_action')"
-          variant="secondary"
-          :pending="pending"
-          @click="lock_vault"
-        />
-        <AppButton
-          :label="t('settings.credential_storage.reset_action')"
-          variant="destructive"
-          @click="reset_open = true"
-        />
+      <div v-else class="iw-row iw-row--between">
+        <div class="iw-row">
+          <AppIcon :icon="Unlock" :size="15" class="text-[var(--iw-success)]" />
+          <span class="text-[13px] font-medium text-[var(--iw-text)]">{{ status_label }}</span>
+        </div>
+        <div class="iw-row">
+          <AppButton
+            :label="t('settings.credential_storage.lock_action')"
+            :icon="Lock"
+            variant="soft"
+            size="xs"
+            :pending="pending"
+            @click="void lock_vault()"
+          />
+          <AppButton
+            :label="t('settings.credential_storage.reset_action')"
+            variant="destructive"
+            size="xs"
+            @click="reset_open = true"
+          />
+        </div>
       </div>
 
-      <p v-if="error" :class="styles.status_text" data-tone="error" role="alert">
-        {{ error }}
-      </p>
+      <p v-if="error" class="iw-field-error m-0" role="alert">{{ error }}</p>
+    </div>
+
+    <!-- Protected Credential Inventory (status only, zero plaintext or secret_reference strings) -->
+    <div
+      class="flex flex-col gap-2 rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] px-4 py-3"
+    >
+      <span class="iw-label text-[12.5px]">{{
+        t("settings.credential_storage.inventory_title")
+      }}</span>
+      <div class="flex flex-col divide-y divide-[var(--iw-hairline)]">
+        <div
+          v-for="item in cloud_inventory"
+          :key="item.id"
+          class="flex items-center justify-between gap-2 py-1.5 text-[12.5px]"
+        >
+          <span class="truncate text-[var(--iw-text-secondary)]">{{ item.name }}</span>
+          <span class="iw-badge" :class="item.configured && 'iw-badge--success'">
+            {{
+              item.configured
+                ? t("settings.credential_storage.inventory_protected")
+                : t("settings.credential_storage.inventory_unset")
+            }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-2 py-1.5 text-[12.5px]">
+          <span class="text-[var(--iw-text-secondary)]">
+            {{ t("settings.credential_storage.inventory_deepl") }}
+          </span>
+          <span class="iw-badge iw-badge--accent">
+            {{ t("settings.credential_storage.modes.host") }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-2 py-1.5 text-[12.5px]">
+          <span class="text-[var(--iw-text-secondary)]">
+            {{ t("settings.credential_storage.inventory_hf") }}
+          </span>
+          <span
+            class="iw-badge"
+            :class="settings?.vocabulary_remote.token_saved && 'iw-badge--success'"
+          >
+            {{
+              settings?.vocabulary_remote.token_saved
+                ? t("settings.credential_storage.inventory_protected")
+                : t("settings.credential_storage.inventory_unset")
+            }}
+          </span>
+        </div>
+      </div>
     </div>
 
     <ConfirmDialog
@@ -299,7 +433,7 @@ async function reset_vault(): Promise<void> {
       :cancel-label="t('common.actions.cancel')"
       :pending="pending"
       @update:open="reset_open = $event"
-      @confirm="reset_vault"
+      @confirm="void reset_vault()"
     />
-  </div>
+  </SectionCard>
 </template>

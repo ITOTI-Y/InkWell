@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { SwitchRoot, SwitchThumb } from "reka-ui";
+import {
+  SwitchControl,
+  SwitchHiddenInput,
+  SwitchLabel,
+  SwitchRoot,
+  SwitchThumb,
+} from "@ark-ui/vue/switch";
 import { computed } from "vue";
 
 import { drop_undefined } from "./_prop_utils.js";
-import styles from "./components_styles.js";
 
 const props = withDefaults(
   defineProps<{
@@ -18,9 +23,9 @@ const props = withDefaults(
   {
     labelHidden: false,
     description: undefined,
+    disabled: false,
     id: undefined,
     describedBy: undefined,
-    disabled: false,
   },
 );
 
@@ -28,11 +33,11 @@ const emit = defineEmits<{
   "update:modelValue": [value: boolean];
 }>();
 
-function handle_update(value: boolean): void {
-  emit("update:modelValue", value);
+function handle_update(checked: boolean): void {
+  emit("update:modelValue", checked);
 }
 
-const root_props = computed(() =>
+const input_props = computed(() =>
   drop_undefined({
     id: props.id,
     "aria-describedby": props.describedBy,
@@ -42,20 +47,19 @@ const root_props = computed(() =>
 </script>
 
 <template>
-  <label :class="styles.switchRow" :data-disabled="disabled ? '' : undefined">
-    <span v-if="!labelHidden" :class="styles.switchLabelGroup">
-      <span :class="styles.switchLabel">{{ label }}</span>
-      <span v-if="description" :class="styles.switchDescription">{{ description }}</span>
-    </span>
-    <SwitchRoot
-      v-bind="root_props"
-      class="tc-interactive"
-      :class="styles.switchRoot"
-      :model-value="modelValue"
-      :disabled="disabled"
-      @update:model-value="handle_update"
-    >
-      <SwitchThumb :class="styles.switchThumb" />
-    </SwitchRoot>
-  </label>
+  <SwitchRoot
+    class="iw-switch-row"
+    :checked="modelValue"
+    :disabled="disabled"
+    @update:checked="handle_update"
+  >
+    <SwitchLabel v-if="!labelHidden" class="iw-field-meta">
+      <span class="iw-label">{{ label }}</span>
+      <span v-if="description" class="iw-hint">{{ description }}</span>
+    </SwitchLabel>
+    <SwitchControl class="iw-switch-track">
+      <SwitchThumb class="iw-switch-thumb" />
+    </SwitchControl>
+    <SwitchHiddenInput v-bind="input_props" role="switch" :aria-checked="modelValue" />
+  </SwitchRoot>
 </template>

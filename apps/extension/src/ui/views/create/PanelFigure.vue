@@ -5,12 +5,10 @@ import { useI18n } from "vue-i18n";
 
 import AppButton from "../../components/AppButton.vue";
 import AppIcon from "../../components/AppIcon.vue";
-import component_styles from "../../components/components_styles.js";
 import IconButton from "../../components/IconButton.vue";
-import TagInput from "../../components/TagInput.vue";
+import PromptCodeEditor from "../../components/editors/PromptCodeEditor.vue";
 import type { CreationScene } from "../../../modules/creation/creation_record.js";
 import CreationImage from "./CreationImage.vue";
-import styles from "./create_styles.js";
 
 const props = defineProps<{
   readonly scene: CreationScene;
@@ -46,31 +44,48 @@ const aspect_ratio = computed(
   () => `${String(props.scene.size.width)} / ${String(props.scene.size.height)}`,
 );
 const caption = computed(() => props.scene.scene || props.scene.positive_prompt);
+const has_error = computed(() => props.scene.last_error !== null || failed.value);
 </script>
 
 <template>
-  <figure :class="styles.panel" :data-layout="layout">
-    <div :class="styles.panel_frame" :style="{ aspectRatio: aspect_ratio }">
-      <div v-if="pending" :class="styles.panel_state">
-        <span :class="component_styles.appButtonSpinner" aria-hidden="true">
-          <AppIcon :icon="LoaderCircle" />
+  <figure
+    class="iw-card iw-card--flush m-0 min-w-0"
+    :data-layout="layout"
+    data-testid="panel-figure"
+  >
+    <div
+      class="relative w-full overflow-hidden bg-[var(--iw-sunken)]"
+      :style="{ aspectRatio: aspect_ratio }"
+    >
+      <div
+        v-if="pending"
+        class="flex flex-col items-center justify-center gap-2.5 w-full h-full p-4 text-center text-xs text-[var(--iw-text-muted)]"
+        data-testid="panel-pending-state"
+      >
+        <span class="inline-flex animate-spin text-[var(--iw-accent)]" aria-hidden="true">
+          <AppIcon :icon="LoaderCircle" :size="20" />
         </span>
-        {{ t("create.panel_pending") }}
+        <span class="font-medium text-[var(--iw-text-secondary)]">
+          {{ t("create.panel_pending") }}
+        </span>
       </div>
+
       <CreationImage
         v-else-if="scene.active_image_id !== null && !failed"
         :key="scene.active_image_id"
         :image-id="scene.active_image_id"
         :alt="caption"
         :read-image="readImage"
-        :image-class="styles.panel_image"
+        image-class="block w-full h-full object-cover"
         zoomable
         @failed="failed = true"
       />
+
       <div
         v-else
-        :class="styles.panel_state"
-        :data-error="String(scene.last_error !== null || failed)"
+        class="flex flex-col items-center justify-center gap-1.5 w-full h-full p-4 text-center text-xs"
+        :class="has_error ? 'text-[var(--iw-error)]' : 'text-[var(--iw-text-muted)]'"
+        :data-error="String(has_error)"
       >
         {{
           failed
@@ -80,8 +95,18 @@ const caption = computed(() => props.scene.scene || props.scene.positive_prompt)
               : t("create.panel_empty")
         }}
       </div>
-      <span v-if="numbered" :class="styles.panel_number">{{ index + 1 }}</span>
-      <span v-if="layout === 'page'" :class="styles.panel_tools">
+
+      <span
+        v-if="numbered"
+        class="absolute top-2 left-2 z-10 inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-[rgba(14,14,20,0.76)] backdrop-blur-md text-[#f5f3ee] iw-mono text-xs font-semibold"
+      >
+        {{ index + 1 }}
+      </span>
+
+      <span
+        v-if="layout === 'page'"
+        class="absolute top-2 right-2 z-10 inline-flex items-center gap-1 p-1 rounded-[10px] bg-[rgba(14,14,20,0.68)] backdrop-blur-md text-[#f5f3ee]"
+      >
         <IconButton
           :icon="RefreshCw"
           size="sm"
@@ -98,27 +123,42 @@ const caption = computed(() => props.scene.scene || props.scene.positive_prompt)
         />
       </span>
     </div>
-    <figcaption v-if="source !== null" :class="styles.panel_source" :title="source">
+
+    <figcaption
+      v-if="source !== null"
+      class="px-3 py-2 text-xs text-[var(--iw-text-secondary)] bg-[var(--iw-surface)] border-t border-[var(--iw-hairline)] line-clamp-2"
+      :title="source"
+    >
       {{ source }}
     </figcaption>
-    <figcaption v-if="layout === 'list'" :class="styles.panel_bar">
-      <span :class="styles.panel_caption">{{ caption }}</span>
-      <AppButton
-        :class="styles.wide_only"
-        :icon="RefreshCw"
-        :label="t('create.panel_regenerate')"
-        variant="ghost"
-        :disabled="pending"
-        @click="emit('regenerate')"
-      />
-      <AppButton
-        :class="styles.wide_only"
-        :icon="Pencil"
-        :label="t('create.panel_edit_prompt')"
-        variant="ghost"
-        @click="editing = !editing"
-      />
-      <span :class="styles.narrow_only">
+
+    <figcaption
+      v-if="layout === 'list'"
+      class="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[var(--iw-surface)] border-t border-[var(--iw-hairline)] mt-auto"
+    >
+      <span class="text-xs text-[var(--iw-text-secondary)] truncate min-w-0 flex-1">
+        {{ caption }}
+      </span>
+
+      <div class="hidden sm:flex items-center gap-1 shrink-0">
+        <AppButton
+          :icon="RefreshCw"
+          :label="t('create.panel_regenerate')"
+          variant="ghost"
+          size="xs"
+          :disabled="pending"
+          @click="emit('regenerate')"
+        />
+        <AppButton
+          :icon="Pencil"
+          :label="t('create.panel_edit_prompt')"
+          variant="ghost"
+          size="xs"
+          @click="editing = !editing"
+        />
+      </div>
+
+      <div class="flex sm:hidden items-center gap-1 shrink-0">
         <IconButton
           :icon="RefreshCw"
           size="sm"
@@ -133,15 +173,18 @@ const caption = computed(() => props.scene.scene || props.scene.positive_prompt)
           :pressed="editing"
           @click="editing = !editing"
         />
-      </span>
+      </div>
     </figcaption>
-    <template v-if="editing">
-      <label :for="tags_id" class="tc-visually-hidden">{{ t("create.scene_tags_label") }}</label>
-      <TagInput
+
+    <div v-if="editing" class="p-3 border-t border-[var(--iw-hairline)] bg-[var(--iw-surface)]">
+      <PromptCodeEditor
         :id="tags_id"
+        mode="danbooru"
+        compact
+        :label="t('create.scene_tags_label')"
         :model-value="scene.positive_prompt"
         @update:model-value="emit('update:prompt', $event)"
       />
-    </template>
+    </div>
   </figure>
 </template>

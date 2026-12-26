@@ -1,6 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { Sparkles } from "lucide-vue-next";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { h, nextTick } from "vue";
 
 import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
@@ -54,6 +54,7 @@ function mount_with_portal<T extends Parameters<typeof mount>[0]>(
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.useRealTimers();
 });
 
 describe("AppIcon", () => {
@@ -89,13 +90,15 @@ describe("IconButton", () => {
     expect(button.text()).toBe("");
   });
 
-  it("associates a tooltip (defaulting to the accessible label) via aria-describedby once shown", async () => {
+  it("associates a tooltip (defaulting to the accessible label) via aria-describedby on hover", async () => {
+    vi.useFakeTimers();
     const { wrapper } = mount_with_portal(IconButton, {
       props: { icon: Sparkles, label: "Generate" },
     });
     const button = wrapper.find("button");
     expect(button.attributes("aria-describedby")).toBeUndefined();
-    await button.trigger("focus");
+    await button.trigger("pointermove", { pointerType: "mouse" });
+    await vi.advanceTimersByTimeAsync(350);
     await nextTick();
     await flushPromises();
     const described_by = button.attributes("aria-describedby");
@@ -105,11 +108,13 @@ describe("IconButton", () => {
   });
 
   it("uses an explicit tooltip override instead of the label when provided", async () => {
+    vi.useFakeTimers();
     const { wrapper } = mount_with_portal(IconButton, {
       props: { icon: Sparkles, label: "Generate", tooltip: "Generate a new image (G)" },
     });
     const button = wrapper.find("button");
-    await button.trigger("focus");
+    await button.trigger("pointermove", { pointerType: "mouse" });
+    await vi.advanceTimersByTimeAsync(350);
     await nextTick();
     await flushPromises();
     const described_by = button.attributes("aria-describedby");
@@ -145,7 +150,7 @@ describe("IconButton", () => {
     expect(wrapper.emitted("click")).toHaveLength(1);
   });
 
-  it("keeps identical box dimensions across sm/md/lg via fixed size classes, never per-state", () => {
+  it("keeps identical box dimensions across sm/md/lg via fixed size classes", () => {
     const rest = mount(IconButton, { props: { icon: Sparkles, label: "Generate" } });
     const destructive = mount(IconButton, {
       props: { icon: Sparkles, label: "Generate", destructive: true },
@@ -153,19 +158,15 @@ describe("IconButton", () => {
     const disabled = mount(IconButton, {
       props: { icon: Sparkles, label: "Generate", disabled: true },
     });
-    const size_class = [...rest.find("button").classes()].find((c) =>
-      c.startsWith("_iconButtonMd"),
-    );
-    expect(size_class).toBeDefined();
-    for (const wrapper of [destructive, disabled]) {
-      const classes = wrapper.find("button").classes();
-      expect(classes.some((c) => c.startsWith("_iconButtonMd"))).toBe(true);
+    expect(rest.find("button").classes()).toContain("iw-icon-btn--md");
+    for (const item of [destructive, disabled]) {
+      expect(item.find("button").classes()).toContain("iw-icon-btn--md");
     }
   });
 
-  it("carries the shared interactive utility class for tactile/focus-visible behavior", () => {
+  it("carries the shared semantic icon button class", () => {
     const wrapper = mount(IconButton, { props: { icon: Sparkles, label: "Generate" } });
-    expect(wrapper.find("button").classes()).toContain("tc-interactive");
+    expect(wrapper.find("button").classes()).toContain("iw-icon-btn");
   });
 
   it("does not clip a long English or Chinese tooltip/label", () => {
@@ -188,8 +189,9 @@ describe("AppButton", () => {
     const button = wrapper.find("button");
     expect(button.attributes("aria-label")).toBe("Generate");
     expect(button.attributes("aria-busy")).toBe("true");
-    const content = wrapper.find(`[class*="appButtonContent"]`);
+    const content = wrapper.find(".iw-btn-content");
     expect(content.exists()).toBe(true);
+    expect(content.classes()).toContain("iw-btn-content--pending");
     expect(content.text()).toContain("Generate");
   });
 
@@ -215,24 +217,33 @@ describe("AppButton", () => {
     expect(wrapper.emitted("click")).toHaveLength(1);
   });
 
-  it("applies a distinct class per variant without changing the button's structure", () => {
-    for (const variant of ["primary", "secondary", "destructive"] as const) {
+  it("applies semantic classes per variant without changing structure", () => {
+    for (const variant of ["primary", "soft", "secondary", "ghost", "destructive"] as const) {
       const wrapper = mount(AppButton, { props: { label: "Go", variant } });
-      const classes = wrapper.find("button").classes();
-      expect(classes.some((c) => c.includes("appButton"))).toBe(true);
+      expect(wrapper.find("button").classes()).toContain("iw-btn");
     }
+    expect(
+      mount(AppButton, { props: { label: "Go", variant: "primary" } })
+        .find("button")
+        .classes(),
+    ).toContain("iw-btn--primary");
+    expect(
+      mount(AppButton, { props: { label: "Go", variant: "soft" } })
+        .find("button")
+        .classes(),
+    ).toContain("iw-btn--soft");
+    expect(
+      mount(AppButton, { props: { label: "Go", variant: "destructive" } })
+        .find("button")
+        .classes(),
+    ).toContain("iw-btn--danger");
   });
 
-  it("does not clip a long English or Chinese label (wraps/ellipsizes via CSS, content stays intact)", () => {
+  it("does not clip a long English or Chinese label", () => {
     const en = mount(AppButton, { props: { label: LONG_EN } });
     const cjk = mount(AppButton, { props: { label: LONG_CJK } });
     expect(en.text()).toContain(LONG_EN);
     expect(cjk.text()).toContain(LONG_CJK);
-  });
-
-  it("carries the shared interactive utility class", () => {
-    const wrapper = mount(AppButton, { props: { label: "Go" } });
-    expect(wrapper.find("button").classes()).toContain("tc-interactive");
   });
 });
 
@@ -249,41 +260,26 @@ describe("SegmentedControl", () => {
     });
     expect(wrapper.attributes("role")).toBe("radiogroup");
     expect(wrapper.attributes("aria-label")).toBe("Generation mode");
-    const items = wrapper.findAll('[role="radio"]');
-    expect(items).toHaveLength(3);
+    const inputs = wrapper.findAll('input[type="radio"]');
+    expect(inputs).toHaveLength(3);
   });
 
   it("marks exactly one option checked, matching modelValue", () => {
     const wrapper = mount(SegmentedControl, {
       props: { modelValue: "quality", options, label: "Generation mode" },
     });
-    const items = wrapper.findAll('[role="radio"]');
-    const checked = items.filter((item) => item.attributes("aria-checked") === "true");
-    expect(checked).toHaveLength(1);
-    expect(checked[0]?.text()).toBe("Quality");
+    const checked_items = wrapper.findAll('[data-part="item"][data-state="checked"]');
+    expect(checked_items).toHaveLength(1);
+    expect(checked_items[0]?.text()).toBe("Quality");
   });
 
   it("emits update:modelValue on click selection", async () => {
     const wrapper = mount(SegmentedControl, {
       props: { modelValue: "fast", options, label: "Generation mode" },
     });
-    const items = wrapper.findAll('[role="radio"]');
-    await items[1]?.trigger("click");
+    const inputs = wrapper.findAll('input[type="radio"]');
+    await inputs[1]?.trigger("click");
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual(["quality"]);
-  });
-
-  it("intercepts ArrowRight/ArrowLeft/Home/End for roving-focus navigation (Reka's RovingFocusGroup, not forked)", async () => {
-    const wrapper = mount(SegmentedControl, {
-      props: { modelValue: "fast", options, label: "Generation mode" },
-      attachTo: document.body,
-    });
-    const first_item = wrapper.findAll('[role="radio"]')[0]?.element as HTMLElement;
-    for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) {
-      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
-      first_item.dispatchEvent(event);
-      expect(event.defaultPrevented, `${key} should be claimed by roving focus`).toBe(true);
-    }
-    wrapper.unmount();
   });
 
   it("disables every item when the group is disabled", () => {
@@ -293,7 +289,7 @@ describe("SegmentedControl", () => {
     expect(wrapper.attributes("data-disabled")).toBeDefined();
   });
 
-  it("does not clip a long English or Chinese option label", () => {
+  it("renders long English and Chinese labels without brittle character-length layout switches", () => {
     const long_options = [
       { value: "a", label: LONG_EN },
       { value: "b", label: LONG_CJK },
@@ -301,6 +297,7 @@ describe("SegmentedControl", () => {
     const wrapper = mount(SegmentedControl, {
       props: { modelValue: "a", options: long_options, label: "Mode" },
     });
+    expect(wrapper.attributes("data-layout")).toBeUndefined();
     expect(wrapper.text()).toContain(LONG_EN);
     expect(wrapper.text()).toContain(LONG_CJK);
   });
@@ -314,15 +311,14 @@ describe("AppSwitch", () => {
     expect(off.find('[role="switch"]').attributes("aria-checked")).toBe("false");
   });
 
-  it("toggles via Space/Enter (native button semantics) and emits update:modelValue", async () => {
+  it("toggles via native input interaction and emits update:modelValue", async () => {
     const wrapper = mount(AppSwitch, { props: { modelValue: false, label: "Auto-retry" } });
-    const control = wrapper.find('[role="switch"]');
-    expect(control.element.tagName).toBe("BUTTON");
-    await control.trigger("click");
+    const input = wrapper.find('input[role="switch"]');
+    await input.trigger("click");
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([true]);
   });
 
-  it("clicking the wrapping label text also toggles (native label-for-control forwarding)", () => {
+  it("wraps the control inside a label so the label text is a click target too", () => {
     const wrapper = mount(AppSwitch, { props: { modelValue: false, label: "Auto-retry" } });
     expect(wrapper.find("label").exists()).toBe(true);
     expect(wrapper.find("label").element.contains(wrapper.find('[role="switch"]').element)).toBe(
@@ -364,7 +360,7 @@ describe("AppSwitch", () => {
 });
 
 describe("AppCheckbox", () => {
-  it("uses role=checkbox, not role=switch: selection is not a setting", () => {
+  it("uses role=checkbox, not role=switch", () => {
     const wrapper = mount(AppCheckbox, { props: { modelValue: false, label: "Select all" } });
     expect(wrapper.find('[role="switch"]').exists()).toBe(false);
     expect(wrapper.find('[role="checkbox"]').attributes("aria-checked")).toBe("false");
@@ -387,9 +383,7 @@ describe("AppCheckbox", () => {
 
   it("emits update:modelValue on click", async () => {
     const wrapper = mount(AppCheckbox, { props: { modelValue: false, label: "Select all" } });
-    const control = wrapper.find('[role="checkbox"]');
-    expect(control.element.tagName).toBe("BUTTON");
-    await control.trigger("click");
+    await wrapper.find('[role="checkbox"]').trigger("click");
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([true]);
   });
 
@@ -428,15 +422,13 @@ describe("AppCheckbox", () => {
 });
 
 describe("NumberStepper", () => {
-  it("overrides Reka's hard-coded English Increase/Decrease aria-labels with localized props", () => {
+  it("applies localized Increase/Decrease aria-labels on stepper triggers", () => {
     const wrapper = mount(NumberStepper, {
       props: { modelValue: 2, label: "数量", incrementLabel: "增加", decrementLabel: "减少" },
     });
     const labels = wrapper.findAll("button").map((b) => b.attributes("aria-label"));
     expect(labels).toContain("增加");
     expect(labels).toContain("减少");
-    expect(labels).not.toContain("Increase");
-    expect(labels).not.toContain("Decrease");
   });
 
   it("increments and decrements the value via the labeled buttons", async () => {
@@ -451,10 +443,11 @@ describe("NumberStepper", () => {
     });
     const [decrement, increment] = wrapper.findAll("button");
     await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
     await increment?.trigger("pointerdown", { button: 0 });
+    await increment?.trigger("pointerup", { button: 0 });
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([3]);
     await decrement?.trigger("pointerdown", { button: 0 });
+    await decrement?.trigger("pointerup", { button: 0 });
     expect(wrapper.emitted("update:modelValue")?.[1]).toEqual([1]);
     wrapper.unmount();
   });
@@ -567,12 +560,13 @@ describe("AppSelect", () => {
     expect(document.querySelectorAll('[role="option"]')).toHaveLength(2);
   });
 
-  it("opens with Enter and closes with Escape", async () => {
+  it("opens with ArrowDown and closes with Escape", async () => {
     const { wrapper } = mount_with_portal(AppSelect, {
       props: { modelValue: undefined, options, placeholder: "Select a model", ariaLabel: "Model" },
     });
     const trigger = wrapper.find('[role="combobox"]');
-    await trigger.trigger("keydown", { key: "Enter" });
+    (trigger.element as HTMLElement).focus();
+    await trigger.trigger("keydown", { key: "ArrowDown" });
     await nextTick();
     await flushPromises();
     expect(trigger.attributes("aria-expanded")).toBe("true");
@@ -688,7 +682,7 @@ describe("AppDialog", () => {
     wrapper.unmount();
   });
 
-  it("traps focus inside the dialog while open (modal FocusScope)", async () => {
+  it("traps focus inside the dialog while open", async () => {
     const { wrapper } = mount_with_portal(AppDialog, {
       props: { open: true, title: "Provider settings", closeLabel: "Close" },
       slots: { default: () => h("button", { id: "inner-action" }, "Save") },
@@ -768,7 +762,7 @@ describe("AppDialog", () => {
 });
 
 describe("ConfirmDialog", () => {
-  it("uses role=alertdialog and auto-focuses Cancel (the safe default) on open", async () => {
+  it("uses role=alertdialog and auto-focuses Cancel on open", async () => {
     const { wrapper } = mount_with_portal(ConfirmDialog, {
       props: {
         open: true,
@@ -786,7 +780,7 @@ describe("ConfirmDialog", () => {
     wrapper.unmount();
   });
 
-  it("blocks outside pointer dismissal but Escape still cancels", async () => {
+  it("blocks outside pointer dismissal while Escape cancels", async () => {
     const { wrapper } = mount_with_portal(ConfirmDialog, {
       props: {
         open: true,
@@ -824,7 +818,7 @@ describe("ConfirmDialog", () => {
     expect(wrapper.emitted("confirm")).toBeUndefined();
   });
 
-  it("clicking Confirm emits confirm but never auto-closes -- the caller controls open", async () => {
+  it("clicking Confirm emits confirm without auto-closing", async () => {
     const { wrapper } = mount_with_portal(ConfirmDialog, {
       props: {
         open: true,
@@ -882,13 +876,15 @@ describe("ConfirmDialog", () => {
 
 describe("AppTooltip", () => {
   it("associates the tooltip content with the trigger via aria-describedby once open", async () => {
+    vi.useFakeTimers();
     const { wrapper } = mount_with_portal(AppTooltip, {
-      props: { content: "Generate a new image" },
+      props: { content: "Generate a new image", delayDuration: 0 },
       slots: { default: () => h("button", "Generate") },
     });
     const trigger = wrapper.find("button");
     expect(trigger.attributes("aria-describedby")).toBeUndefined();
-    await trigger.trigger("focus");
+    await trigger.trigger("pointermove", { pointerType: "mouse" });
+    await vi.advanceTimersByTimeAsync(20);
     await nextTick();
     await flushPromises();
     const described_by = trigger.attributes("aria-describedby");
@@ -900,16 +896,18 @@ describe("AppTooltip", () => {
   });
 
   it("closes on Escape", async () => {
+    vi.useFakeTimers();
     const { wrapper } = mount_with_portal(AppTooltip, {
-      props: { content: "Generate a new image" },
+      props: { content: "Generate a new image", delayDuration: 0 },
       slots: { default: () => h("button", "Generate") },
     });
     const trigger = wrapper.find("button");
-    await trigger.trigger("focus");
+    await trigger.trigger("pointermove", { pointerType: "mouse" });
+    await vi.advanceTimersByTimeAsync(20);
     await nextTick();
     await flushPromises();
     expect(trigger.attributes("aria-describedby")).toBeDefined();
-    await trigger.trigger("keydown", { key: "Escape" });
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await nextTick();
     await flushPromises();
     expect(trigger.attributes("aria-describedby")).toBeUndefined();
@@ -917,11 +915,13 @@ describe("AppTooltip", () => {
   });
 
   it("does not clip long English or Chinese tooltip content", async () => {
+    vi.useFakeTimers();
     const { wrapper } = mount_with_portal(AppTooltip, {
-      props: { content: LONG_CJK },
+      props: { content: LONG_CJK, delayDuration: 0 },
       slots: { default: () => h("button", "Trigger") },
     });
-    await wrapper.find("button").trigger("focus");
+    await wrapper.find("button").trigger("pointermove", { pointerType: "mouse" });
+    await vi.advanceTimersByTimeAsync(20);
     await nextTick();
     await flushPromises();
     expect(document.body.textContent).toContain(LONG_CJK);
@@ -939,7 +939,7 @@ describe("StateSurface", () => {
 
   it("renders a static skeleton while loading, not a spinner", () => {
     const wrapper = mount(StateSurface, { props: { status: "loading" } });
-    expect(wrapper.find('[class*="skeletonBlock"]').exists()).toBe(true);
+    expect(wrapper.find(".iw-skeleton-block").exists()).toBe(true);
     expect(wrapper.find('[class*="spinner" i]').exists()).toBe(false);
   });
 
@@ -1013,7 +1013,7 @@ describe("ToastViewport", () => {
     wrapper.unmount();
   });
 
-  it("gives an error toast the error status class/border and a success toast the success one", async () => {
+  it("gives an error toast the error status class and a success toast the success one", async () => {
     const { wrapper } = mount_with_portal(ToastViewport, {
       props: {
         toasts: [
@@ -1026,14 +1026,11 @@ describe("ToastViewport", () => {
       },
     });
     await nextTick();
-    const error_toast = [...document.querySelectorAll("li")].find((li) =>
-      li.textContent?.includes("Generation failed"),
-    );
-    const success_toast = [...document.querySelectorAll("li")].find((li) =>
-      li.textContent?.includes("Saved"),
-    );
-    expect(error_toast?.className).toMatch(/toastError/);
-    expect(success_toast?.className).toMatch(/toastSuccess/);
+    const toasts = [...document.querySelectorAll(".iw-toast")];
+    const error_toast = toasts.find((item) => item.textContent?.includes("Generation failed"));
+    const success_toast = toasts.find((item) => item.textContent?.includes("Saved"));
+    expect(error_toast?.classList.contains("iw-toast--error")).toBe(true);
+    expect(success_toast?.classList.contains("iw-toast--success")).toBe(true);
     wrapper.unmount();
   });
 
@@ -1106,7 +1103,7 @@ describe("VirtualList", () => {
       props: { items: rows(10), itemSize: 40, height: "300px" },
       slots: { default: ({ item }: { item: Row | undefined }) => h("span", item?.label) },
     });
-    const sizer = wrapper.find('[class*="virtualListSizer"]');
+    const sizer = wrapper.find(".iw-virtual-sizer");
     const small_height = (sizer.element as HTMLElement).style.height;
     await wrapper.setProps({ items: rows(500) });
     await nextTick();

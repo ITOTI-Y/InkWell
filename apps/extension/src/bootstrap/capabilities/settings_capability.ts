@@ -6,15 +6,17 @@ import {
 import type { StorageDatabase } from "@tavern-canvas/storage";
 
 import type { SecretDestinationPort } from "../../host/secret_destination.js";
-import type { SillyTavernSettings } from "../../storage/sillytavern_settings.js";
+import type { SlimStore } from "../../modules/world_info/slim_store.js";
 import type {
   BrowserSecretVaultPort,
   BrowserSecretVaultStatus,
 } from "../../storage/browser_secret_vault.js";
+import type { SillyTavernSettings } from "../../storage/sillytavern_settings.js";
 import type {
   SettingsCapability,
   SettingsDomainEvent,
   SettingsSnapshot,
+  WorldInfoSlimBookMap,
 } from "../../ui/contracts/ui_capabilities.js";
 import { capability_unavailable_error } from "../capability_resolution.js";
 import { DomainEventEmitter } from "./_records.js";
@@ -38,6 +40,12 @@ export interface SettingsCapabilityDeps {
   readonly host_secrets: SecretDestinationPort | null;
   /** `null` when JS-Slash-Runner is unavailable. */
   readonly list_worldbooks: (() => readonly string[]) | null;
+  /** IndexedDB-backed worldbook slim cache. */
+  readonly slims?: SlimStore | null;
+  /** Notifies `vocabulary_capability` to recreate its search Worker immediately after local import. */
+  readonly on_vocabulary_imported?: () => void;
+  /** Notifies diagnostics and subsystems after archive import modifies IndexedDB. */
+  readonly on_archive_imported?: () => void;
 }
 
 const SECRET_DESTINATION_UNAVAILABLE = "The selected credential storage backend is unavailable";
@@ -199,6 +207,7 @@ export function create_settings_capability(deps: SettingsCapabilityDeps): Settin
           operation.cancel();
         }
         await operation.completed;
+        deps.on_vocabulary_imported?.();
       } finally {
         if (active_import === loading || active_import === operation) {
           active_import = null;
@@ -209,6 +218,8 @@ export function create_settings_capability(deps: SettingsCapabilityDeps): Settin
       active_import?.cancel();
     },
     async export_archive() {
+      await deps.settings.flush();
+      await deps.slims?.flush?.();
       const { export_archive } = await import("@tavern-canvas/storage/archive");
       return export_archive({
         database: require_database(deps.database),
@@ -223,6 +234,31 @@ export function create_settings_capability(deps: SettingsCapabilityDeps): Settin
         archive,
         namespace: deps.settings.get_settings().active_namespace,
       });
+      const reloaded = await deps.settings.reload_from_storage();
+      await deps.slims?.hydrate?.();
+      events.emit({ type: "settings_changed", settings: reloaded });
+      deps.on_archive_imported?.();
+    },
+    async load_world_info_slims(): Promise<WorldInfoSlimBookMap> {
+      if (deps.slims === undefined || deps.slims === null) {
+        return {};
+      }
+      await deps.slims.hydrate?.();
+      return deps.slims.snapshot?.() ?? {};
+    },
+    async save_world_info_slims(book, entries) {
+      if (deps.slims === undefined || deps.slims === null) {
+        return;
+      }
+      deps.slims.save(book, entries);
+      await deps.slims.flush?.();
+    },
+    async remove_world_info_slim(book, uid) {
+      if (deps.slims === undefined || deps.slims === null) {
+        return;
+      }
+      deps.slims.remove(book, uid);
+      await deps.slims.flush?.();
     },
   };
 }

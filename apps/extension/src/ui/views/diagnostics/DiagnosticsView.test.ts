@@ -1,6 +1,10 @@
-import type { TavernCanvasSettings } from "@tavern-canvas/contracts";
-import { mount } from "@vue/test-utils";
+import {
+  DEFAULT_CUSTOM_PROMPT_TEMPLATES,
+  type TavernCanvasSettings,
+} from "@tavern-canvas/contracts";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPinia, getActivePinia } from "pinia";
 import { defineComponent, h, markRaw, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
@@ -55,12 +59,79 @@ const SECRET_BASE64_IMAGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAA
 const SECRET_PROMPT = "1girl, masterpiece, best quality, do-not-leak-prompt-text";
 const SECRET_MESSAGE_CONTENT = "do-not-leak: the user said something private here";
 
+const SETTINGS: TavernCanvasSettings = {
+  schema_version: 1,
+  active_namespace: "default",
+  locale: "auto",
+  credential_storage_mode: "host",
+  active_provider_profile_id: null,
+  global_concurrency: 1,
+  auto_generation_enabled: false,
+  vocabulary_remote: { catalog_url: "", token_saved: false, sources: [] },
+  illustration: {
+    preset_source: "sillytavern",
+    preset_name: "in_use",
+    connection: { kind: "current" },
+    max_chat_history: 4,
+    max_images_per_message: 2,
+    prompt_preset_id: null,
+    world_info: { mode: "chat" },
+    wardrobe_model: null,
+    analysis_guidance: "",
+    wardrobe_guidance: "",
+    strip: {
+      style: "strip",
+      max_panels: 6,
+      style_tags: "",
+      no_text_tags: "",
+      symbol_bubbles: true,
+    },
+    size_sets: [],
+    size_set_id: null,
+    size_set_by_chat: {},
+    structured_output: "auto",
+    analysis_reasoning: "preset",
+    skip_thought: true,
+    inline_analysis: false,
+    story_max_scenes: 6,
+    opening_default_depth: 4,
+    analysis_timeout_ms: 180_000,
+    analysis_retry_attempts: 3,
+    analysis_retry_delay_ms: 2_000,
+    reference_vibe_strength: 0.6,
+    reference_img2img_strength: 0.7,
+    reference_composition_prompt: "",
+    outfit_preview_composition_prompt: "",
+    custom_prompt_templates: { ...DEFAULT_CUSTOM_PROMPT_TEMPLATES },
+  },
+  world_info_overrides: {
+    no_recursion_books: [],
+    slim_books: [],
+    slim_guidance: "",
+    slim_min_length: 300,
+    slim_max_ratio: 0.75,
+    slim_concurrency: 4,
+  },
+  translation: { deepl_endpoint: "free", glossary: [] },
+  ui: {
+    color_mode: "system",
+    mood: "atelier",
+    radius: "soft",
+    density: "comfortable",
+    rail: "floating",
+    inspector_width: 320,
+    inspector_collapsed: false,
+    optional_entry_enabled: false,
+    window_bounds: null,
+  },
+};
+
 function build_timeline(count: number): TaskTimelineEntry[] {
   return Array.from({ length: count }, (_unused, index) => ({
     event_id: `event-${String(index)}`,
     occurred_at: "2026-08-07T12:00:00.000Z",
     event_code: index % 7 === 0 ? "generation_failed" : "generation_completed",
-    module_id: "generation",
+    module_id: index % 2 === 0 ? "generation" : "vocabulary",
     generation_anchor: null,
     request_id: null,
     job_id: null,
@@ -72,7 +143,7 @@ function build_timeline(count: number): TaskTimelineEntry[] {
 function build_state(overrides: Partial<StudioState> = {}): StudioState {
   return {
     route: "settings",
-    settings_section: "diagnostics",
+    settings_section: "general",
     color_mode: "light",
     loading: new Set(),
     failures: new Map(),
@@ -109,50 +180,7 @@ function build_state(overrides: Partial<StudioState> = {}): StudioState {
       support_bundle_command: IDLE_COMMAND_STATE,
     },
     settings: {
-      settings: {
-        schema_version: 1,
-        active_namespace: "default",
-        locale: "auto",
-        credential_storage_mode: "host",
-        active_provider_profile_id: null,
-        global_concurrency: 1,
-        auto_generation_enabled: false,
-        vocabulary_remote: { catalog_url: "", token_saved: false },
-        illustration: {
-          preset_source: "sillytavern",
-          preset_name: "in_use",
-          connection: { kind: "current" },
-          max_chat_history: 4,
-          max_images_per_message: 2,
-          prompt_preset_id: null,
-          world_info: { mode: "chat" },
-          wardrobe_model: null,
-          analysis_guidance: "",
-          wardrobe_guidance: "",
-          strip: {
-            style: "strip",
-            max_panels: 6,
-            style_tags: "",
-            no_text_tags: "",
-            symbol_bubbles: true,
-          },
-          size_sets: [],
-          size_set_id: null,
-          size_set_by_chat: {},
-          structured_output: "auto",
-          analysis_reasoning: "preset",
-          skip_thought: true,
-          inline_analysis: false,
-        },
-        world_info_overrides: { no_recursion_books: [], slim_books: [], slim_guidance: "" },
-        translation: { deepl_endpoint: "free", glossary: [] },
-        ui: {
-          color_mode: "system",
-          inspector_width: 320,
-          inspector_collapsed: false,
-          optional_entry_enabled: false,
-        },
-      },
+      settings: SETTINGS,
       browser_secret_vault: { state: "unavailable", secret_count: 0 },
       update_command: IDLE_COMMAND_STATE,
     },
@@ -169,10 +197,13 @@ function build_controller(capabilities: StudioCapabilities): StudioController {
 }
 
 function mount_view(state: StudioState, controller: StudioController) {
+  const pinia = getActivePinia() ?? createPinia();
   const i18n = createI18n({
     legacy: false,
     locale: "en",
     fallbackLocale: "en",
+    missingWarn: false,
+    fallbackWarn: false,
     messages: { en: en_messages, "zh-CN": zh_cn_messages },
     numberFormats: { en: NUMBER_FORMATS, "zh-CN": NUMBER_FORMATS },
     datetimeFormats: { en: DATETIME_FORMATS, "zh-CN": DATETIME_FORMATS },
@@ -181,7 +212,7 @@ function mount_view(state: StudioState, controller: StudioController) {
   document.body.append(host);
   const wrapper = mount(DiagnosticsView, {
     props: { state, controller },
-    global: { plugins: [i18n] },
+    global: { plugins: [pinia, i18n] },
     attachTo: host,
   });
   return { wrapper, host };
@@ -189,10 +220,13 @@ function mount_view(state: StudioState, controller: StudioController) {
 
 async function mount_view_with_live_controller(controller: StudioController) {
   await controller.start();
+  const pinia = getActivePinia() ?? createPinia();
   const i18n = createI18n({
     legacy: false,
     locale: "en",
     fallbackLocale: "en",
+    missingWarn: false,
+    fallbackWarn: false,
     messages: { en: en_messages, "zh-CN": zh_cn_messages },
     numberFormats: { en: NUMBER_FORMATS, "zh-CN": NUMBER_FORMATS },
     datetimeFormats: { en: DATETIME_FORMATS, "zh-CN": DATETIME_FORMATS },
@@ -201,7 +235,7 @@ async function mount_view_with_live_controller(controller: StudioController) {
   document.body.append(host);
   const wrapper = mount(DiagnosticsView, {
     props: { state: controller.state, controller },
-    global: { plugins: [i18n] },
+    global: { plugins: [pinia, i18n] },
     attachTo: host,
   });
   controller.on_change(() => {
@@ -216,7 +250,7 @@ afterEach(() => {
 });
 
 describe("DiagnosticsView capability matrix", () => {
-  it("displays all six capability IDs with their availability", () => {
+  it("displays all five host capability IDs with their availability", () => {
     const { wrapper } = mount_view(
       build_state(),
       build_controller(create_unavailable_capabilities()),
@@ -237,6 +271,26 @@ describe("DiagnosticsView capability matrix", () => {
     expect(preset_row.find('[data-available="false"]').exists()).toBe(true);
     const helper_row = wrapper.get('[data-capability-id="tavern_helper"]');
     expect(helper_row.find('[data-available="true"]').exists()).toBe(true);
+  });
+
+  it("refreshes diagnostics live when clicking recheck", async () => {
+    const refresh = vi.fn(() => Promise.resolve({ ...SNAPSHOT, storage_usage_bytes: 2_500_000 }));
+    const capabilities = create_unavailable_capabilities();
+    const controller = build_controller({
+      ...capabilities,
+      diagnostics: {
+        ...capabilities.diagnostics,
+        load: () => Promise.resolve(SNAPSHOT),
+        refresh,
+        load_timeline: () => Promise.resolve([]),
+      },
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+
+    await wrapper.get('[data-testid="diagnostics-recheck"]').trigger("click");
+    await flushPromises();
+
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -264,50 +318,22 @@ describe("DiagnosticsView versions", () => {
   });
 });
 
-const SETTINGS: TavernCanvasSettings = {
-  schema_version: 1 as const,
-  active_namespace: "default",
-  locale: "auto" as const,
-  credential_storage_mode: "host",
-  active_provider_profile_id: null,
-  global_concurrency: 1,
-  auto_generation_enabled: false,
-  vocabulary_remote: { catalog_url: "", token_saved: false },
-  illustration: {
-    preset_source: "sillytavern",
-    preset_name: "in_use",
-    connection: { kind: "current" },
-    max_chat_history: 4,
-    max_images_per_message: 2,
-    prompt_preset_id: null,
-    world_info: { mode: "chat" },
-    wardrobe_model: null,
-    analysis_guidance: "",
-    wardrobe_guidance: "",
-    strip: {
-      style: "strip",
-      max_panels: 6,
-      style_tags: "",
-      no_text_tags: "",
-      symbol_bubbles: true,
-    },
-    size_sets: [],
-    size_set_id: null,
-    size_set_by_chat: {},
-    structured_output: "auto",
-    analysis_reasoning: "preset",
-    skip_thought: true,
-    inline_analysis: false,
+const VirtualListStub = defineComponent({
+  props: {
+    items: { type: Array as () => readonly TaskTimelineEntry[], required: true },
+    itemSize: { type: Number, required: true },
+    height: { type: String, required: true },
+    ariaLabel: { type: String, required: false, default: undefined },
+    getKey: { type: Function, required: false, default: undefined },
   },
-  world_info_overrides: { no_recursion_books: [], slim_books: [], slim_guidance: "" },
-  translation: { deepl_endpoint: "free", glossary: [] },
-  ui: {
-    color_mode: "system" as const,
-    inspector_width: 320,
-    inspector_collapsed: false,
-    optional_entry_enabled: false,
+  setup(props, { slots }) {
+    return () =>
+      h(
+        "div",
+        props.items.map((item, index) => slots.default?.({ item, index })),
+      );
   },
-};
+});
 
 describe("DiagnosticsView task timeline", () => {
   it("shows a composed empty state with zero log entries", () => {
@@ -345,26 +371,12 @@ describe("DiagnosticsView task timeline", () => {
   });
 
   it("renders only stable, non-content fields per timeline row (redaction is structural)", () => {
-    const VirtualListStub = defineComponent({
-      props: {
-        items: { type: Array as () => readonly TaskTimelineEntry[], required: true },
-        itemSize: { type: Number, required: true },
-        height: { type: String, required: true },
-        ariaLabel: { type: String, required: false, default: undefined },
-        getKey: { type: Function, required: false, default: undefined },
-      },
-      setup(props, { slots }) {
-        return () =>
-          h(
-            "div",
-            props.items.map((item, index) => slots.default?.({ item, index })),
-          );
-      },
-    });
     const i18n = createI18n({
       legacy: false,
       locale: "en",
       fallbackLocale: "en",
+      missingWarn: false,
+      fallbackWarn: false,
       messages: { en: en_messages, "zh-CN": zh_cn_messages },
     });
     const wrapper = mount(TaskTimeline, {
@@ -375,6 +387,30 @@ describe("DiagnosticsView task timeline", () => {
     expect(wrapper.text()).toContain("provider_unavailable");
     expect(wrapper.html()).not.toContain(SECRET_PROMPT);
     expect(wrapper.html()).not.toContain(SECRET_MESSAGE_CONTENT);
+  });
+
+  it("filters timeline rows by error status", async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: "en",
+      fallbackLocale: "en",
+      missingWarn: false,
+      fallbackWarn: false,
+      messages: { en: en_messages, "zh-CN": zh_cn_messages },
+    });
+    const host = document.createElement("div");
+    document.body.append(host);
+    const wrapper = mount(TaskTimeline, {
+      props: { entries: build_timeline(10) },
+      global: { plugins: [i18n], stubs: { VirtualList: VirtualListStub } },
+      attachTo: host,
+    });
+
+    expect(wrapper.findAll('[data-testid="timeline-row"]')).toHaveLength(10);
+    const error_btn = wrapper.findAll(".iw-seg-btn")[2];
+    await error_btn?.trigger("click");
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="timeline-row"]')).toHaveLength(2);
   });
 });
 
@@ -432,7 +468,7 @@ describe("DiagnosticsView storage usage", () => {
 
 describe("DiagnosticsView support bundle export", () => {
   const BUNDLE: SupportBundle = {
-    version: "3.0.0-alpha.1",
+    version: "4.0.0-alpha.1",
     capability_matrix: FULL_MATRIX,
     redacted_settings: { active_namespace: "default", global_concurrency: 1 },
     error_codes: ["provider_unavailable", "timed_out"],
@@ -443,6 +479,7 @@ describe("DiagnosticsView support bundle export", () => {
     const capabilities = create_unavailable_capabilities();
     const diagnostics: DiagnosticsCapability = {
       load: () => Promise.resolve(SNAPSHOT),
+      refresh: () => Promise.resolve(SNAPSHOT),
       subscribe: () => () => {},
       load_timeline: () => Promise.resolve([]),
       export_support_bundle: () => Promise.resolve(BUNDLE),

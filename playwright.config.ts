@@ -18,12 +18,18 @@ const ALL_HOST_HARNESS_URL = `http://localhost:${String(ALL_HOST_HARNESS_PORT)}`
 // Every webServer entry starts regardless of the requested specs, so servers are scoped by the CLI's positional `*.spec.ts`
 // arguments; naming no spec path starts all of them.
 // This file has no owning tsconfig project and no `@types/node`, so `process` is typed through a local shape.
-const process_argv = (globalThis as unknown as { process: { argv: readonly string[] } }).process
-  .argv;
+const runtime_process = (
+  globalThis as unknown as {
+    process: { argv: readonly string[]; env: Readonly<Record<string, string | undefined>> };
+  }
+).process;
+const process_argv = runtime_process.argv;
+const chromium_executable_path = runtime_process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 const requested_spec_paths = process_argv.slice(2).filter((arg) => arg.endsWith(".spec.ts"));
 const explicit_selection = requested_spec_paths.length > 0;
 const wants_vocabulary =
-  !explicit_selection || requested_spec_paths.some((path) => path.includes("vocabulary_"));
+  !explicit_selection ||
+  requested_spec_paths.some((path) => path.includes("vocabulary_performance"));
 const wants_studio =
   !explicit_selection || requested_spec_paths.some((path) => path.includes("studio_"));
 const wants_media_dialogs =
@@ -47,6 +53,9 @@ export default defineConfig({
   use: {
     baseURL: VOCABULARY_HARNESS_URL,
     trace: "retain-on-failure",
+    ...(chromium_executable_path
+      ? { launchOptions: { executablePath: chromium_executable_path } }
+      : {}),
   },
   projects: [
     {

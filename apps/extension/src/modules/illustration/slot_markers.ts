@@ -30,6 +30,12 @@ export function strip_slot_markers(text: string): string {
   return text.replace(new RegExp(`\n?<!--tc-image:${SLOT_ID_CHARACTERS}-->`, "gu"), "");
 }
 
+/** Removes the marker for one specific slot id while preserving all other markers and text. */
+export function remove_slot_marker(text: string, slot_id: string): string {
+  const escaped = slot_id.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  return text.replace(new RegExp(`\\n?<!--tc-image:${escaped}-->`, "gu"), "");
+}
+
 export function find_slot_ids(text: string): readonly string[] {
   return [...text.matchAll(MARKER_PATTERN)].map((match) => match[1] ?? "");
 }

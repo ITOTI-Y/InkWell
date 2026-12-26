@@ -1,37 +1,29 @@
 <script setup lang="ts">
 import {
+  Brush,
   Eraser,
   Redo2,
   Sparkles,
   Trash2,
   Undo2,
   Upload,
-  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-vue-next";
-import {
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogOverlay,
-  DialogPortal,
-  DialogRoot,
-  DialogTitle,
-} from "reka-ui";
-import { computed, inject, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import AppButton from "../components/AppButton.vue";
-import AppIcon from "../components/AppIcon.vue";
-import IconButton from "../components/IconButton.vue";
-import component_styles from "../components/components_styles.js";
-import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
 import {
   InpaintMaskSession,
   validate_mask_dimensions,
   type MaskPoint,
 } from "../../modules/media/inpaint_session.js";
-import styles from "./dialogs_styles.js";
+import type { PromptTranslator } from "../../modules/translation/prompt_translator.js";
+import AppButton from "../components/AppButton.vue";
+import AppDialog from "../components/AppDialog.vue";
+import AppSlider from "../components/AppSlider.vue";
+import AppSwitch from "../components/AppSwitch.vue";
+import IconButton from "../components/IconButton.vue";
+import { PromptCodeEditor } from "../components/editors/index.js";
 
 const props = withDefaults(
   defineProps<{
@@ -43,28 +35,48 @@ const props = withDefaults(
     readonly maskHeight?: number | undefined;
     readonly undoLabel: string;
     readonly redoLabel: string;
+    readonly brushLabel?: string;
     readonly eraseLabel: string;
     readonly clearLabel: string;
     readonly zoomInLabel: string;
     readonly zoomOutLabel: string;
     readonly uploadLabel: string;
     readonly generateLabel: string;
+    readonly cancelLabel?: string;
     readonly brushSizeLabel: string;
     readonly positivePromptLabel: string;
     readonly negativePromptLabel: string;
     readonly denoiseLabel: string;
     readonly dimensionErrorLabel: string;
+    readonly featherLabel?: string;
+    readonly featherHint?: string;
+    readonly canvasTitle?: string;
+    readonly paramsTitle?: string;
+    readonly sourceLabel?: string;
+    readonly chipsLabel?: string;
+    readonly translator?: PromptTranslator | null;
     readonly pending?: boolean;
     readonly initialPositivePrompt?: string;
     readonly initialNegativePrompt?: string;
+    readonly initialFeather?: boolean;
     readonly showUpload?: boolean;
   }>(),
   {
     maskWidth: undefined,
     maskHeight: undefined,
+    brushLabel: "Brush",
+    cancelLabel: "Cancel",
+    featherLabel: "Mask feathering and 8 px grid alignment",
+    featherHint: "Aligns mask blocks to the 8 px latent grid and previews soft edges.",
+    canvasTitle: "Mask canvas",
+    paramsTitle: "Inpaint settings and prompts",
+    sourceLabel: "Source",
+    chipsLabel: "Tags",
+    translator: null,
     pending: false,
     initialPositivePrompt: "",
     initialNegativePrompt: "",
+    initialFeather: true,
     showUpload: true,
   },
 );
@@ -78,18 +90,18 @@ const emit = defineEmits<{
       readonly positivePrompt: string;
       readonly negativePrompt: string;
       readonly denoiseStrength: number;
+      readonly maskFeathering: boolean;
     },
   ];
   "upload-reference": [];
 }>();
 
-const MASK_OVERLAY_RGBA = [239, 68, 68, 140] as const;
+const MASK_SOLID_COLOR = "#eb4854";
+const MASK_SOLID_RGB = [235, 72, 84] as const;
+const MASK_OVERLAY_ALPHA = 0.56;
 const DEFAULT_BRUSH_SIZE = 32;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
-
-const portal_target = inject(PORTAL_TARGET_KEY, undefined);
-const portal_props = computed(() => (portal_target ? { to: portal_target } : {}));
 
 function handle_open_change(value: boolean): void {
   emit("update:open", value);
@@ -99,6 +111,7 @@ const bitmap_canvas = ref<HTMLCanvasElement | null>(null);
 const mask_canvas = ref<HTMLCanvasElement | null>(null);
 const brush_size = ref(DEFAULT_BRUSH_SIZE);
 const erase_mode = ref(false);
+const mask_feathering = ref(props.initialFeather);
 const zoom = ref(MIN_ZOOM);
 const positive_prompt = ref(props.initialPositivePrompt);
 const negative_prompt = ref(props.initialNegativePrompt);
@@ -118,11 +131,28 @@ const dimension_error = computed<string | null>(() => {
 });
 
 const aspect_ratio = computed(() => props.bitmap.width / props.bitmap.height);
-const frame_style = computed(() => ({ "--tc-inpaint-aspect": String(aspect_ratio.value) }));
+const frame_style = computed(() => ({
+  "--tc-inpaint-aspect": String(aspect_ratio.value),
+  aspectRatio: String(aspect_ratio.value),
+}));
+
+const zoom_percent = computed(() => `${String(Math.round(zoom.value * 100))}%`);
 
 let session: InpaintMaskSession | null = null;
+let mask_buffer: HTMLCanvasElement | null = null;
 let active_pointer_id: number | null = null;
 let stroke_points: MaskPoint[] = [];
+
+function ensure_mask_buffer(width: number, height: number): HTMLCanvasElement {
+  if (mask_buffer === null) {
+    mask_buffer = document.createElement("canvas");
+  }
+  if (mask_buffer.width !== width || mask_buffer.height !== height) {
+    mask_buffer.width = width;
+    mask_buffer.height = height;
+  }
+  return mask_buffer;
+}
 
 function sync_history_flags(): void {
   can_undo.value = session?.can_undo() ?? false;
@@ -145,36 +175,125 @@ function draw_bitmap(): void {
   context?.drawImage(props.bitmap, 0, 0);
 }
 
-function redraw_mask(): void {
+/** Composites the uniform-alpha offscreen mask buffer onto the visible overlay canvas. */
+function composite_mask_canvas(): void {
   const canvas = mask_canvas.value;
-  if (canvas === null || session === null) {
+  if (canvas === null || session === null || mask_buffer === null) {
     return;
   }
-  canvas.width = session.width;
-  canvas.height = session.height;
+  if (canvas.width !== session.width || canvas.height !== session.height) {
+    canvas.width = session.width;
+    canvas.height = session.height;
+  }
   const context = canvas.getContext("2d");
   if (context === null) {
     return;
   }
-  const mask = session.mask;
-  const image_data = context.createImageData(session.width, session.height);
-  const [r, g, b, a] = MASK_OVERLAY_RGBA;
-  for (let index = 0; index < mask.length; index += 1) {
-    const pixel_offset = index * 4;
-    if (mask[index] === 255) {
-      image_data.data[pixel_offset] = r;
-      image_data.data[pixel_offset + 1] = g;
-      image_data.data[pixel_offset + 2] = b;
-      image_data.data[pixel_offset + 3] = a;
-    }
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.save();
+  context.globalAlpha = MASK_OVERLAY_ALPHA;
+  context.drawImage(mask_buffer, 0, 0);
+  context.restore();
+}
+
+/** Syncs the offscreen solid-crimson buffer from authoritative session mask bytes and repaints. */
+function redraw_mask(): void {
+  if (session === null) {
+    return;
   }
-  context.putImageData(image_data, 0, 0);
+  const buffer = ensure_mask_buffer(session.width, session.height);
+  const buffer_ctx = buffer.getContext("2d");
+  if (buffer_ctx !== null) {
+    const mask = session.mask;
+    const image_data = buffer_ctx.createImageData(session.width, session.height);
+    const [r, g, b] = MASK_SOLID_RGB;
+    for (let index = 0; index < mask.length; index += 1) {
+      if (mask[index] === 255) {
+        const offset = index * 4;
+        image_data.data[offset] = r;
+        image_data.data[offset + 1] = g;
+        image_data.data[offset + 2] = b;
+        image_data.data[offset + 3] = 255;
+      }
+    }
+    buffer_ctx.putImageData(image_data, 0, 0);
+  }
+  composite_mask_canvas();
+}
+
+/** Paints a single dot or segment into the offscreen uniform-alpha buffer immediately during drag. */
+function paint_live_segment(from: MaskPoint, to: MaskPoint): void {
+  if (session === null) {
+    return;
+  }
+  const buffer = ensure_mask_buffer(session.width, session.height);
+  const buffer_ctx = buffer.getContext("2d");
+  if (buffer_ctx === null) {
+    return;
+  }
+  buffer_ctx.save();
+  buffer_ctx.lineCap = "round";
+  buffer_ctx.lineJoin = "round";
+  buffer_ctx.lineWidth = brush_size.value;
+  if (erase_mode.value) {
+    buffer_ctx.globalCompositeOperation = "destination-out";
+    buffer_ctx.strokeStyle = "rgba(0, 0, 0, 1)";
+    buffer_ctx.fillStyle = "rgba(0, 0, 0, 1)";
+  } else {
+    buffer_ctx.globalCompositeOperation = "source-over";
+    buffer_ctx.strokeStyle = MASK_SOLID_COLOR;
+    buffer_ctx.fillStyle = MASK_SOLID_COLOR;
+  }
+
+  if (from.x === to.x && from.y === to.y) {
+    buffer_ctx.beginPath();
+    buffer_ctx.arc(to.x, to.y, brush_size.value / 2, 0, Math.PI * 2);
+    buffer_ctx.fill();
+  } else {
+    buffer_ctx.beginPath();
+    buffer_ctx.moveTo(from.x, from.y);
+    buffer_ctx.lineTo(to.x, to.y);
+    buffer_ctx.stroke();
+  }
+  buffer_ctx.restore();
+  composite_mask_canvas();
+}
+
+function handle_keydown(event: KeyboardEvent): void {
+  if (!props.open) {
+    return;
+  }
+  const target = event.target as HTMLElement | null;
+  if (
+    target !== null &&
+    (target.tagName === "INPUT" ||
+      target.tagName === "TEXTAREA" ||
+      target.isContentEditable ||
+      target.closest(".cm-editor") !== null)
+  ) {
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
+    event.preventDefault();
+    undo();
+  } else if (
+    ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") ||
+    ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "z")
+  ) {
+    event.preventDefault();
+    redo();
+  }
 }
 
 onMounted(() => {
   create_session();
   draw_bitmap();
   redraw_mask();
+  document.addEventListener("keydown", handle_keydown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("keydown", handle_keydown);
 });
 
 watch(
@@ -186,17 +305,31 @@ watch(
   },
 );
 
+watch(
+  () => props.initialPositivePrompt,
+  (next) => {
+    positive_prompt.value = next;
+  },
+);
+
+watch(
+  () => props.initialNegativePrompt,
+  (next) => {
+    negative_prompt.value = next;
+  },
+);
+
 function to_mask_point(event: PointerEvent): MaskPoint | null {
   const canvas = mask_canvas.value;
-  if (canvas === null) {
+  if (canvas === null || session === null) {
     return null;
   }
   const rect = canvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) {
     return { x: 0, y: 0 };
   }
-  const scale_x = canvas.width / rect.width;
-  const scale_y = canvas.height / rect.height;
+  const scale_x = session.width / rect.width;
+  const scale_y = session.height / rect.height;
   return { x: (event.clientX - rect.left) * scale_x, y: (event.clientY - rect.top) * scale_y };
 }
 
@@ -209,8 +342,13 @@ function on_pointer_down(event: PointerEvent): void {
     return;
   }
   active_pointer_id = event.pointerId;
-  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  try {
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  } catch {
+    // Synthetic pointer events in tests may not have an active pointer id to capture.
+  }
   stroke_points = [point];
+  paint_live_segment(point, point);
 }
 
 function on_pointer_move(event: PointerEvent): void {
@@ -221,7 +359,9 @@ function on_pointer_move(event: PointerEvent): void {
   if (point === null) {
     return;
   }
+  const prev = stroke_points.at(-1) ?? point;
   stroke_points.push(point);
+  paint_live_segment(prev, point);
 }
 
 function on_pointer_up(event: PointerEvent): void {
@@ -273,61 +413,116 @@ function submit(): void {
   if (session === null || dimension_error.value !== null) {
     return;
   }
+  const exported_mask = mask_feathering.value
+    ? session.export_grid_aligned_mask(8)
+    : session.export_binary_mask();
   emit("submit", {
-    mask: session.export_binary_mask(),
+    mask: exported_mask,
     brushSize: brush_size.value,
     positivePrompt: positive_prompt.value,
     negativePrompt: negative_prompt.value,
     denoiseStrength: denoise_strength.value,
+    maskFeathering: mask_feathering.value,
   });
 }
 </script>
 
 <template>
-  <DialogRoot :open="open" @update:open="handle_open_change">
-    <DialogPortal v-bind="portal_props">
-      <DialogOverlay :class="component_styles.dialogOverlay" />
-      <DialogContent :class="[component_styles.dialogContent, styles.inpaintDialogContent]">
-        <header :class="component_styles.dialogHeader">
-          <DialogTitle :class="component_styles.dialogTitle">{{ title }}</DialogTitle>
-          <DialogClose
-            class="tc-interactive"
-            :class="component_styles.dialogClose"
-            :aria-label="closeLabel"
-          >
-            <AppIcon :icon="X" :size="18" />
-          </DialogClose>
-        </header>
-        <DialogDescription class="tc-visually-hidden">{{ title }}</DialogDescription>
-        <div :class="styles.inpaintBody">
-          <div :class="styles.inpaintToolbar">
-            <IconButton :icon="Undo2" :label="undoLabel" :disabled="!can_undo" @click="undo" />
-            <IconButton :icon="Redo2" :label="redoLabel" :disabled="!can_redo" @click="redo" />
-            <IconButton
-              :icon="Eraser"
-              :label="eraseLabel"
-              :pressed="erase_mode"
-              @click="erase_mode = !erase_mode"
-            />
-            <IconButton :icon="Trash2" :label="clearLabel" destructive @click="clear" />
-            <span :class="styles.inpaintToolbarDivider" aria-hidden="true" />
-            <IconButton :icon="ZoomOut" :label="zoomOutLabel" @click="zoom_out" />
-            <IconButton :icon="ZoomIn" :label="zoomInLabel" @click="zoom_in" />
-            <template v-if="showUpload">
-              <span :class="styles.inpaintToolbarDivider" aria-hidden="true" />
-              <IconButton :icon="Upload" :label="uploadLabel" @click="emit('upload-reference')" />
-            </template>
+  <AppDialog
+    :open="open"
+    :title="title"
+    :close-label="closeLabel"
+    size="lg"
+    @update:open="handle_open_change"
+  >
+    <div class="iw-grid-asymmetric">
+      <section class="iw-card">
+        <div class="iw-card-head">
+          <h3 class="iw-card-title">{{ canvasTitle }}</h3>
+          <span class="iw-badge iw-mono">{{ bitmap.width }}x{{ bitmap.height }}</span>
+        </div>
+
+        <div class="iw-card-body">
+          <div class="iw-toolbar iw-row--between">
+            <div class="iw-row gap-1">
+              <IconButton
+                :icon="Brush"
+                :label="brushLabel"
+                size="sm"
+                :pressed="!erase_mode"
+                @click="erase_mode = false"
+              />
+              <IconButton
+                :icon="Eraser"
+                :label="eraseLabel"
+                size="sm"
+                :pressed="erase_mode"
+                @click="erase_mode = true"
+              />
+            </div>
+
+            <div class="iw-row gap-1">
+              <IconButton
+                :icon="Undo2"
+                :label="undoLabel"
+                size="sm"
+                :disabled="!can_undo"
+                @click="undo"
+              />
+              <IconButton
+                :icon="Redo2"
+                :label="redoLabel"
+                size="sm"
+                :disabled="!can_redo"
+                @click="redo"
+              />
+              <IconButton :icon="Trash2" :label="clearLabel" size="sm" destructive @click="clear" />
+              <IconButton :icon="ZoomOut" :label="zoomOutLabel" size="sm" @click="zoom_out" />
+              <span class="iw-mono iw-muted min-w-[40px] text-center text-[12px]">{{
+                zoom_percent
+              }}</span>
+              <IconButton :icon="ZoomIn" :label="zoomInLabel" size="sm" @click="zoom_in" />
+              <IconButton
+                v-if="showUpload"
+                :icon="Upload"
+                :label="uploadLabel"
+                size="sm"
+                @click="emit('upload-reference')"
+              />
+            </div>
           </div>
 
-          <div :class="styles.inpaintCanvasFrame" :style="frame_style">
+          <div
+            class="inpaintCanvasFrame relative w-full overflow-hidden rounded-[var(--iw-r-art)] border border-[var(--iw-border-soft)] bg-[var(--iw-sunken)] touch-none select-none"
+            :style="frame_style"
+            data-testid="inpaint-canvas-frame"
+          >
             <canvas
               ref="bitmap_canvas"
+              class="absolute inset-0 h-full w-full origin-center transition-transform"
               :style="{ transform: `scale(${zoom})` }"
               data-testid="inpaint-bitmap-canvas"
             />
+            <div
+              v-if="mask_feathering"
+              class="pointer-events-none absolute inset-0"
+              style="
+                background-image:
+                  linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+                  linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+                background-size: 16px 16px;
+              "
+              aria-hidden="true"
+              data-testid="inpaint-latent-grid"
+            />
             <canvas
               ref="mask_canvas"
-              :style="{ transform: `scale(${zoom})`, touchAction: 'none' }"
+              class="absolute inset-0 h-full w-full origin-center cursor-crosshair transition-transform"
+              :style="{
+                transform: `scale(${zoom})`,
+                touchAction: 'none',
+                filter: mask_feathering ? 'blur(1.5px)' : 'none',
+              }"
               data-testid="inpaint-mask-canvas"
               @pointerdown="on_pointer_down"
               @pointermove="on_pointer_move"
@@ -335,59 +530,90 @@ function submit(): void {
               @pointercancel="on_pointer_up"
             />
           </div>
-          <p v-if="dimension_error" :class="styles.inpaintDimensionError" role="alert">
+
+          <p v-if="dimension_error" class="iw-field-error m-0" role="alert">
             {{ dimension_error }}
           </p>
+        </div>
+      </section>
 
-          <div :class="styles.inpaintBrushRow">
-            <label>
-              {{ brushSizeLabel }}
-              <input
-                v-model.number="brush_size"
-                type="range"
-                min="4"
-                max="128"
-                step="1"
-                :aria-label="brushSizeLabel"
-              />
-            </label>
-          </div>
+      <section class="iw-card">
+        <div class="iw-card-head">
+          <h3 class="iw-card-title">{{ paramsTitle }}</h3>
+        </div>
 
-          <div :class="styles.inpaintPromptGrid">
-            <label>
-              {{ positivePromptLabel }}
-              <textarea v-model="positive_prompt" :aria-label="positivePromptLabel" rows="2" />
-            </label>
-            <label>
-              {{ negativePromptLabel }}
-              <textarea v-model="negative_prompt" :aria-label="negativePromptLabel" rows="2" />
-            </label>
-          </div>
-
-          <label>
-            {{ denoiseLabel }}
-            <input
-              v-model.number="denoise_strength"
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
+        <div class="iw-card-body">
+          <div class="iw-grid-2">
+            <AppSlider
+              v-model="brush_size"
+              :min="8"
+              :max="96"
+              :step="1"
+              unit=" px"
+              :label="brushSizeLabel"
+              :aria-label="brushSizeLabel"
+            />
+            <AppSlider
+              v-model="denoise_strength"
+              :min="0.1"
+              :max="1"
+              :step="0.01"
+              :decimals="2"
+              :label="denoiseLabel"
               :aria-label="denoiseLabel"
             />
-          </label>
-
-          <div :class="styles.inpaintFooter">
-            <AppButton
-              :label="generateLabel"
-              :icon="Sparkles"
-              variant="primary"
-              :pending="pending"
-              :disabled="dimension_error !== null"
-              @click="submit"
-            />
           </div>
+
+          <AppSwitch
+            v-model="mask_feathering"
+            :label="featherLabel"
+            :description="featherHint"
+            data-testid="inpaint-feather-switch"
+          />
+
+          <PromptCodeEditor
+            v-model="positive_prompt"
+            :label="positivePromptLabel"
+            :aria-label="positivePromptLabel"
+            :source-label="sourceLabel"
+            :chips-label="chipsLabel"
+            :translator="translator"
+            mode="danbooru"
+            :compact="true"
+            :allow-chips="true"
+            :show-translate="translator !== null"
+            :show-reading="translator !== null"
+          />
+
+          <PromptCodeEditor
+            v-model="negative_prompt"
+            :label="negativePromptLabel"
+            :aria-label="negativePromptLabel"
+            :source-label="sourceLabel"
+            :chips-label="chipsLabel"
+            :translator="translator"
+            mode="danbooru"
+            :compact="true"
+            :allow-chips="true"
+            :show-translate="translator !== null"
+            :show-reading="translator !== null"
+          />
         </div>
-      </DialogContent>
-    </DialogPortal>
-  </DialogRoot>
+      </section>
+    </div>
+
+    <template #footer>
+      <div class="flex w-full items-center justify-end gap-2.5">
+        <AppButton variant="ghost" :label="cancelLabel" @click="handle_open_change(false)" />
+        <AppButton
+          :label="generateLabel"
+          :icon="Sparkles"
+          variant="primary"
+          :pending="pending"
+          :disabled="dimension_error !== null"
+          @click="submit"
+        />
+      </div>
+    </template>
+  </AppDialog>
 </template>

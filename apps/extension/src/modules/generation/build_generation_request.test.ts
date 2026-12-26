@@ -1,10 +1,17 @@
-import { ComfyUiRequestSchema } from "@tavern-canvas/contracts";
+import {
+  ComfyUiRequestSchema,
+  GoogleImageRequestSchema,
+  OpenAiImageRequestSchema,
+  SdWebuiRequestSchema,
+} from "@tavern-canvas/contracts";
 import { describe, expect, it } from "vitest";
 
 import { read_mapped_workflow, WorkflowMappingError } from "../comfyui/workflow_mapping.js";
 import {
   build_provider_request,
   ComfyUiWorkflowMissingError,
+  map_size_to_google_aspect_ratio,
+  map_size_to_openai_size,
   type GenerationDraftInput,
 } from "./build_generation_request.js";
 
@@ -105,5 +112,128 @@ describe("build_provider_request for ComfyUI", () => {
     expect(() => build_provider_request(input, REQUEST_ID, ANCHOR)).toThrowError(
       WorkflowMappingError,
     );
+  });
+});
+
+describe("build_provider_request for SD WebUI, OpenAI Image, and Google Image", () => {
+  it("reads sd_webui_defaults instead of hardcoding 512x512 / euler_a / 20 steps", () => {
+    const request = build_provider_request(
+      {
+        provider_id: "sd_webui",
+        positive_prompt: "1girl, sunset",
+        negative_prompt: "lowres",
+        image_count: 1,
+        references: [],
+        sd_webui_defaults: {
+          vae_id: "sdxl_vae.safetensors",
+          sampler: "DPM++ 2M",
+          scheduler: "Karras",
+          steps: 28,
+          cfg_scale: 5.5,
+          width: 832,
+          height: 1216,
+          denoise_strength: 0.7,
+          hires_fix: {
+            upscaler_id: "R-ESRGAN 4x+ Anime6B",
+            scale: 1.5,
+            denoise_strength: 0.45,
+            steps: 14,
+          },
+          lora_tokens: [{ lora_id: "detail_v2", weight: 0.7 }],
+        },
+      },
+      REQUEST_ID,
+      ANCHOR,
+    );
+
+    expect(SdWebuiRequestSchema.parse(request)).toEqual(request);
+    expect(request).toMatchObject({
+      provider_id: "sd_webui",
+      width: 832,
+      height: 1216,
+      steps: 28,
+      cfg_scale: 5.5,
+      sampler: "DPM++ 2M",
+      scheduler: "Karras",
+      vae_id: "sdxl_vae.safetensors",
+      hires_fix: {
+        upscaler_id: "R-ESRGAN 4x+ Anime6B",
+        scale: 1.5,
+        denoise_strength: 0.45,
+        steps: 14,
+      },
+      lora_tokens: [{ lora_id: "detail_v2", weight: 0.7 }],
+    });
+  });
+
+  it("preserves arbitrary OpenAI custom model IDs and maps size_sets to OpenAI sizes", () => {
+    expect(map_size_to_openai_size({ width: 1216, height: 832 })).toBe("1536x1024");
+    expect(map_size_to_openai_size({ width: 832, height: 1216 })).toBe("1024x1536");
+    expect(map_size_to_openai_size({ width: 1024, height: 1024 })).toBe("1024x1024");
+
+    const request = build_provider_request(
+      {
+        provider_id: "openai_image",
+        positive_prompt: "a watercolor harbor",
+        negative_prompt: "",
+        image_count: 1,
+        references: [],
+        model_id: "gpt-image-2-custom-preview",
+        size: { width: 1216, height: 832 },
+        openai_defaults: {
+          quality: "high",
+          background: "transparent",
+          output_format: "webp",
+          compression: 90,
+        },
+      },
+      REQUEST_ID,
+      ANCHOR,
+    );
+
+    expect(OpenAiImageRequestSchema.parse(request)).toEqual(request);
+    expect(request).toMatchObject({
+      provider_id: "openai_image",
+      model_id: "gpt-image-2-custom-preview",
+      size: "1536x1024",
+      quality: "high",
+      background: "transparent",
+      output_format: "webp",
+      compression: 90,
+    });
+  });
+
+  it("preserves arbitrary Google custom model IDs and maps size_sets to aspect ratios", () => {
+    expect(map_size_to_google_aspect_ratio({ width: 1216, height: 832 })).toBe("3:2");
+    expect(map_size_to_google_aspect_ratio({ width: 832, height: 1216 })).toBe("2:3");
+    expect(map_size_to_google_aspect_ratio({ width: 1920, height: 1080 })).toBe("16:9");
+
+    const request = build_provider_request(
+      {
+        provider_id: "google_image",
+        positive_prompt: "mountain sunrise",
+        negative_prompt: "",
+        image_count: 2,
+        references: [],
+        model_id: "imagen-4.0-custom-ultra",
+        size: { width: 832, height: 1216 },
+        google_defaults: {
+          image_size: "2K",
+          output_mime_type: "image/webp",
+        },
+      },
+      REQUEST_ID,
+      ANCHOR,
+    );
+
+    expect(GoogleImageRequestSchema.parse(request)).toEqual(request);
+    expect(request).toMatchObject({
+      provider_id: "google_image",
+      model_id: "imagen-4.0-custom-ultra",
+      aspect_ratio: "2:3",
+      image_size: "2K",
+      output_mime_type: "image/webp",
+      output_count: 2,
+    });
   });
 });

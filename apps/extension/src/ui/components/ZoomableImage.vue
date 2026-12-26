@@ -1,60 +1,51 @@
 <script setup lang="ts">
-import { X } from "lucide-vue-next";
 import {
-  DialogClose,
+  DialogBackdrop,
+  DialogCloseTrigger,
   DialogContent,
-  DialogOverlay,
-  DialogPortal,
+  DialogPositioner,
   DialogRoot,
   DialogTitle,
-} from "reka-ui";
-import { computed, inject, ref } from "vue";
+} from "@ark-ui/vue/dialog";
+import { X } from "lucide-vue-next";
+import { inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
 import AppIcon from "./AppIcon.vue";
-import styles from "./components_styles.js";
 
 defineProps<{
   readonly src: string;
   readonly alt: string;
-  /** Sizes the inline picture; the enlarged one always fits the window. */
   readonly imageClass?: string | undefined;
 }>();
 
 const { t } = useI18n();
 const open = ref(false);
 const portal_target = inject(PORTAL_TARGET_KEY, undefined);
-const portal_props = computed(() => (portal_target ? { to: portal_target } : {}));
 </script>
 
 <template>
   <button
     type="button"
-    :class="styles.zoomTrigger"
+    class="iw-zoom-trigger"
     :aria-label="`${t('common.actions.enlarge')}: ${alt}`"
     @click="open = true"
   >
     <img :src="src" :alt="alt" :class="imageClass" />
   </button>
-  <DialogRoot v-model:open="open">
-    <DialogPortal v-bind="portal_props">
-      <DialogOverlay :class="styles.dialogOverlay" @click="open = false" />
-      <DialogContent
-        :class="styles.zoomContent"
-        :aria-describedby="undefined"
-        @click="open = false"
-      >
-        <DialogTitle class="tc-visually-hidden">{{ alt }}</DialogTitle>
-        <img :src="src" :alt="alt" :class="styles.zoomImage" />
-        <DialogClose
-          class="tc-interactive"
-          :class="styles.zoomClose"
-          :aria-label="t('common.actions.close')"
-        >
-          <AppIcon :icon="X" :size="18" />
-        </DialogClose>
-      </DialogContent>
-    </DialogPortal>
+  <DialogRoot v-model:open="open" lazy-mount unmount-on-exit>
+    <Teleport v-if="open" :to="portal_target" :disabled="!portal_target">
+      <DialogBackdrop class="iw-dialog-backdrop" @click="open = false" />
+      <DialogPositioner class="iw-dialog-positioner">
+        <DialogContent class="iw-zoom-content" @click="open = false">
+          <DialogTitle class="iw-sr-only">{{ alt }}</DialogTitle>
+          <img :src="src" :alt="alt" class="iw-zoom-image" />
+          <DialogCloseTrigger class="iw-zoom-close" :aria-label="t('common.actions.close')">
+            <AppIcon :icon="X" :size="18" />
+          </DialogCloseTrigger>
+        </DialogContent>
+      </DialogPositioner>
+    </Teleport>
   </DialogRoot>
 </template>

@@ -19,7 +19,6 @@ import {
 } from "../../modules/experience/media_state_player.js";
 import AppIcon from "../components/AppIcon.vue";
 import { use_shell_viewport } from "../shell/use_shell_viewport.js";
-import styles from "./experience.module.css";
 
 const props = withDefaults(
   defineProps<{
@@ -165,8 +164,8 @@ function on_keydown(event: KeyboardEvent): void {
   <button
     v-if="enabled"
     type="button"
-    class="tc-interactive"
-    :class="[styles.floatingEntry, dragging && styles.floatingEntryDragging]"
+    class="iw-floating-entry"
+    :class="dragging && 'iw-floating-entry--dragging'"
     :style="{ left: `${position.x}px`, top: `${position.y}px` }"
     :aria-label="openLabel"
     data-testid="floating-entry"
@@ -179,7 +178,7 @@ function on_keydown(event: KeyboardEvent): void {
   >
     <video
       v-if="resolved_media.asset?.kind === 'video'"
-      :class="styles.floatingEntryMedia"
+      class="iw-floating-entry-media"
       :src="resolved_media.asset.url"
       autoplay
       muted
@@ -188,7 +187,7 @@ function on_keydown(event: KeyboardEvent): void {
     />
     <img
       v-else-if="resolved_media.asset?.kind === 'image'"
-      :class="styles.floatingEntryMedia"
+      class="iw-floating-entry-media"
       :src="resolved_media.asset.url"
       alt=""
     />

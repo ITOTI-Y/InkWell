@@ -2,7 +2,7 @@ import type { IllustrationSettings, ImageSize } from "@tavern-canvas/contracts";
 
 /** The sizes of the set this chat uses: its own, else the default one; empty keeps the profile's. */
 export function active_sizes(
-  settings: IllustrationSettings,
+  settings: Pick<IllustrationSettings, "size_sets" | "size_set_id" | "size_set_by_chat">,
   chat_id: string | null,
 ): readonly ImageSize[] {
   const own = chat_id === null ? undefined : settings.size_set_by_chat[chat_id];

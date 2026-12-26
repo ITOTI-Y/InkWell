@@ -75,24 +75,22 @@ what is committed.
 
 Vue components hot reload in place, keeping application state.
 
-CSS hot reloads too, which needs an explanation, because it does not work by default here. Every
-first-party stylesheet reaches the browser as a plain string through `runtime_stylesheet.ts`'s
-`?inline` imports and is injected into the Shadow Root's own `<style>` element. An `?inline` import
-is a JS module exporting text, so it never self-accepts the way a normal `import "./x.css"` does,
-and the invalidation would walk all the way up to the entry and fall back to a full page reload.
-`apps/extension/src/dev/stylesheet_hmr.ts` is the boundary that stops that walk: it accepts the
-dependency and hands the new text to every subscriber, each of which writes it back over the
-`<style>` element it owns. Entries import the stylesheet from that module instead of from
-`runtime_stylesheet.ts` directly, which is what keeps it the single importer.
+CSS hot reloads too, which needs an explanation, because it does not work by default here. All
+Shadow Root Studio styles live in `apps/extension/src/ui/styles/main.css` (Tailwind CSS 4 tokens,
+moods, and shared `.iw-*` component classes), imported as plain text via `?inline` in
+`apps/extension/src/ui/styles/runtime_stylesheet.ts`. Because Chromium ignores `@property` and
+`@font-face` rules scoped inside a Shadow Root, `split_shadow_stylesheet()` hoists those blocks into
+a ref-counted `<style id="tavern-canvas-tw-properties">` in `document.head`, while the remaining
+rules live inside the Shadow Root's own `<style>` element. An `?inline` import is a JS module
+exporting text, so it never self-accepts the way a normal `import "./x.css"` does, and invalidation
+would walk up to the entry and fall back to a full page reload.
+`apps/extension/src/dev/stylesheet_hmr.ts` stops that walk: it accepts the dependency and pushes the
+updated text to every subscriber, rewriting both the Shadow Root stylesheet and the hoisted
+document-head block in place. Entries import the stylesheet from that module instead of from
+`runtime_stylesheet.ts` directly, keeping it the single importer.
 
-`runtime_stylesheet.ts` holds only the stylesheets the shell needs on first paint. A CSS Module used
-only by lazily loaded components (the shared controls, the chat dialogs and the settings, library,
-prompt, diagnostics and gallery views) is imported through a sibling `*_styles.ts`, which registers
-its `?inline` text with `ui/styles/deferred_stylesheets.ts` when its chunk first loads. That module
-writes one `<style>` per sheet, in a fixed order after the first-party one, into every Shadow Root
-`create_shadow_root` makes. Sheets are keyed, so a wrapper that runs again overwrites its existing
-`<style>` instead of adding a second one. A new CSS Module goes in one of the two places, or its
-rules never reach the Shadow Root.
+Only the chat slot overlay (`apps/extension/src/ui/chat/chat.module.css`) uses a CSS Module, because
+chat slots mount into SillyTavern's light DOM and inherit the active host theme.
 
 `import.meta.hot` is statically undefined in a production build, so that whole module drops out of
 `dist/` through tree shaking.
@@ -112,18 +110,18 @@ Worth knowing before concluding that something is broken in production, or fixed
   `import.meta.url`. The dev server has no build step to emit markers, so
   `vite.config.dev.ts` sets `server.origin` and Vite writes absolute URLs directly. The effect is
   the same; the code path is not.
-- **CSS Modules also inject into the host page's `<head>`.** Vite's dev transform of a
-  `*.module.css` import adds a `<style>` element to the document, in addition to the Shadow Root
-  copy that actually styles the extension. Every rule in those files is scoped, including the
-  `:global()` ones, which are all anchored under a scoped class — so this does not affect
-  SillyTavern's own styling. It does not happen in a build.
+- **Light-DOM chat styles and hoisted `@property`/`@font-face` live in `<head>`.** The Shadow Root
+  Studio stylesheet (`main.css`) stays inside the Shadow Root except for its hoisted `@property` and
+  `@font-face` declarations in `#tavern-canvas-tw-properties`. The light-DOM chat overlay
+  (`chat.module.css`) is scoped to its own generated class names so it does not affect SillyTavern's
+  own styling.
 - **Web Workers cannot start under `pnpm dev:extension`.** A Worker script must be same-origin,
   and there the page is SillyTavern's while the modules come from the dev server, so
   `new Worker(new URL(..., import.meta.url))` throws `SecurityError`. `dev_entry.ts` therefore
   declines the vocabulary worker up front, which turns it into that capability's own designed
-  unavailable state with a reason visible in Diagnostics. The worker runs normally under `pnpm dev`
-  and `pnpm dev:host`, where the page and the modules share an origin; debug vocabulary search
-  there.
+  unavailable state with a reason visible in **Settings > General** (Diagnostics). The worker runs
+  normally under `pnpm dev` and `pnpm dev:host`, where the page and the modules share an origin;
+  debug vocabulary search there.
 - **No bundle gates run.** `assert_bundle.mjs`, the bundle budget, and the first-party source
   policy all read `dist/`, which no dev server writes. Run `pnpm check` before trusting a change.
 

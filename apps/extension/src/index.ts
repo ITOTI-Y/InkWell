@@ -1,11 +1,8 @@
 declare const __TAVERN_CANVAS_VERSION__: string;
 
-// These plain imports make the build emit dist/index.css (required by assert_bundle.mjs); the Shadow
-// Root's stylesheet is FIRST_PARTY_STYLESHEET.
-import "./ui/styles/tokens.css";
-import "./ui/styles/base.css";
-import "./ui/styles/utilities.css";
-import "./ui/shell/shell.module.css";
+// Plain CSS import ensures the production build emits dist/index.css (required by assert_bundle.mjs);
+// the Shadow Root receives FIRST_PARTY_STYLESHEET via create_shadow_root.ts.
+import "./ui/styles/main.css";
 
 import { bootstrap_tavern_canvas } from "./bootstrap/bootstrap.js";
 import { wait_for_sillytavern_app_ready } from "./bootstrap/host_readiness.js";

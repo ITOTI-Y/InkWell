@@ -1,27 +1,29 @@
 <script setup lang="ts">
-import { Check, ChevronDown } from "lucide-vue-next";
 import {
+  createListCollection,
   SelectContent,
-  SelectIcon,
+  SelectControl,
+  SelectHiddenSelect,
+  SelectIndicator,
   SelectItem,
   SelectItemIndicator,
   SelectItemText,
-  SelectPortal,
+  SelectPositioner,
   SelectRoot,
   SelectTrigger,
-  SelectValue,
-  SelectViewport,
-} from "reka-ui";
+  SelectValueText,
+} from "@ark-ui/vue/select";
+import { Check, ChevronDown } from "lucide-vue-next";
 import { computed, inject } from "vue";
 
 import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
 import { drop_undefined } from "./_prop_utils.js";
 import AppIcon from "./AppIcon.vue";
-import styles from "./components_styles.js";
 
 export interface AppSelectOption {
   readonly value: string;
   readonly label: string;
+  readonly disabled?: boolean;
 }
 
 const props = withDefaults(
@@ -30,15 +32,17 @@ const props = withDefaults(
     readonly options: readonly AppSelectOption[];
     readonly placeholder: string;
     readonly disabled?: boolean;
+    readonly size?: "sm" | "md";
     readonly id?: string | undefined;
     readonly describedBy?: string | undefined;
     readonly ariaLabel?: string | undefined;
   }>(),
   {
+    disabled: false,
+    size: "md",
     id: undefined,
     describedBy: undefined,
     ariaLabel: undefined,
-    disabled: false,
   },
 );
 
@@ -46,12 +50,28 @@ const emit = defineEmits<{
   "update:modelValue": [value: string];
 }>();
 
-function handle_update(value: unknown): void {
-  emit("update:modelValue", value as string);
+const portal_target = inject(PORTAL_TARGET_KEY, undefined);
+
+const collection = computed(() =>
+  createListCollection({
+    items: [...props.options],
+    itemToString: (item) => item.label,
+    itemToValue: (item) => item.value,
+    isItemDisabled: (item) => item.disabled === true,
+  }),
+);
+
+const selected_values = computed<string[]>(() =>
+  props.modelValue !== undefined && props.modelValue !== "" ? [props.modelValue] : [],
+);
+
+function handle_value_change(values: string[]): void {
+  const next = values[0];
+  if (next !== undefined) {
+    emit("update:modelValue", next);
+  }
 }
 
-const portal_target = inject(PORTAL_TARGET_KEY, undefined);
-const portal_props = computed(() => (portal_target ? { to: portal_target } : {}));
 const trigger_props = computed(() =>
   drop_undefined({
     id: props.id,
@@ -59,33 +79,47 @@ const trigger_props = computed(() =>
     "aria-label": props.ariaLabel,
   }),
 );
-const root_props = computed(() => drop_undefined({ modelValue: props.modelValue }));
 </script>
 
 <template>
-  <SelectRoot v-bind="root_props" :disabled="disabled" @update:model-value="handle_update">
-    <SelectTrigger v-bind="trigger_props" class="tc-interactive" :class="styles.selectTrigger">
-      <SelectValue :class="styles.selectValue" :placeholder="placeholder" />
-      <SelectIcon as-child>
-        <AppIcon :icon="ChevronDown" :size="16" />
-      </SelectIcon>
-    </SelectTrigger>
-    <SelectPortal v-bind="portal_props">
-      <SelectContent :class="styles.selectContent" :side-offset="4" position="popper">
-        <SelectViewport :class="styles.selectViewport">
+  <SelectRoot
+    :collection="collection"
+    :model-value="selected_values"
+    :disabled="disabled"
+    :positioning="{ sameWidth: true, gutter: 6 }"
+    lazy-mount
+    unmount-on-exit
+    @update:model-value="handle_value_change"
+  >
+    <SelectControl>
+      <SelectTrigger
+        v-bind="trigger_props"
+        class="iw-select-trigger"
+        :class="size === 'sm' && 'iw-select-trigger--sm'"
+      >
+        <SelectValueText class="iw-select-value" :placeholder="placeholder" />
+        <SelectIndicator class="iw-select-indicator">
+          <AppIcon :icon="ChevronDown" :size="15" />
+        </SelectIndicator>
+      </SelectTrigger>
+    </SelectControl>
+    <Teleport :to="portal_target" :disabled="!portal_target">
+      <SelectPositioner class="iw-select-positioner">
+        <SelectContent class="iw-select-content">
           <SelectItem
-            v-for="option in options"
+            v-for="option in collection.items"
             :key="option.value"
-            :class="styles.selectItem"
-            :value="option.value"
+            :item="option"
+            class="iw-select-item"
           >
-            <SelectItemText :class="styles.selectItemText">{{ option.label }}</SelectItemText>
-            <SelectItemIndicator :class="styles.selectItemIndicator">
+            <SelectItemText class="iw-select-item-text">{{ option.label }}</SelectItemText>
+            <SelectItemIndicator class="iw-select-item-indicator">
               <AppIcon :icon="Check" :size="14" />
             </SelectItemIndicator>
           </SelectItem>
-        </SelectViewport>
-      </SelectContent>
-    </SelectPortal>
+        </SelectContent>
+      </SelectPositioner>
+    </Teleport>
+    <SelectHiddenSelect />
   </SelectRoot>
 </template>

@@ -35,6 +35,9 @@ export const en_messages = {
       delete_title: "Delete {name}?",
       delete_description:
         "The draft and its results are removed; world books already written stay.",
+      search_placeholder: "Search drafts...",
+      duplicate: "Duplicate",
+      copy_name: "{name} Copy",
     },
     settings: {
       template_label: "Template",
@@ -100,6 +103,7 @@ export const en_messages = {
         "{n} entries were left out because they did not match the entry format; regenerate the step or add them by hand.",
       retry: "Try again",
       stop: "Stop",
+      background_running: "Opening request running in background",
     },
     errors: {
       failed: "The request failed: {reason}",
@@ -185,7 +189,9 @@ export const en_messages = {
       position_label: "Position of new entries",
       position_after: "After character definition",
       position_before: "Before character definition",
-      position_depth: "In chat at depth 4",
+      position_at_depth: "At chat depth",
+      depth_label: "Insertion depth (0 to 99)",
+      depth_hint: "How many messages from the end of chat the entry is injected at.",
       constant_no_recursion: "Always-active entries do not activate others",
       placement_hint:
         "Position and recursion apply to newly written entries only; existing entries keep the book's settings. Unticked rows marked edited or deleted in the book are entries you changed there; ticking one overwrites it with the draft's version. A ticked dropped entry is deleted from the book.",
@@ -260,6 +266,22 @@ export const en_messages = {
       order_down: "Lower order",
       delete_entry_title: "Delete {name}?",
       delete_entry_description: "The entry is removed from the world book.",
+      search_books: "Search worldbooks...",
+      duplicate_entry: "Duplicate entry",
+      slim_section_title: "Worldbook slim and recursion settings",
+      slim_section_subtitle:
+        "Collapsed by default so entries stay in focus. Expand to adjust thresholds and concurrency.",
+      slim_summary_badge: "Slimmed {done} / {total}",
+      slim_summary_stale: "{n} stale",
+      slim_summary_saved: "saved {pct}%",
+      slim_min_length_label: "Minimum length",
+      slim_max_ratio_label: "Target max ratio",
+      slim_concurrency_label: "Concurrency",
+      entry_table_enabled: "Enabled",
+      entry_table_name: "Entry and triggers",
+      entry_table_preview: "Preview",
+      entry_table_order: "Order",
+      entry_table_actions: "Actions",
     },
     templates: {
       list_label: "Templates",

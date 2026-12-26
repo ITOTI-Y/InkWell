@@ -1,22 +1,30 @@
 import {
   CredentialStorageModeSchema,
+  DEFAULT_CUSTOM_PROMPT_TEMPLATES,
+  DEFAULT_STRIP_SETTINGS,
   IllustrationSettingsSchema,
-  TranslationSettingsSchema,
-  WorldInfoOverridesSchema,
-  VocabularyRemoteSettingsSchema,
   TavernCanvasSettingsSchema,
   TavernCanvasUiSettingsSchema,
+  TranslationSettingsSchema,
+  VocabularyRemoteSettingsSchema,
+  WorldInfoOverridesSchema,
   type TavernCanvasSettings,
-  DEFAULT_STRIP_SETTINGS,
 } from "@tavern-canvas/contracts";
+import {
+  SettingsDocumentRepository,
+  type JsonValue,
+  type StorageDatabase,
+} from "@tavern-canvas/storage";
 import type { z } from "zod";
 
 import type { SillyTavernSettingsHostOptions } from "./settings_port.js";
 
 export const TAVERN_CANVAS_SETTINGS_KEY = "tavern_canvas" as const;
 export const MAX_SETTINGS_SERIALIZED_BYTES = 65_536 as const;
+export const MAX_HOST_BOOT_POINTER_BYTES = 4_096 as const;
+export const SETTINGS_DOCUMENT_KEY = "tavern_canvas_settings" as const;
 
-// v2 business, image and vocabulary data belong in IndexedDB and logs are excluded; naming them
+// Business, image and vocabulary data belong in IndexedDB and logs are excluded; naming them
 // reports `disallowed_category` instead of `unknown_field`.
 const DISALLOWED_SMALL_SETTINGS_CATEGORIES: ReadonlySet<string> = new Set([
   "profiles",
@@ -26,8 +34,12 @@ const DISALLOWED_SMALL_SETTINGS_CATEGORIES: ReadonlySet<string> = new Set([
   "logs",
 ]);
 
-// Fields earlier versions wrote; recovery drops them without a diagnostic.
-const RETIRED_KEYS: ReadonlySet<string> = new Set(["gateway", "vocabulary_update_channel"]);
+// Fields earlier versions or the IndexedDB boot pointer wrote; recovery drops them without a diagnostic.
+const RETIRED_KEYS: ReadonlySet<string> = new Set([
+  "gateway",
+  "vocabulary_update_channel",
+  "storage_backed",
+]);
 
 const TOP_LEVEL_KEYS: ReadonlySet<string> = new Set([
   ...Object.keys(TavernCanvasSettingsSchema.shape),
@@ -43,7 +55,7 @@ export const DEFAULT_TAVERN_CANVAS_SETTINGS = {
   active_provider_profile_id: null,
   global_concurrency: 4,
   auto_generation_enabled: true,
-  vocabulary_remote: { catalog_url: "", token_saved: false },
+  vocabulary_remote: { catalog_url: "", token_saved: false, sources: [] },
   illustration: {
     preset_source: "builtin",
     preset_name: "in_use",
@@ -63,17 +75,39 @@ export const DEFAULT_TAVERN_CANVAS_SETTINGS = {
     analysis_reasoning: "preset",
     skip_thought: true,
     inline_analysis: false,
+    story_max_scenes: 6,
+    opening_default_depth: 4,
+    analysis_timeout_ms: 180_000,
+    analysis_retry_attempts: 3,
+    analysis_retry_delay_ms: 2_000,
+    reference_vibe_strength: 0.6,
+    reference_img2img_strength: 0.7,
+    reference_composition_prompt: "",
+    outfit_preview_composition_prompt: "",
+    custom_prompt_templates: { ...DEFAULT_CUSTOM_PROMPT_TEMPLATES },
   },
-  world_info_overrides: { no_recursion_books: [], slim_books: [], slim_guidance: "" },
+  world_info_overrides: {
+    no_recursion_books: [],
+    slim_books: [],
+    slim_guidance: "",
+    slim_min_length: 300,
+    slim_max_ratio: 0.75,
+    slim_concurrency: 4,
+  },
   translation: {
     deepl_endpoint: "free",
     glossary: [],
   },
   ui: {
     color_mode: "system",
+    mood: "atelier",
+    radius: "soft",
+    density: "comfortable",
+    rail: "floating",
     inspector_width: 320,
     inspector_collapsed: false,
     optional_entry_enabled: false,
+    window_bounds: null,
   },
 } satisfies TavernCanvasSettings;
 
@@ -85,11 +119,47 @@ export interface SettingsDiagnostic {
   code: SettingsDiagnosticCode;
 }
 
+export class SettingsSizeLimitError extends RangeError {
+  readonly byte_length: number;
+  readonly max_bytes: number;
+
+  constructor(byte_length: number, max_bytes: number) {
+    super(
+      `Serialized settings payload (${String(byte_length)} bytes) exceeds the ${String(max_bytes)}-byte host limit`,
+    );
+    this.name = "SettingsSizeLimitError";
+    this.byte_length = byte_length;
+    this.max_bytes = max_bytes;
+  }
+}
+
+/** Lightweight boot subset kept in `extensionSettings.tavern_canvas` (< 4 KiB) when IndexedDB stores the full document. */
+export interface HostBootSettingsPointer {
+  readonly schema_version: 1;
+  readonly storage_backed: true;
+  readonly active_namespace: string;
+  readonly locale: TavernCanvasSettings["locale"];
+  readonly credential_storage_mode: TavernCanvasSettings["credential_storage_mode"];
+  readonly active_provider_profile_id: TavernCanvasSettings["active_provider_profile_id"];
+  readonly global_concurrency: number;
+  readonly auto_generation_enabled: boolean;
+  readonly ui: TavernCanvasSettings["ui"];
+}
+
+export interface SillyTavernSettingsOptions {
+  /** When provided, full `TavernCanvasSettings` persist in IndexedDB `settings_documents` while host settings hold only a `< 4 KiB` boot pointer. */
+  readonly database?: StorageDatabase | null;
+}
+
 export interface SillyTavernSettings {
   readonly diagnostics: readonly SettingsDiagnostic[];
   get_settings(): TavernCanvasSettings;
   update_settings(partial: Partial<TavernCanvasSettings>): TavernCanvasSettings;
   replace_settings(candidate: TavernCanvasSettings): TavernCanvasSettings;
+  /** Loads full settings from IndexedDB `settings_documents` or losslessly migrates legacy host settings on first boot. */
+  hydrate(): Promise<TavernCanvasSettings>;
+  /** Reloads settings from IndexedDB (e.g. after archive import). */
+  reload_from_storage(): Promise<TavernCanvasSettings>;
   flush(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -102,18 +172,36 @@ function clone_default(): TavernCanvasSettings {
   return structuredClone(DEFAULT_TAVERN_CANVAS_SETTINGS);
 }
 
-// `JSON.stringify` also returns `undefined` for functions, symbols and `undefined`.
 function stringify(value: unknown): string | undefined {
   return JSON.stringify(value);
 }
 
-function measure_serialized_bytes(raw: unknown): number | null {
+export function measure_serialized_bytes(raw: unknown): number | null {
   try {
     const serialized = stringify(raw);
     return serialized === undefined ? 0 : new TextEncoder().encode(serialized).length;
   } catch {
     return null;
   }
+}
+
+export function build_host_boot_pointer(settings: TavernCanvasSettings): HostBootSettingsPointer {
+  const pointer: HostBootSettingsPointer = {
+    schema_version: 1,
+    storage_backed: true,
+    active_namespace: settings.active_namespace,
+    locale: settings.locale,
+    credential_storage_mode: settings.credential_storage_mode,
+    active_provider_profile_id: settings.active_provider_profile_id,
+    global_concurrency: settings.global_concurrency,
+    auto_generation_enabled: settings.auto_generation_enabled,
+    ui: structuredClone(settings.ui),
+  };
+  const byte_length = measure_serialized_bytes(pointer);
+  if (byte_length === null || byte_length > MAX_HOST_BOOT_POINTER_BYTES) {
+    throw new SettingsSizeLimitError(byte_length ?? 0, MAX_HOST_BOOT_POINTER_BYTES);
+  }
+  return pointer;
 }
 
 function report_unknown_fields(
@@ -166,6 +254,10 @@ function recover_fields<T extends Record<string, unknown>>(
   report_unknown_fields(raw, new Set(Object.keys(shape)), path, diagnostics);
   const recovered: Partial<T> = {};
   for (const key of Object.keys(shape) as (keyof T & string)[]) {
+    if (raw[key] === undefined) {
+      recovered[key] = structuredClone(defaults[key]);
+      continue;
+    }
     recovered[key] = recover_field(
       shape[key],
       raw[key],
@@ -183,50 +275,34 @@ function recover_ui(raw: unknown, diagnostics: SettingsDiagnostic[]): TavernCanv
     if (raw !== undefined) {
       diagnostics.push({ path: "ui", code: "invalid_value" });
     }
-    return { ...default_ui };
+    return structuredClone(default_ui);
   }
 
   report_unknown_fields(raw, UI_KEYS, "ui", diagnostics);
 
-  return {
-    color_mode: recover_field(
-      TavernCanvasUiSettingsSchema.shape.color_mode,
-      raw.color_mode,
-      default_ui.color_mode,
-      "ui.color_mode",
-      diagnostics,
-    ),
-    inspector_width: recover_field(
-      TavernCanvasUiSettingsSchema.shape.inspector_width,
-      raw.inspector_width,
-      default_ui.inspector_width,
-      "ui.inspector_width",
-      diagnostics,
-    ),
-    inspector_collapsed: recover_field(
-      TavernCanvasUiSettingsSchema.shape.inspector_collapsed,
-      raw.inspector_collapsed,
-      default_ui.inspector_collapsed,
-      "ui.inspector_collapsed",
-      diagnostics,
-    ),
-    optional_entry_enabled: recover_field(
-      TavernCanvasUiSettingsSchema.shape.optional_entry_enabled,
-      raw.optional_entry_enabled,
-      default_ui.optional_entry_enabled,
-      "ui.optional_entry_enabled",
-      diagnostics,
-    ),
-  };
+  return recover_fields<TavernCanvasSettings["ui"]>(
+    TavernCanvasUiSettingsSchema.shape,
+    raw,
+    default_ui,
+    "ui",
+    diagnostics,
+  );
 }
 
-function recover_settings(raw: unknown, diagnostics: SettingsDiagnostic[]): TavernCanvasSettings {
+function recover_settings(
+  raw: unknown,
+  diagnostics: SettingsDiagnostic[],
+  enforce_host_cap: boolean,
+): TavernCanvasSettings {
   if (raw === undefined) {
     return clone_default();
   }
 
   const serialized_bytes = measure_serialized_bytes(raw);
-  if (serialized_bytes === null || serialized_bytes > MAX_SETTINGS_SERIALIZED_BYTES) {
+  if (
+    serialized_bytes === null ||
+    (enforce_host_cap && serialized_bytes > MAX_SETTINGS_SERIALIZED_BYTES)
+  ) {
     diagnostics.push({
       path: TAVERN_CANVAS_SETTINGS_KEY,
       code: serialized_bytes === null ? "invalid_value" : "serialized_size_exceeded",
@@ -324,18 +400,46 @@ function recover_settings(raw: unknown, diagnostics: SettingsDiagnostic[]): Tave
   };
 }
 
+function assert_within_host_limit(value: unknown): void {
+  const bytes = measure_serialized_bytes(value);
+  if (bytes === null || bytes > MAX_SETTINGS_SERIALIZED_BYTES) {
+    throw new SettingsSizeLimitError(bytes ?? 0, MAX_SETTINGS_SERIALIZED_BYTES);
+  }
+}
+
 export function create_sillytavern_settings(
   host: SillyTavernSettingsHostOptions,
+  options: SillyTavernSettingsOptions = {},
 ): SillyTavernSettings {
   const { extension_settings, save_settings, scheduler } = host;
+  const database = options.database ?? null;
+  const documents = database === null ? null : new SettingsDocumentRepository(database);
   const diagnostics: SettingsDiagnostic[] = [];
-  let current = recover_settings(extension_settings[TAVERN_CANVAS_SETTINGS_KEY], diagnostics);
-  extension_settings[TAVERN_CANVAS_SETTINGS_KEY] = current;
+  const raw_initial = extension_settings[TAVERN_CANVAS_SETTINGS_KEY];
+  const was_pointer = is_plain_record(raw_initial) && raw_initial.storage_backed === true;
+  // When IndexedDB is available, legacy host payloads exceeding 64 KiB are still migrated losslessly.
+  let current = recover_settings(raw_initial, diagnostics, documents === null);
+  extension_settings[TAVERN_CANVAS_SETTINGS_KEY] =
+    documents === null ? current : build_host_boot_pointer(current);
 
   let dirty = false;
   let flush_scheduled = false;
+  let pending_document_write: Promise<void> = Promise.resolve();
+
+  function queue_document_write(snapshot: TavernCanvasSettings): void {
+    if (documents === null) {
+      return;
+    }
+    const payload = structuredClone(snapshot) as unknown as JsonValue;
+    pending_document_write = pending_document_write
+      .catch(() => undefined)
+      .then(async () => {
+        await documents.upsert(snapshot.active_namespace, SETTINGS_DOCUMENT_KEY, payload);
+      });
+  }
 
   async function flush(): Promise<void> {
+    await pending_document_write.catch(() => undefined);
     if (!dirty) {
       return;
     }
@@ -355,10 +459,45 @@ export function create_sillytavern_settings(
   }
 
   function apply(next: TavernCanvasSettings): TavernCanvasSettings {
-    current = next;
-    extension_settings[TAVERN_CANVAS_SETTINGS_KEY] = current;
+    if (documents !== null) {
+      const pointer = build_host_boot_pointer(next);
+      assert_within_host_limit(pointer);
+      current = next;
+      extension_settings[TAVERN_CANVAS_SETTINGS_KEY] = pointer;
+      queue_document_write(next);
+    } else {
+      assert_within_host_limit(next);
+      current = next;
+      extension_settings[TAVERN_CANVAS_SETTINGS_KEY] = current;
+    }
     dirty = true;
     schedule_flush();
+    return current;
+  }
+
+  async function load_from_documents(migrate_if_missing: boolean): Promise<TavernCanvasSettings> {
+    if (documents === null) {
+      return current;
+    }
+    const stored = await documents.get(current.active_namespace, SETTINGS_DOCUMENT_KEY);
+    if (stored !== null) {
+      const recovered = recover_settings(stored.payload, [], false);
+      current = recovered;
+      extension_settings[TAVERN_CANVAS_SETTINGS_KEY] = build_host_boot_pointer(current);
+      return current;
+    }
+    if (migrate_if_missing) {
+      await documents.upsert(
+        current.active_namespace,
+        SETTINGS_DOCUMENT_KEY,
+        structuredClone(current) as unknown as JsonValue,
+      );
+      extension_settings[TAVERN_CANVAS_SETTINGS_KEY] = build_host_boot_pointer(current);
+      if (!was_pointer && raw_initial !== undefined) {
+        dirty = true;
+        schedule_flush();
+      }
+    }
     return current;
   }
 
@@ -374,6 +513,8 @@ export function create_sillytavern_settings(
     replace_settings(candidate) {
       return apply(TavernCanvasSettingsSchema.parse(candidate));
     },
+    hydrate: () => load_from_documents(true),
+    reload_from_storage: () => load_from_documents(false),
     flush,
     async stop() {
       await flush();

@@ -1,12 +1,31 @@
 export {
+  ComfyUiCharacterPromptModeSchema,
+  ComfyUiDefaultsSchema,
   ComfyUiLoraSchema,
   ComfyUiPlaceholderValueSchema,
   ComfyUiRequestSchema,
   MAX_COMFYUI_LORAS,
+  type ComfyUiCharacterPromptMode,
+  type ComfyUiDefaults,
   type ComfyUiLora,
   type ComfyUiRequest,
 } from "./comfyui.js";
-export { GoogleImageRequestSchema, type GoogleImageRequest } from "./google_image.js";
+export {
+  GOOGLE_IMAGE_KNOWN_MODEL_IDS,
+  GoogleImageAspectRatioSchema,
+  GoogleImageDefaultsSchema,
+  GoogleImageModelIdSchema,
+  GoogleImageOutputMimeTypeSchema,
+  GoogleImageRequestSchema,
+  GoogleImageSizeSchema,
+  type GoogleImageAspectRatio,
+  type GoogleImageDefaults,
+  type GoogleImageKnownModelId,
+  type GoogleImageModelId,
+  type GoogleImageOutputMimeType,
+  type GoogleImageRequest,
+  type GoogleImageSize,
+} from "./google_image.js";
 export {
   NOVELAI_MAX_PIXELS,
   NOVELAI_MAX_UPSCALE_PIXELS,
@@ -51,6 +70,7 @@ export {
   resolve_novelai_model,
   type NovelAiModelFamily,
   type NovelAiModelProfile,
+  type NovelAiNoiseScheduleRule,
   type NovelAiPromptPresetKey,
   type NovelAiQualityPreset,
   type NovelAiUndesiredContentPreset,
@@ -68,12 +88,33 @@ export {
   type NovelAiCostContext,
   type NovelAiCostEstimate,
 } from "./novelai_pricing.js";
-export { OpenAiImageRequestSchema, type OpenAiImageRequest } from "./openai_image.js";
 export {
+  OPENAI_IMAGE_KNOWN_MODEL_IDS,
+  OpenAiImageBackgroundSchema,
+  OpenAiImageDefaultsSchema,
+  OpenAiImageModelIdSchema,
+  OpenAiImageOutputFormatSchema,
+  OpenAiImageQualitySchema,
+  OpenAiImageRequestSchema,
+  OpenAiImageSizeSchema,
+  type OpenAiImageBackground,
+  type OpenAiImageDefaults,
+  type OpenAiImageKnownModelId,
+  type OpenAiImageModelId,
+  type OpenAiImageOutputFormat,
+  type OpenAiImageQuality,
+  type OpenAiImageRequest,
+  type OpenAiImageSize,
+} from "./openai_image.js";
+export {
+  SdWebUiDefaultsSchema,
   SdWebuiAdetailerSchema,
   SdWebuiControlNetReferenceSchema,
+  SdWebuiDefaultsSchema,
   SdWebuiHiresFixSchema,
   SdWebuiLoraTokenSchema,
   SdWebuiRequestSchema,
+  type SdWebUiDefaults,
+  type SdWebuiDefaults,
   type SdWebuiRequest,
 } from "./sd_webui.js";

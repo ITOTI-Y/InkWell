@@ -30,7 +30,7 @@ export async function find_overflow_violations(page: Page): Promise<LayoutFindin
       return null;
     }
 
-    const shell = root.querySelector<HTMLElement>('[class*="shell"]');
+    const shell = root.querySelector<HTMLElement>('.iw-window, [class*="shell"]');
     if (shell && shell.scrollWidth > shell.clientWidth + 1) {
       findings.push({
         kind: "overflow",
@@ -304,6 +304,8 @@ export async function find_fixed_nav_overlap(page: Page): Promise<LayoutFinding[
     const workspace_rect = workspace.getBoundingClientRect();
     const chrome_selectors = [
       "nav",
+      ".iw-topbar",
+      ".iw-mobile-nav",
       '[class*="top_bar"]',
       '[class*="bottom_nav"]',
       '[class*="task_strip"]',

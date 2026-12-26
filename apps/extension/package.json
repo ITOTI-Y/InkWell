@@ -13,6 +13,14 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@ark-ui/vue": "5.40.3",
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@lezer/highlight": "1.2.5",
     "@noble/hashes": "2.2.0",
     "@tanstack/vue-virtual": "3.13.35",
     "@tavern-canvas/contracts": "workspace:*",
@@ -21,13 +29,14 @@
     "@tavern-canvas/storage": "workspace:*",
     "@tavern-canvas/vocabulary": "workspace:*",
     "lucide-vue-next": "1.0.0",
-    "reka-ui": "2.10.1",
+    "pinia": "4.1.1",
     "vue": "3.5.40",
     "vue-i18n": "11.4.8",
     "zod": "4.4.3"
   },
   "devDependencies": {
     "@msgpack/msgpack": "3.1.3",
+    "@tailwindcss/vite": "4.3.5",
     "@tavern-canvas/vocabulary-builder": "workspace:*",
     "@types/node": "24.13.3",
     "@vitejs/plugin-vue": "6.0.8",
@@ -36,6 +45,7 @@
     "idb": "8.0.3",
     "jsdom": "27.4.0",
     "postcss": "8.5.25",
+    "tailwindcss": "4.3.5",
     "vite": "8.2.0",
     "vue-tsc": "3.3.9"
   }

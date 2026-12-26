@@ -5,17 +5,21 @@ import {
   type ImageSize,
   type SizeSet,
 } from "@tavern-canvas/contracts";
+import { Copy, Plus, Trash2, X } from "lucide-vue-next";
+import { getActivePinia } from "pinia";
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppButton from "../../components/AppButton.vue";
-import AppCheckbox from "../../components/AppCheckbox.vue";
+import AppIcon from "../../components/AppIcon.vue";
+import AppInput from "../../components/AppInput.vue";
 import AppSelect from "../../components/AppSelect.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
+import SectionCard from "../../components/layout/SectionCard.vue";
 import { ACTIVE_CHAT_ID_KEY } from "../../contracts/portal_keys.js";
+import { useToastStore } from "../../stores/index.js";
 import ImageSizeField from "./ImageSizeField.vue";
 import { FREE_PIXELS, ratio_label, SIZE_SET_CATALOG } from "./image_size.js";
-import styles from "./settings_styles.js";
 
 const props = defineProps<{
   readonly illustration: IllustrationSettings;
@@ -27,6 +31,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const active_chat_id = inject(ACTIVE_CHAT_ID_KEY, ref(null));
+const active_pinia = getActivePinia();
+const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
 
 const NONE = "none";
 const FOLLOW_DEFAULT = "default";
@@ -38,7 +44,12 @@ const NEW_SET_SIZES: readonly ImageSize[] = [
 ];
 
 const sets = computed(() => props.illustration.size_sets);
-const set_options = computed(() => sets.value.map((set) => ({ value: set.id, label: set.name })));
+const set_options = computed(() =>
+  sets.value.map((set) => ({
+    value: set.id,
+    label: `${set.name} (${String(set.sizes.length)})`,
+  })),
+);
 
 const default_options = computed(() => [
   { value: NONE, label: t("settings.size_sets.none") },
@@ -119,12 +130,19 @@ function add_set(source: SizeSet | null): void {
   save_sets([...sets.value, set]);
 }
 
-/** Chats and the default that used the removed set fall back to the profile's canvas. */
+/** Chats and the default that used the removed set fall back to the profile's canvas, with Undo. */
 function remove_set(): void {
   const current = editing.value;
   if (current === null) {
     return;
   }
+  const prev_sets = sets.value.map((set) => ({
+    ...set,
+    sizes: set.sizes.map((size) => ({ ...size })),
+  }));
+  const prev_default = props.illustration.size_set_id;
+  const prev_by_chat = { ...props.illustration.size_set_by_chat };
+
   save_sets(
     sets.value.filter((set) => set.id !== current.id),
     {
@@ -135,6 +153,22 @@ function remove_set(): void {
       ),
     },
   );
+
+  toast_store?.push({
+    title: t("settings.size_sets.deleted_toast", { name: current.name }),
+    tone: "warning",
+    duration_ms: 8000,
+    action: {
+      label: t("app.deletion.undo"),
+      on_click: () => {
+        editing_id.value = current.id;
+        save_sets(prev_sets, {
+          size_set_id: prev_default,
+          size_set_by_chat: prev_by_chat,
+        });
+      },
+    },
+  });
 }
 
 function save_name(): void {
@@ -155,15 +189,15 @@ const listed_sizes = computed(() => {
   return [...SIZE_SET_CATALOG, ...custom];
 });
 
-function size_label(size: ImageSize): string {
-  const label = `${ratio_label(size)} · ${String(size.width)} × ${String(size.height)}`;
-  return size.width * size.height > FREE_PIXELS
-    ? `${label} · ${t("settings.size_sets.costs_anlas")}`
-    : label;
-}
-
 function is_chosen(size: ImageSize): boolean {
   return editing.value?.sizes.some((entry) => same(entry, size)) ?? false;
+}
+
+function glyph_style(size: ImageSize): { readonly width: string; readonly height: string } {
+  const ratio = size.width / size.height;
+  const w = ratio >= 1 ? 22 : Math.max(10, Math.round(22 * ratio));
+  const h = ratio <= 1 ? 22 : Math.max(10, Math.round(22 / ratio));
+  return { width: `${String(w)}px`, height: `${String(h)}px` };
 }
 
 /** A set keeps at least one size; removing the last one is how a set is deleted. */
@@ -181,6 +215,9 @@ function toggle_size(size: ImageSize, chosen: boolean): void {
 }
 
 const custom_size = ref<ImageSize>({ width: 1344, height: 768 });
+const custom_is_free = computed(
+  () => custom_size.value.width * custom_size.value.height <= FREE_PIXELS,
+);
 
 function add_custom(): void {
   if (!is_chosen(custom_size.value)) {
@@ -190,89 +227,209 @@ function add_custom(): void {
 </script>
 
 <template>
-  <section :class="styles.section" data-testid="size-set-settings">
-    <h2 :class="styles.section_title">{{ t("settings.groups.sizes") }}</h2>
-    <p :class="styles.description">{{ t("settings.size_sets.hint") }}</p>
-    <div :class="styles.field_grid">
-      <div :class="styles.row">
-        <span :class="styles.row_label">{{ t("settings.size_sets.default_label") }}</span>
-        <AppSelect
-          :model-value="illustration.size_set_id ?? NONE"
-          :options="default_options"
-          :placeholder="t('settings.size_sets.default_label')"
-          :aria-label="t('settings.size_sets.default_label')"
-          @update:model-value="set_default"
-        />
+  <SectionCard
+    :title="t('settings.groups.sizes')"
+    :subtitle="t('settings.size_sets.hint')"
+    data-testid="size-set-settings"
+  >
+    <template #header-action>
+      <AppButton
+        :label="t('settings.size_sets.add')"
+        :icon="Plus"
+        variant="primary"
+        size="sm"
+        @click="add_set(null)"
+      />
+    </template>
+
+    <div class="rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-4">
+      <div class="iw-grid-2">
+        <FieldGroup :label="t('settings.size_sets.default_label')">
+          <template #default="{ fieldId }">
+            <AppSelect
+              :id="fieldId"
+              :model-value="illustration.size_set_id ?? NONE"
+              :options="default_options"
+              :placeholder="t('settings.size_sets.default_label')"
+              :aria-label="t('settings.size_sets.default_label')"
+              @update:model-value="set_default"
+            />
+          </template>
+        </FieldGroup>
+
+        <FieldGroup v-if="active_chat_id !== null" :label="t('settings.size_sets.chat_label')">
+          <template #default="{ fieldId }">
+            <AppSelect
+              :id="fieldId"
+              :model-value="chat_choice"
+              :options="chat_options"
+              :placeholder="t('settings.size_sets.chat_label')"
+              :aria-label="t('settings.size_sets.chat_label')"
+              data-testid="size-set-chat-select"
+              @update:model-value="set_chat"
+            />
+          </template>
+        </FieldGroup>
       </div>
-      <div v-if="active_chat_id !== null" :class="styles.row">
-        <span :class="styles.row_label">{{ t("settings.size_sets.chat_label") }}</span>
-        <AppSelect
-          :model-value="chat_choice"
-          :options="chat_options"
-          :placeholder="t('settings.size_sets.chat_label')"
-          :aria-label="t('settings.size_sets.chat_label')"
-          data-testid="size-set-chat-select"
-          @update:model-value="set_chat"
+    </div>
+
+    <div v-if="sets.length > 0" class="iw-toolbar">
+      <div class="iw-row" role="tablist" :aria-label="t('settings.size_sets.edit_label')">
+        <button
+          v-for="set in sets"
+          :key="set.id"
+          type="button"
+          class="iw-chip min-h-[36px]"
+          :class="editing_id === set.id && 'is-active'"
+          :aria-pressed="editing_id === set.id"
+          @click="editing_id = set.id"
+        >
+          <span>{{ set.name }}</span>
+          <span class="iw-tab-count">{{ set.sizes.length }}</span>
+        </button>
+      </div>
+      <span class="iw-toolbar-spacer" />
+      <div v-if="editing !== null" class="iw-row">
+        <AppButton
+          :label="t('settings.size_sets.duplicate')"
+          :icon="Copy"
+          variant="soft"
+          size="sm"
+          @click="add_set(editing)"
+        />
+        <AppButton
+          :label="t('settings.size_sets.remove')"
+          :icon="Trash2"
+          variant="destructive"
+          size="sm"
+          @click="remove_set"
         />
       </div>
     </div>
-    <div :class="styles.actions_row">
-      <AppSelect
-        v-if="sets.length > 0"
-        :model-value="editing_id ?? undefined"
-        :options="set_options"
-        :placeholder="t('settings.size_sets.edit_label')"
-        :aria-label="t('settings.size_sets.edit_label')"
-        @update:model-value="editing_id = $event"
-      />
-      <AppButton :label="t('settings.size_sets.add')" @click="add_set(null)" />
-      <AppButton
-        v-if="editing !== null"
-        :label="t('settings.size_sets.duplicate')"
-        variant="ghost"
-        @click="add_set(editing)"
-      />
-      <AppButton
-        v-if="editing !== null"
-        :label="t('settings.size_sets.remove')"
-        variant="destructive"
-        @click="remove_set"
-      />
-    </div>
-    <template v-if="editing !== null">
-      <FieldGroup :label="t('settings.size_sets.name_label')">
-        <template #default="{ fieldId }">
-          <input
-            :id="fieldId"
+
+    <div v-if="editing !== null" class="iw-grid-asymmetric">
+      <div class="iw-stack iw-stack--sm">
+        <div class="iw-field">
+          <div class="iw-row iw-row--between">
+            <label class="iw-label" for="iw-size-set-name-input">{{
+              t("settings.size_sets.name_label")
+            }}</label>
+            <span class="iw-hint iw-num">
+              {{ t("settings.size_sets.count_label", { count: editing.sizes.length }) }}
+            </span>
+          </div>
+          <AppInput
+            id="iw-size-set-name-input"
             v-model="name_draft"
-            type="text"
-            maxlength="60"
-            :class="styles.text_input"
             data-testid="size-set-name-input"
             @blur="save_name"
           />
-        </template>
-      </FieldGroup>
-      <fieldset :class="styles.check_list" data-testid="size-set-sizes">
-        <legend :class="styles.row_label">{{ t("settings.size_sets.sizes_label") }}</legend>
-        <AppCheckbox
-          v-for="size in listed_sizes"
-          :key="`${size.width}x${size.height}`"
-          :model-value="is_chosen(size)"
-          :label="size_label(size)"
-          :disabled="is_chosen(size) && editing.sizes.length === 1"
-          @update:model-value="(chosen) => toggle_size(size, chosen)"
-        />
-      </fieldset>
-      <ImageSizeField v-model="custom_size" />
-      <div :class="styles.actions_row">
-        <AppButton
-          :label="t('settings.size_sets.add_custom')"
-          variant="ghost"
-          :disabled="is_chosen(custom_size) || editing.sizes.length >= 16"
-          @click="add_custom"
-        />
+        </div>
+
+        <fieldset
+          class="grid grid-cols-[repeat(auto-fill,minmax(144px,1fr))] gap-2.5 border-0 p-0"
+          data-testid="size-set-sizes"
+        >
+          <legend class="iw-sr-only">{{ t("settings.size_sets.sizes_label") }}</legend>
+          <button
+            v-for="size in listed_sizes"
+            :key="`${size.width}x${size.height}`"
+            type="button"
+            role="checkbox"
+            :aria-checked="is_chosen(size)"
+            :disabled="is_chosen(size) && editing.sizes.length === 1"
+            class="flex min-h-[48px] items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors"
+            :class="
+              is_chosen(size)
+                ? 'border-[var(--iw-accent)] bg-[var(--iw-accent-soft)]'
+                : 'border-[var(--iw-hairline)] bg-[var(--iw-sunken)] hover:border-[var(--iw-border-hover)] hover:bg-[var(--iw-raised)]'
+            "
+            @click="toggle_size(size, !is_chosen(size))"
+          >
+            <span class="grid h-[26px] w-[26px] shrink-0 place-items-center" aria-hidden="true">
+              <span
+                class="rounded-[4px] border-[1.5px]"
+                :class="
+                  is_chosen(size)
+                    ? 'border-[var(--iw-accent)] bg-[var(--iw-accent-soft)]'
+                    : 'border-[var(--iw-text-muted)] bg-[var(--iw-hover)]'
+                "
+                :style="glyph_style(size)"
+              />
+            </span>
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <span
+                class="iw-mono whitespace-nowrap text-[12px] font-semibold text-[var(--iw-text)]"
+              >
+                {{ size.width }}×{{ size.height }}
+              </span>
+              <span
+                class="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-[var(--iw-text-muted)]"
+              >
+                <span>{{ ratio_label(size) }}</span>
+                <span
+                  v-if="size.width * size.height > FREE_PIXELS"
+                  class="font-semibold text-[var(--iw-warning)]"
+                >
+                  {{ t("settings.size_sets.costs_anlas") }}
+                </span>
+              </span>
+            </span>
+          </button>
+        </fieldset>
       </div>
-    </template>
-  </section>
+
+      <div
+        class="flex flex-col gap-3.5 rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-4"
+      >
+        <div class="iw-row iw-row--between">
+          <span class="iw-label">{{ t("settings.size_sets.add_custom") }}</span>
+          <span
+            class="iw-badge iw-badge--pill iw-mono"
+            :class="custom_is_free ? 'iw-badge--success' : 'iw-badge--warning'"
+          >
+            {{ ratio_label(custom_size) }} ·
+            {{
+              custom_is_free
+                ? t("settings.size_sets.free_badge")
+                : t("settings.size_sets.costs_anlas")
+            }}
+          </span>
+        </div>
+
+        <ImageSizeField v-model="custom_size" />
+
+        <div class="flex justify-end">
+          <AppButton
+            :label="t('settings.size_sets.add_custom')"
+            :icon="Plus"
+            variant="soft"
+            size="sm"
+            :disabled="is_chosen(custom_size) || editing.sizes.length >= 16"
+            @click="add_custom"
+          />
+        </div>
+
+        <hr class="iw-divider" />
+
+        <div class="iw-stack iw-stack--xs">
+          <span class="iw-hint">{{ t("settings.size_sets.active_chips_hint") }}</span>
+          <div class="iw-row">
+            <button
+              v-for="size in editing.sizes"
+              :key="`chip-${size.width}x${size.height}`"
+              type="button"
+              class="iw-chip iw-chip--tag is-active"
+              :disabled="editing.sizes.length === 1"
+              :aria-label="`${size.width}×${size.height}`"
+              @click="toggle_size(size, false)"
+            >
+              <span class="iw-mono text-[12px]">{{ size.width }}×{{ size.height }}</span>
+              <AppIcon :icon="X" :size="12" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </SectionCard>
 </template>

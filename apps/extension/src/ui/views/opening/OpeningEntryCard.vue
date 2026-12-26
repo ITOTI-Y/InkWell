@@ -8,7 +8,6 @@ import AppButton from "../../components/AppButton.vue";
 import AppSwitch from "../../components/AppSwitch.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
 import IconButton from "../../components/IconButton.vue";
-import styles from "./opening_styles.js";
 
 const props = defineProps<{
   readonly entry: OpeningEntry;
@@ -71,78 +70,91 @@ function cancel(): void {
 </script>
 
 <template>
-  <div v-if="editing" :class="styles.editor">
+  <div v-if="editing" class="iw-card iw-card--sunken !p-4 iw-stack iw-stack--sm">
     <FieldGroup :label="t('opening.entry.title_label')">
       <template #default="{ fieldId }">
-        <input :id="fieldId" v-model="title" :class="styles.input" maxlength="120" />
+        <input :id="fieldId" v-model="title" class="iw-input" maxlength="120" />
       </template>
     </FieldGroup>
+
     <AppSwitch
       v-model="constant"
       :label="t('opening.entry.constant_label')"
       :description="t('opening.entry.constant_hint')"
     />
+
     <FieldGroup
       v-if="!constant"
       :label="t('opening.entry.keys_label')"
       :hint="t('opening.entry.keys_hint')"
     >
       <template #default="{ fieldId, describedBy }">
-        <input :id="fieldId" v-model="keys" :class="styles.input" :aria-describedby="describedBy" />
+        <input :id="fieldId" v-model="keys" class="iw-input" :aria-describedby="describedBy" />
       </template>
     </FieldGroup>
+
     <FieldGroup :label="t('opening.entry.content_label')">
       <template #default="{ fieldId }">
-        <textarea :id="fieldId" v-model="content" :class="styles.text_area" maxlength="8000" />
+        <textarea :id="fieldId" v-model="content" class="iw-textarea" maxlength="8000" />
       </template>
     </FieldGroup>
-    <div :class="styles.row">
-      <span :class="styles.spacer" />
-      <AppButton :label="t('common.actions.cancel')" variant="ghost" @click="cancel" />
+
+    <div class="iw-row justify-end gap-2">
+      <AppButton :label="t('common.actions.cancel')" variant="ghost" size="sm" @click="cancel" />
       <AppButton
         :label="t('common.actions.save')"
         variant="primary"
+        size="sm"
         :disabled="title.trim() === '' || content.trim() === ''"
         @click="save"
       />
     </div>
   </div>
-  <article v-else :class="styles.entry">
-    <div :class="styles.entry_head">
-      <span :class="styles.entry_title">{{ entry.title }}</span>
-      <span v-if="entry.constant" :class="styles.pill" data-tone="constant">{{
-        t("opening.entry.constant")
-      }}</span>
-      <span v-else :class="styles.pill">{{ t("opening.entry.keyword") }}</span>
-      <span :class="styles.spacer" />
-      <IconButton
-        :icon="RefreshCw"
-        :label="t('opening.entry.rewrite')"
-        size="sm"
-        :disabled="disabled || rewriting"
-        @click="emit('rewrite')"
-      />
-      <IconButton
-        :icon="Pencil"
-        :label="t('opening.entry.edit')"
-        size="sm"
-        :disabled="disabled"
-        @click="open_editor"
-      />
-      <IconButton
-        :icon="Trash2"
-        :label="t('opening.entry.remove')"
-        size="sm"
-        destructive
-        :disabled="disabled"
-        @click="emit('remove')"
-      />
+
+  <article v-else class="iw-card iw-card--sunken !p-4 iw-stack iw-stack--xs">
+    <div class="iw-row iw-row--between">
+      <div class="iw-row flex-wrap gap-1.5 min-w-0">
+        <strong class="text-sm font-semibold text-[var(--iw-text)]">{{ entry.title }}</strong>
+        <span class="iw-badge" :class="entry.constant && 'iw-badge--accent'">
+          {{ entry.constant ? t("opening.entry.constant") : t("opening.entry.keyword") }}
+        </span>
+      </div>
+
+      <div class="iw-row gap-1 shrink-0">
+        <IconButton
+          :icon="RefreshCw"
+          :label="t('opening.entry.rewrite')"
+          size="sm"
+          :disabled="disabled || rewriting"
+          @click="emit('rewrite')"
+        />
+        <IconButton
+          :icon="Pencil"
+          :label="t('opening.entry.edit')"
+          size="sm"
+          :disabled="disabled"
+          @click="open_editor"
+        />
+        <IconButton
+          :icon="Trash2"
+          :label="t('opening.entry.remove')"
+          size="sm"
+          destructive
+          :disabled="disabled"
+          @click="emit('remove')"
+        />
+      </div>
     </div>
-    <div v-if="!entry.constant && entry.keys.length > 0" :class="styles.keys">
-      {{ t("opening.entry.keys_label") }}
-      <span v-for="key in entry.keys" :key="key" :class="styles.key">{{ key }}</span>
+
+    <div v-if="!entry.constant && entry.keys.length > 0" class="iw-row flex-wrap gap-1.5">
+      <span class="text-xs text-[var(--iw-text-muted)]">{{ t("opening.entry.keys_label") }}</span>
+      <span v-for="key in entry.keys" :key="key" class="iw-badge">{{ key }}</span>
     </div>
-    <p v-if="rewriting" :class="styles.hint" role="status">{{ t("opening.status.rewriting") }}</p>
-    <p :class="styles.entry_content">{{ entry.content }}</p>
+
+    <p v-if="rewriting" class="iw-hint m-0" role="status">{{ t("opening.status.rewriting") }}</p>
+
+    <p class="m-0 text-[13px] text-[var(--iw-text-secondary)] leading-relaxed whitespace-pre-wrap">
+      {{ entry.content }}
+    </p>
   </article>
 </template>

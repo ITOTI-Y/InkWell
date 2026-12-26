@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ComfyUiDefaultsSchema,
   ComfyUiRequestSchema,
+  GOOGLE_IMAGE_KNOWN_MODEL_IDS,
   GeneratedAssetSchema,
+  GoogleImageDefaultsSchema,
   GoogleImageRequestSchema,
   ImageGenerationRequestSchema,
   ImageGenerationResultSchema,
   NovelAiRequestSchema,
+  OPENAI_IMAGE_KNOWN_MODEL_IDS,
+  OpenAiImageDefaultsSchema,
   OpenAiImageRequestSchema,
   ProviderErrorSchema,
+  SdWebUiDefaultsSchema,
+  SdWebuiDefaultsSchema,
   SdWebuiRequestSchema,
 } from "../index.js";
 
@@ -436,6 +443,59 @@ describe("provider request contracts", () => {
         provider_id: "grok",
       }).success,
     ).toBe(false);
+  });
+
+  it("accepts open non-empty model IDs for OpenAI and Google while exporting known model suggestions", () => {
+    expect(OPENAI_IMAGE_KNOWN_MODEL_IDS).toContain("gpt-image-1");
+    expect(GOOGLE_IMAGE_KNOWN_MODEL_IDS).toContain("gemini-2.5-flash-image");
+
+    expect(
+      OpenAiImageRequestSchema.parse(openai_request({ model_id: "  custom-openai-image-v3  " }))
+        .model_id,
+    ).toBe("custom-openai-image-v3");
+    expect(
+      GoogleImageRequestSchema.parse(google_request({ model_id: "gemini-4-image-exp" })).model_id,
+    ).toBe("gemini-4-image-exp");
+
+    expect(OpenAiImageRequestSchema.safeParse(openai_request({ model_id: "   " })).success).toBe(
+      false,
+    );
+    expect(
+      GoogleImageRequestSchema.safeParse(google_request({ model_id: "a".repeat(201) })).success,
+    ).toBe(false);
+  });
+
+  it("parses typed persisted defaults for SD WebUI, ComfyUI, OpenAI, and Google", () => {
+    expect(SdWebUiDefaultsSchema).toBe(SdWebuiDefaultsSchema);
+    expect(SdWebUiDefaultsSchema.parse({})).toEqual({
+      width: 1024,
+      height: 1024,
+      sampler: "DPM++ 2M",
+      scheduler: "Automatic",
+      steps: 28,
+      cfg_scale: 7,
+      denoise_strength: 0.7,
+    });
+    expect(OpenAiImageDefaultsSchema.parse({})).toEqual({
+      size: "auto",
+      quality: "auto",
+      background: "auto",
+      output_format: "png",
+    });
+    expect(
+      OpenAiImageDefaultsSchema.safeParse({ output_format: "png", compression: 80 }).success,
+    ).toBe(false);
+    expect(GoogleImageDefaultsSchema.parse({})).toEqual({
+      aspect_ratio: "1:1",
+      image_size: "1K",
+      output_mime_type: "image/png",
+    });
+    expect(ComfyUiDefaultsSchema.parse({})).toEqual({
+      character_prompt_mode: "sentence",
+    });
+    expect(ComfyUiDefaultsSchema.parse({ character_prompt_mode: "tags" })).toEqual({
+      character_prompt_mode: "tags",
+    });
   });
 });
 

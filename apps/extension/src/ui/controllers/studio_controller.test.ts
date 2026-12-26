@@ -1,4 +1,8 @@
-import type { TavernCanvasSettings, Uuid } from "@tavern-canvas/contracts";
+import {
+  DEFAULT_CUSTOM_PROMPT_TEMPLATES,
+  type TavernCanvasSettings,
+  type Uuid,
+} from "@tavern-canvas/contracts";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import type {
@@ -80,7 +84,7 @@ const DEFAULT_SETTINGS: TavernCanvasSettings = {
   active_provider_profile_id: null,
   global_concurrency: 1,
   auto_generation_enabled: false,
-  vocabulary_remote: { catalog_url: "", token_saved: false },
+  vocabulary_remote: { catalog_url: "", token_saved: false, sources: [] },
   illustration: {
     preset_source: "sillytavern",
     preset_name: "in_use",
@@ -106,14 +110,36 @@ const DEFAULT_SETTINGS: TavernCanvasSettings = {
     analysis_reasoning: "preset",
     skip_thought: true,
     inline_analysis: false,
+    story_max_scenes: 6,
+    opening_default_depth: 4,
+    analysis_timeout_ms: 180_000,
+    analysis_retry_attempts: 3,
+    analysis_retry_delay_ms: 2_000,
+    reference_vibe_strength: 0.6,
+    reference_img2img_strength: 0.7,
+    reference_composition_prompt: "",
+    outfit_preview_composition_prompt: "",
+    custom_prompt_templates: { ...DEFAULT_CUSTOM_PROMPT_TEMPLATES },
   },
-  world_info_overrides: { no_recursion_books: [], slim_books: [], slim_guidance: "" },
+  world_info_overrides: {
+    no_recursion_books: [],
+    slim_books: [],
+    slim_guidance: "",
+    slim_min_length: 300,
+    slim_max_ratio: 0.75,
+    slim_concurrency: 4,
+  },
   translation: { deepl_endpoint: "free", glossary: [] },
   ui: {
     color_mode: "system",
+    mood: "atelier",
+    radius: "soft",
+    density: "comfortable",
+    rail: "floating",
     inspector_width: 320,
     inspector_collapsed: false,
     optional_entry_enabled: false,
+    window_bounds: null,
   },
 };
 
@@ -170,11 +196,16 @@ function build_mock_studio() {
     load: profiles_harness.load,
     subscribe: profiles_harness.sub.subscribe,
     save: vi.fn(),
+    duplicate: vi.fn(),
     remove: vi.fn(),
     set_credential: vi.fn(),
     clear_credential: vi.fn(),
     save_novelai_defaults: vi.fn(),
+    save_sd_webui_defaults: vi.fn(),
+    save_openai_defaults: vi.fn(),
+    save_google_defaults: vi.fn(),
     save_prompt_tags: vi.fn(),
+    list_provider_models: vi.fn(),
     inspect_comfyui: vi.fn(),
     list_comfyui_workflows: vi.fn(),
     read_comfyui_workflow: vi.fn(),
@@ -190,6 +221,7 @@ function build_mock_studio() {
     subscribe: prompt_presets_harness.sub.subscribe,
     load_draft: vi.fn(),
     save_draft: vi.fn(),
+    duplicate: vi.fn(),
     remove: vi.fn(),
     bulk_remove: vi.fn(),
     test_regex: vi.fn(),
@@ -203,7 +235,9 @@ function build_mock_studio() {
     load: assets_harness.load,
     subscribe: assets_harness.sub.subscribe,
     save: vi.fn(),
+    duplicate: vi.fn(),
     remove: vi.fn(),
+    bulk_remove: vi.fn(),
     reorder: vi.fn(),
   };
 
@@ -218,6 +252,8 @@ function build_mock_studio() {
     delete_record: vi.fn(),
     reveal_source: vi.fn(),
     bulk_delete: vi.fn(),
+    import_image: vi.fn(),
+    update_metadata: vi.fn(),
   };
 
   const vocabulary_load = vi.fn(() => Promise.resolve([]));
@@ -230,11 +266,17 @@ function build_mock_studio() {
     next_page: vi.fn(),
     install: vi.fn(),
     cancel_install: vi.fn(),
+    list_custom_tags: vi.fn(() => Promise.resolve([])),
+    upsert_custom_tag: vi.fn(),
+    delete_custom_tag: vi.fn(),
+    sync_community_source: vi.fn(),
+    import_csv_or_jsonl: vi.fn(),
   };
 
   const diagnostics_harness = harness<DiagnosticsSnapshot, DiagnosticsDomainEvent>();
   const diagnostics: DiagnosticsCapability = {
     load: diagnostics_harness.load,
+    refresh: vi.fn(() => Promise.resolve(EMPTY_DIAGNOSTICS_SNAPSHOT)),
     subscribe: diagnostics_harness.sub.subscribe,
     load_timeline: vi.fn(),
     export_support_bundle: vi.fn(),

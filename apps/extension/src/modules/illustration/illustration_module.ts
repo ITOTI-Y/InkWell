@@ -4,10 +4,10 @@ import type { RuntimeModule } from "@tavern-canvas/core";
 import type { HostAdapter } from "../../host/index.js";
 import type {
   AssetCategory,
-  AssetRecordSummary,
-  AssetsCapability,
-  PromptPresetsCapability,
-} from "../../ui/contracts/ui_capabilities.js";
+  AssetRecordView,
+  AssetStorePort,
+  PromptPresetDraftPort,
+} from "../assets/asset_types.js";
 import type { IllustrationService, SlotPromptContext } from "./illustration_service.js";
 import { library_in_chat } from "../wardrobe/wardrobe_library.js";
 import type { SlotLibrary } from "./library_match.js";
@@ -22,14 +22,25 @@ export function new_slot_id(): string {
 
 /** The global library and the entries bound to this chat, in library order. */
 export async function load_slot_library(
-  assets: AssetsCapability,
+  assets: AssetStorePort,
   chat_id: string | null,
 ): Promise<SlotLibrary> {
+  if (assets.load_category !== undefined) {
+    const [character, outfit, lora] = await Promise.all([
+      assets.load_category("character"),
+      assets.load_category("outfit"),
+      assets.load_category("lora"),
+    ]);
+    return slot_library_of({ character, outfit, lora }, chat_id);
+  }
   return slot_library_of(await assets.load(), chat_id);
 }
 
 export function slot_library_of(
-  catalog: Readonly<Record<AssetCategory, readonly AssetRecordSummary[]>>,
+  catalog: Pick<
+    Readonly<Record<AssetCategory, readonly AssetRecordView[]>>,
+    "character" | "outfit" | "lora"
+  >,
   chat_id: string | null,
 ): SlotLibrary {
   const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
@@ -53,8 +64,8 @@ export function slot_library_of(
 
 /** The preset chosen in the illustration settings and the library this chat sees. */
 export async function load_slot_prompt_context(
-  prompt_presets: PromptPresetsCapability,
-  assets: AssetsCapability,
+  prompt_presets: PromptPresetDraftPort,
+  assets: AssetStorePort,
   prompt_preset_id: Uuid | null,
   /** `null` for a story with no chat: only the global library entries apply. */
   chat_id: string | null,

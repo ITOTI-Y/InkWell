@@ -4,6 +4,7 @@ import type { GenerationJobSnapshot, ImageJobQueue } from "@tavern-canvas/core";
 import type {
   DiagnosticsCapability,
   DiagnosticsDomainEvent,
+  DiagnosticsSnapshot,
   SupportBundle,
   TaskTimelineEntry,
 } from "../../ui/contracts/ui_capabilities.js";
@@ -24,6 +25,10 @@ export class TaskTimeline {
 
   subscribe(handler: (event: DiagnosticsDomainEvent) => void): () => void {
     return this.#events.subscribe(handler);
+  }
+
+  emit_snapshot(snapshot: DiagnosticsSnapshot): void {
+    this.#events.emit({ type: "snapshot_updated", snapshot });
   }
 
   append(entry: Omit<TaskTimelineEntry, "event_id" | "occurred_at">): void {
@@ -95,15 +100,22 @@ export function create_diagnostics_capability(
     }
   }
 
+  async function build_snapshot(): Promise<DiagnosticsSnapshot> {
+    const estimate = await load_storage_estimate();
+    return {
+      capability_matrix: deps.capability_matrix,
+      helper_version: deps.helper_version,
+      storage_usage_bytes: estimate?.usage ?? null,
+      storage_quota_bytes: estimate?.quota ?? null,
+    };
+  }
+
   return {
-    async load() {
-      const estimate = await load_storage_estimate();
-      return {
-        capability_matrix: deps.capability_matrix,
-        helper_version: deps.helper_version,
-        storage_usage_bytes: estimate?.usage ?? null,
-        storage_quota_bytes: estimate?.quota ?? null,
-      };
+    load: build_snapshot,
+    async refresh() {
+      const snapshot = await build_snapshot();
+      deps.timeline.emit_snapshot(snapshot);
+      return snapshot;
     },
     subscribe: (handler) => deps.timeline.subscribe(handler),
     load_timeline: () => Promise.resolve(deps.timeline.entries),

@@ -1,7 +1,9 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import { createI18n } from "vue-i18n";
 
+import { en_messages } from "../../i18n/locales/en.js";
 import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
 import InpaintDialog from "./InpaintDialog.vue";
 
@@ -19,6 +21,7 @@ function mount_dialog(props: Record<string, unknown> = {}) {
   const portal = create_portal_host();
   const attach_host = document.createElement("div");
   document.body.append(attach_host);
+  const i18n = createI18n({ legacy: false, locale: "en", messages: { en: en_messages } });
   return mount(InpaintDialog, {
     attachTo: attach_host,
     props: {
@@ -28,6 +31,7 @@ function mount_dialog(props: Record<string, unknown> = {}) {
       bitmap: fake_bitmap(64, 32),
       undoLabel: "Undo",
       redoLabel: "Redo",
+      brushLabel: "Brush",
       eraseLabel: "Erase",
       clearLabel: "Clear",
       zoomInLabel: "Zoom in",
@@ -42,6 +46,7 @@ function mount_dialog(props: Record<string, unknown> = {}) {
       ...props,
     },
     global: {
+      plugins: [i18n],
       provide: { [PORTAL_TARGET_KEY as unknown as string]: portal },
     },
   });
@@ -49,6 +54,7 @@ function mount_dialog(props: Record<string, unknown> = {}) {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.restoreAllMocks();
 });
 
 function mask_canvas(): HTMLElement {
@@ -104,6 +110,132 @@ describe("InpaintDialog: loads a real bitmap with a fixed aspect ratio", () => {
     expect(after).toBe(before);
     wrapper.unmount();
   });
+
+  it("uses aligned side-by-side cards, Ark UI sliders, and CodeMirror 6 prompts (no raw textarea/range)", async () => {
+    const wrapper = mount_dialog({
+      initialPositivePrompt: "{warm lantern light}",
+      initialNegativePrompt: "lowres",
+    });
+    await nextTick();
+
+    const grid = document.querySelector(".iw-grid-asymmetric");
+    expect(grid).not.toBeNull();
+    expect(grid?.querySelectorAll(":scope > .iw-card").length).toBe(2);
+
+    expect(document.querySelectorAll("textarea").length).toBe(0);
+    expect(document.querySelectorAll('input[type="range"]').length).toBe(0);
+    const cm_contents = [...document.querySelectorAll(".cm-content")].map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(cm_contents).toEqual(["{warm lantern light}", "lowres"]);
+
+    const readouts = [...document.querySelectorAll('[data-testid="slider-readout"]')].map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(readouts).toEqual(["32 px", "0.75"]);
+    wrapper.unmount();
+  });
+});
+
+describe("InpaintDialog: real-time live mask painting during pointermove", () => {
+  it("paints translucent crimson strokes onto the mask canvas LIVE during pointerdown and pointermove before pointerup", async () => {
+    const draw_calls: string[] = [];
+    const mock_ctx = {
+      save: () => {},
+      restore: () => {},
+      clearRect: () => {},
+      beginPath: () => {},
+      arc: () => {
+        draw_calls.push("arc");
+      },
+      fill: () => {
+        draw_calls.push("fill");
+      },
+      moveTo: () => {
+        draw_calls.push("moveTo");
+      },
+      lineTo: () => {
+        draw_calls.push("lineTo");
+      },
+      stroke: () => {
+        draw_calls.push("stroke");
+      },
+      drawImage: () => {
+        draw_calls.push("drawImage");
+      },
+      createImageData: (w: number, h: number) => ({
+        width: w,
+        height: h,
+        data: new Uint8ClampedArray(w * h * 4),
+      }),
+      putImageData: () => {},
+      globalAlpha: 1,
+      globalCompositeOperation: "source-over",
+      lineCap: "round",
+      lineJoin: "round",
+      lineWidth: 1,
+      strokeStyle: "",
+      fillStyle: "",
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      mock_ctx as unknown as CanvasRenderingContext2D,
+    );
+
+    const wrapper = mount_dialog();
+    await nextTick();
+    draw_calls.length = 0;
+
+    const canvas = mask_canvas();
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 64,
+      height: 32,
+      right: 64,
+      bottom: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    canvas.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        pointerId: 1,
+        pointerType: "mouse",
+        clientX: 8,
+        clientY: 8,
+        bubbles: true,
+      }),
+    );
+    expect(draw_calls).toContain("arc");
+    expect(draw_calls).toContain("drawImage");
+
+    draw_calls.length = 0;
+    canvas.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerId: 1,
+        pointerType: "mouse",
+        clientX: 24,
+        clientY: 16,
+        bubbles: true,
+      }),
+    );
+    // Live stroke segment + uniform-alpha composite happen BEFORE pointerup!
+    expect(draw_calls).toContain("lineTo");
+    expect(draw_calls).toContain("stroke");
+    expect(draw_calls).toContain("drawImage");
+
+    canvas.dispatchEvent(
+      new PointerEvent("pointerup", {
+        pointerId: 1,
+        pointerType: "mouse",
+        clientX: 24,
+        clientY: 16,
+        bubbles: true,
+      }),
+    );
+    wrapper.unmount();
+  });
 });
 
 describe("InpaintDialog: pointer events (mouse, pen, touch) without UA detection", () => {
@@ -130,7 +262,7 @@ describe("InpaintDialog: pointer events (mouse, pen, touch) without UA detection
   }
 });
 
-describe("InpaintDialog: brush size, erase, undo, redo, clear", () => {
+describe("InpaintDialog: brush size, erase, undo, redo, clear, and mask feathering", () => {
   it("erase mode clears a previously painted stroke", async () => {
     const wrapper = mount_dialog();
     await nextTick();
@@ -199,6 +331,25 @@ describe("InpaintDialog: brush size, erase, undo, redo, clear", () => {
     expect(undo_button?.hasAttribute("disabled")).toBe(true);
     wrapper.unmount();
   });
+
+  it("toggles 8 px latent grid preview and exports grid-aligned vs binary mask accordingly", async () => {
+    const wrapper = mount_dialog({ initialFeather: true });
+    await nextTick();
+    expect(document.querySelector('[data-testid="inpaint-latent-grid"]')).not.toBeNull();
+
+    const switch_root = document.querySelector<HTMLElement>(
+      '[data-testid="inpaint-feather-switch"]',
+    );
+    switch_root?.click();
+    await nextTick();
+    expect(document.querySelector('[data-testid="inpaint-latent-grid"]')).toBeNull();
+
+    const generate = document.querySelector('button[aria-label="Generate"]');
+    (generate as HTMLElement).click();
+    const payload = wrapper.emitted("submit")?.[0]?.[0] as { maskFeathering: boolean };
+    expect(payload.maskFeathering).toBe(false);
+    wrapper.unmount();
+  });
 });
 
 describe("InpaintDialog: dimension validation", () => {
@@ -226,6 +377,7 @@ describe("InpaintDialog: lucide-only toolbar icons", () => {
     const wrapper = mount_dialog();
     await nextTick();
     for (const label of [
+      "Brush",
       "Undo",
       "Redo",
       "Erase",

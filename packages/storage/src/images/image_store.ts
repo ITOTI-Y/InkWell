@@ -1,5 +1,10 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
+import {
+  GalleryImageMetadataSchema,
+  type GalleryImageGenerationMetadata,
+  type GalleryImageMetadata,
+} from "@tavern-canvas/contracts";
 import type { IDBPDatabase } from "idb";
 
 import {
@@ -74,7 +79,10 @@ export interface StoredImageBlob {
   readonly ref_count: number;
 }
 
-export type PutImageRecordMetadata = Omit<ImageRecordFields, "media_type" | "quarantined">;
+export type PutImageRecordMetadata = Omit<
+  ImageRecordFields,
+  "media_type" | "quarantined" | "detached_from_message" | "corrupted"
+>;
 
 export interface PutImageRecordInput {
   readonly id: string;
@@ -195,6 +203,8 @@ export async function create_image_record(
     ...(input.metadata.width === undefined ? read_image_size(input.bytes) : null),
     ...input.metadata,
     media_type: blob.media_type,
+    detached_from_message: false,
+    corrupted: false,
     quarantined: false,
   };
   await records.create(namespace, record, transaction);
@@ -217,9 +227,9 @@ export async function delete_image_record_entry(
   return { sha256: existing.sha256, blob_deleted };
 }
 
-// `quarantined` exists only on the gallery shape: base-shape rows sharing the sha256 are skipped,
-// and rows matching neither shape are left untouched.
-async function quarantine_records_for_sha256(
+// `corrupted` and `quarantined` exist only on the gallery shape: base-shape rows sharing the sha256
+// are skipped, and rows matching neither shape are left untouched.
+async function mark_corrupted_records_for_sha256(
   transaction: StorageWriteTransaction,
   records: GalleryImageRecordRepository,
   sha256_value: Sha256,
@@ -232,10 +242,14 @@ async function quarantine_records_for_sha256(
       continue;
     }
     const record = parsed.data;
-    if (record.quarantined) {
+    if (record.corrupted && record.quarantined) {
       continue;
     }
-    await records.update(record.namespace, { ...record, quarantined: true }, transaction);
+    await records.update(
+      record.namespace,
+      { ...record, corrupted: true, quarantined: true },
+      transaction,
+    );
   }
 }
 
@@ -249,6 +263,75 @@ export async function put_image(
   return with_transaction(database, IMAGE_STORES, (transaction) =>
     create_image_record(transaction, records, blobs, namespace, input),
   );
+}
+
+export async function update_image_metadata(
+  database: IDBPDatabase<DBSchema>,
+  namespace: string,
+  id: string,
+  patch: GalleryImageMetadata,
+  updated_at = new Date().toISOString(),
+): Promise<GalleryImageRecord> {
+  const parsed_patch = GalleryImageMetadataSchema.parse(patch);
+  const records = new GalleryImageRecordRepository(database);
+  return with_transaction(database, ["image_records"], async (transaction) => {
+    const existing = await records.get(namespace, id, transaction);
+    if (existing === null) {
+      throw new RepositoryNotFoundError("image_records", `${namespace}:${id}`);
+    }
+    const generation_patch: GalleryImageGenerationMetadata = {
+      ...(parsed_patch.positive_prompt === undefined
+        ? {}
+        : { positive_prompt: parsed_patch.positive_prompt }),
+      ...(parsed_patch.negative_prompt === undefined
+        ? {}
+        : { negative_prompt: parsed_patch.negative_prompt }),
+      ...(parsed_patch.model_id === undefined ? {} : { model_id: parsed_patch.model_id }),
+      ...(parsed_patch.seed === undefined ? {} : { seed: parsed_patch.seed }),
+      ...(parsed_patch.steps === undefined ? {} : { steps: parsed_patch.steps }),
+      ...(parsed_patch.cfg_scale === undefined ? {} : { cfg_scale: parsed_patch.cfg_scale }),
+      ...(parsed_patch.sampler === undefined ? {} : { sampler: parsed_patch.sampler }),
+    };
+    const merged_generation_metadata: GalleryImageGenerationMetadata | undefined =
+      Object.keys(generation_patch).length > 0
+        ? { ...existing.generation_metadata, ...generation_patch }
+        : existing.generation_metadata;
+
+    const updated: GalleryImageRecord = {
+      ...existing,
+      updated_at,
+      ...(parsed_patch.note === undefined ? {} : { note: parsed_patch.note }),
+      ...(parsed_patch.tags === undefined ? {} : { tags: [...new Set(parsed_patch.tags)] }),
+      ...(merged_generation_metadata === undefined
+        ? {}
+        : { generation_metadata: merged_generation_metadata }),
+    };
+    await records.update(namespace, updated, transaction);
+    return updated;
+  });
+}
+
+export async function detach_image_from_message(
+  database: IDBPDatabase<DBSchema>,
+  namespace: string,
+  id: string,
+  updated_at = new Date().toISOString(),
+): Promise<GalleryImageRecord> {
+  const records = new GalleryImageRecordRepository(database);
+  return with_transaction(database, ["image_records"], async (transaction) => {
+    const existing = await records.get(namespace, id, transaction);
+    if (existing === null) {
+      throw new RepositoryNotFoundError("image_records", `${namespace}:${id}`);
+    }
+    const updated: GalleryImageRecord = {
+      ...existing,
+      source_message: null,
+      detached_from_message: true,
+      updated_at,
+    };
+    await records.update(namespace, updated, transaction);
+    return updated;
+  });
 }
 
 export async function delete_image_record(
@@ -321,23 +404,24 @@ export async function read_image_bytes(
   database: IDBPDatabase<DBSchema>,
   sha256_value: string,
 ): Promise<Uint8Array | null> {
-  const records = new GalleryImageRecordRepository(database);
   const blobs = new ImageBlobRepository(database);
-  // The quarantine write is committed although the read fails: corruption is captured as a value and
-  // re-thrown after the transaction settles.
-  const outcome = await with_transaction(database, IMAGE_STORES, async (transaction) => {
+  const read_transaction = database.transaction("image_blobs", "readonly");
+  try {
+    const bytes = await read_image_blob(read_transaction, blobs, sha256_value);
+    await read_transaction.done;
+    return bytes;
+  } catch (error) {
     try {
-      return { bytes: await read_image_blob(transaction, blobs, sha256_value) };
-    } catch (error) {
-      if (!(error instanceof ImageCorruptionError)) {
-        throw error;
-      }
-      await quarantine_records_for_sha256(transaction, records, error.sha256);
-      return { error };
+      await read_transaction.done;
+    } catch {
+      // Preserve the original read or corruption error.
     }
-  });
-  if ("error" in outcome) {
-    throw outcome.error;
+    if (error instanceof ImageCorruptionError) {
+      const records = new GalleryImageRecordRepository(database);
+      await with_transaction(database, ["image_records"], async (write_transaction) => {
+        await mark_corrupted_records_for_sha256(write_transaction, records, error.sha256);
+      });
+    }
+    throw error;
   }
-  return outcome.bytes;
 }

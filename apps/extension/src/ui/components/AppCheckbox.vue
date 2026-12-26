@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import {
+  CheckboxControl,
+  CheckboxHiddenInput,
+  CheckboxIndicator,
+  CheckboxLabel,
+  CheckboxRoot,
+  type CheckboxCheckedState,
+} from "@ark-ui/vue/checkbox";
 import { Check, Minus } from "lucide-vue-next";
-import { CheckboxIndicator, CheckboxRoot } from "reka-ui";
+import { computed } from "vue";
 
 import AppIcon from "./AppIcon.vue";
-import styles from "./components_styles.js";
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     readonly modelValue: boolean | "indeterminate";
     readonly label: string;
@@ -22,25 +29,35 @@ const emit = defineEmits<{
   "update:modelValue": [value: boolean];
 }>();
 
-function handle_update(value: boolean | "indeterminate"): void {
-  emit("update:modelValue", value === true);
+const aria_checked = computed<boolean | "mixed">(() =>
+  props.modelValue === "indeterminate" ? "mixed" : props.modelValue,
+);
+
+function handle_update(checked: CheckboxCheckedState): void {
+  emit("update:modelValue", checked === true);
 }
 </script>
 
 <template>
-  <label :class="styles.checkboxRow" :data-disabled="disabled ? '' : undefined">
-    <CheckboxRoot
-      class="tc-interactive"
-      :class="styles.checkboxBox"
-      :model-value="modelValue"
-      :disabled="disabled"
-      :aria-label="labelHidden ? label : undefined"
-      @update:model-value="handle_update"
-    >
-      <CheckboxIndicator :class="styles.checkboxIndicator">
-        <AppIcon :icon="modelValue === 'indeterminate' ? Minus : Check" :size="14" />
+  <CheckboxRoot
+    class="iw-check-row"
+    :checked="modelValue"
+    :disabled="disabled"
+    @update:checked="handle_update"
+  >
+    <CheckboxControl class="iw-check-box">
+      <CheckboxIndicator class="iw-check-indicator">
+        <AppIcon :icon="Check" :size="13" />
       </CheckboxIndicator>
-    </CheckboxRoot>
-    <span v-if="!labelHidden" :class="styles.checkboxLabel">{{ label }}</span>
-  </label>
+      <CheckboxIndicator indeterminate class="iw-check-indicator">
+        <AppIcon :icon="Minus" :size="13" />
+      </CheckboxIndicator>
+    </CheckboxControl>
+    <CheckboxLabel v-if="!labelHidden" class="iw-check-label">{{ label }}</CheckboxLabel>
+    <CheckboxHiddenInput
+      role="checkbox"
+      :aria-checked="aria_checked"
+      :aria-label="labelHidden ? label : undefined"
+    />
+  </CheckboxRoot>
 </template>

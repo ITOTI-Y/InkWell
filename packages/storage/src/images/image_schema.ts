@@ -1,4 +1,8 @@
-import { ProviderIdSchema, RequestImageArgumentsSchema } from "@tavern-canvas/contracts";
+import {
+  GalleryImageGenerationMetadataSchema,
+  ProviderIdSchema,
+  RequestImageArgumentsSchema,
+} from "@tavern-canvas/contracts";
 import { z } from "zod";
 
 import { ImageRecordSchema, UuidSchema } from "../database_schema.js";
@@ -23,7 +27,15 @@ export const ImageRecordFieldsSchema = z.strictObject({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   persisted_url: z.url().max(2048).optional(),
+  /** Detached from its originating chat message; distinct from blob corruption. */
+  detached_from_message: z.boolean().default(false),
+  /** Set when blob SHA-256 verification fails on read. */
+  corrupted: z.boolean().default(false),
+  /** Preserved for legacy v12 row compatibility; corrupted rows set both `corrupted` and `quarantined`. */
   quarantined: z.boolean().default(false),
+  note: z.string().max(4_000).optional(),
+  tags: z.array(z.string().trim().min(1).max(64)).max(64).optional(),
+  generation_metadata: GalleryImageGenerationMetadataSchema.optional(),
   // Video only: `poster_image_id` links to a plain image/jpeg record in the same namespace that
   // holds the extracted first-frame poster.
   duration_ms: z.number().int().positive().optional(),

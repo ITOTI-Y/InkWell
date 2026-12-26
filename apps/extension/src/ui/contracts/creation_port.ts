@@ -12,7 +12,11 @@ export interface StripMessageView {
 
 /** What the create page needs from the host and the illustration service. */
 export interface CreationPort {
-  plan_story(story: string, worldbooks: readonly string[]): Promise<readonly CreationScene[]>;
+  plan_story(
+    story: string,
+    worldbooks: readonly string[],
+    max_scenes?: number,
+  ): Promise<readonly CreationScene[]>;
   /** Rejects when no chat is open. */
   strip_messages(): Promise<{
     readonly chat_id: string;

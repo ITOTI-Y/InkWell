@@ -185,6 +185,43 @@ describe("ImageJobQueue", () => {
     expect(executor.starts[4]?.job.job_id).toBe(jobs[4]?.job_id);
   });
 
+  it("raises and lowers global concurrency live, clamping to 1..4 and draining queued work immediately", async () => {
+    const { queue, executor } = create_queue({ global_concurrency: 1 });
+    const jobs = await Promise.all(
+      Array.from({ length: 5 }, (_, index) =>
+        queue.enqueue(request(index + 1, { automatic: false })),
+      ),
+    );
+
+    await wait_for_starts(executor, 1);
+    expect(queue.global_concurrency).toBe(1);
+
+    // Raising live immediately starts queued jobs up to the new cap.
+    queue.set_global_concurrency(3);
+    expect(queue.global_concurrency).toBe(3);
+    await wait_for_starts(executor, 3);
+    expect(executor.starts.map((record) => record.job.job_id)).toEqual(
+      jobs.slice(0, 3).map((job) => job.job_id),
+    );
+
+    // Values outside 1..4 are clamped.
+    queue.set_global_concurrency(99);
+    expect(queue.global_concurrency).toBe(4);
+    await wait_for_starts(executor, 4);
+
+    // Lowering below currently running jobs lets in-flight jobs finish and gates the next start.
+    queue.set_global_concurrency(0);
+    expect(queue.global_concurrency).toBe(1);
+    executor.complete(0);
+    executor.complete(1);
+    executor.complete(2);
+    await wait_for_state(queue, jobs[2]?.job_id ?? "", "completed");
+    expect(executor.starts).toHaveLength(4);
+
+    executor.complete(3);
+    await wait_for_starts(executor, 5);
+  });
+
   it("enforces provider limits while filling independent provider slots", async () => {
     const { queue, executor } = create_queue({
       provider_concurrency: { sd_webui: 1, novelai: 2 },

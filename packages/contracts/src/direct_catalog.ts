@@ -41,13 +41,13 @@ export const DIRECT_IMAGE_ROUTE_CATALOG: Readonly<
   },
   openai_image: {
     origin: "https://api.openai.com",
-    routes: ["/v1/images/generations", "/v1/images/edits"],
+    routes: ["/v1/images/generations", "/v1/images/edits", "/v1/models"],
     auth: BEARER,
     required_headers: NO_REQUIRED_HEADERS,
   },
   google_image: {
     origin: "https://generativelanguage.googleapis.com",
-    routes: ["/v1beta/interactions"],
+    routes: ["/v1beta/interactions", "/v1beta/models"],
     auth: { kind: "api_key", header: "x-goog-api-key" },
     required_headers: NO_REQUIRED_HEADERS,
   },

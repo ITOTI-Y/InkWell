@@ -1,4 +1,18 @@
-import type { AssetId, ImageGenerationRequest, ProviderId, Uuid } from "@tavern-canvas/contracts";
+import {
+  GoogleImageDefaultsSchema,
+  OpenAiImageDefaultsSchema,
+  SdWebUiDefaultsSchema,
+  type AssetId,
+  type GoogleImageAspectRatio,
+  type GoogleImageDefaults,
+  type ImageGenerationRequest,
+  type ImageSize,
+  type OpenAiImageDefaults,
+  type OpenAiImageSize,
+  type ProviderId,
+  type SdWebUiDefaults,
+  type Uuid,
+} from "@tavern-canvas/contracts";
 
 import {
   missing_required,
@@ -25,8 +39,16 @@ export interface GenerationDraftInput {
   readonly image_count: number;
   readonly references: readonly ReferenceDraftItem[];
   readonly model_id?: string;
+  /** Optional requested canvas size (from a size set or explicit override). */
+  readonly size?: ImageSize;
   /** The workflow a ComfyUI profile renders; required for that provider. */
   readonly comfyui?: ComfyUiDraft;
+  /** Persisted SD WebUI profile defaults; sensible fallbacks apply when omitted. */
+  readonly sd_webui_defaults?: Partial<SdWebUiDefaults> | null;
+  /** Persisted OpenAI Image profile defaults; sensible fallbacks apply when omitted. */
+  readonly openai_defaults?: Partial<OpenAiImageDefaults> | null;
+  /** Persisted Google Image profile defaults; sensible fallbacks apply when omitted. */
+  readonly google_defaults?: Partial<GoogleImageDefaults> | null;
 }
 
 export interface ComfyUiDraft {
@@ -42,28 +64,55 @@ export class ComfyUiWorkflowMissingError extends Error {
   }
 }
 
-const OPENAI_IMAGE_MODEL_IDS = [
-  "gpt-image-1",
-  "gpt-image-1-mini",
-  "gpt-image-1.5",
-  "gpt-image-2",
-  "gpt-image-2-2026-04-21",
-  "chatgpt-image-latest",
-] as const;
+export const DEFAULT_OPENAI_IMAGE_MODEL_ID = "gpt-image-1";
+export const DEFAULT_GOOGLE_IMAGE_MODEL_ID = "gemini-2.5-flash-image";
 
-const GOOGLE_IMAGE_MODEL_IDS = [
-  "gemini-2.5-flash-image",
-  "gemini-3-pro-image-preview",
-  "gemini-3-pro-image",
-  "gemini-3.1-flash-image",
-] as const;
+const GOOGLE_ASPECT_RATIO_VALUES: readonly {
+  readonly label: GoogleImageAspectRatio;
+  readonly ratio: number;
+}[] = [
+  { label: "1:1", ratio: 1 },
+  { label: "2:3", ratio: 2 / 3 },
+  { label: "3:2", ratio: 3 / 2 },
+  { label: "3:4", ratio: 3 / 4 },
+  { label: "4:3", ratio: 4 / 3 },
+  { label: "4:5", ratio: 4 / 5 },
+  { label: "5:4", ratio: 5 / 4 },
+  { label: "9:16", ratio: 9 / 16 },
+  { label: "16:9", ratio: 16 / 9 },
+  { label: "21:9", ratio: 21 / 9 },
+];
 
-function enum_model_id<T extends string>(
-  supported: readonly T[],
-  requested: string | undefined,
-  fallback: T,
-): T {
-  return supported.find((candidate) => candidate === requested) ?? fallback;
+/** Maps an arbitrary WxH canvas size (from a size set) to the closest supported OpenAI image size. */
+export function map_size_to_openai_size(size: ImageSize): Exclude<OpenAiImageSize, "auto"> {
+  const ratio = size.width / size.height;
+  if (ratio >= 1.15) {
+    return "1536x1024";
+  }
+  if (ratio <= 1 / 1.15) {
+    return "1024x1536";
+  }
+  return "1024x1024";
+}
+
+/** Maps an arbitrary WxH canvas size (from a size set) to the closest supported Google aspect ratio. */
+export function map_size_to_google_aspect_ratio(size: ImageSize): GoogleImageAspectRatio {
+  const target = Math.log(size.width / size.height);
+  let best: GoogleImageAspectRatio = "1:1";
+  let best_distance = Number.POSITIVE_INFINITY;
+  for (const candidate of GOOGLE_ASPECT_RATIO_VALUES) {
+    const distance = Math.abs(target - Math.log(candidate.ratio));
+    if (distance < best_distance) {
+      best_distance = distance;
+      best = candidate.label;
+    }
+  }
+  return best;
+}
+
+function resolve_model_id(requested: string | undefined, fallback: string): string {
+  const trimmed = requested?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : fallback;
 }
 
 const HEX_ALPHABET = "0123456789abcdef";
@@ -83,7 +132,6 @@ export async function compute_generation_anchor(request_id: Uuid): Promise<strin
   return to_hex(new Uint8Array(digest));
 }
 
-/** Provider-specific required fields use fixed placeholders. */
 export async function build_generation_request(
   input: GenerationDraftInput,
   request_id: Uuid,
@@ -105,25 +153,36 @@ export function build_provider_request(
   };
 
   switch (input.provider_id) {
-    case "sd_webui":
+    case "sd_webui": {
+      const defaults = SdWebUiDefaultsSchema.parse(input.sd_webui_defaults ?? {});
       return {
         provider_id: "sd_webui",
         ...base,
         mode: "txt2img",
-        model_id: input.model_id ?? "default",
-        sampler: "euler_a",
-        scheduler: "normal",
-        width: 512,
-        height: 512,
-        steps: 20,
-        cfg_scale: 7,
+        model_id: resolve_model_id(input.model_id, "default"),
+        sampler: defaults.sampler,
+        scheduler: defaults.scheduler,
+        width: input.size?.width ?? defaults.width,
+        height: input.size?.height ?? defaults.height,
+        steps: defaults.steps,
+        cfg_scale: defaults.cfg_scale,
+        ...(defaults.vae_id === undefined ? {} : { vae_id: defaults.vae_id }),
+        ...(defaults.hires_fix === undefined ? {} : { hires_fix: defaults.hires_fix }),
+        ...(defaults.adetailer === undefined || defaults.adetailer.length === 0
+          ? {}
+          : { adetailer: [...defaults.adetailer] }),
+        ...(defaults.lora_tokens === undefined || defaults.lora_tokens.length === 0
+          ? {}
+          : { lora_tokens: [...defaults.lora_tokens] }),
       };
+    }
     case "novelai":
       return {
         provider_id: "novelai",
         action: "generate",
         ...base,
-        ...novelai_default_parameters(input.model_id ?? DEFAULT_NOVELAI_MODEL_ID),
+        ...novelai_default_parameters(resolve_model_id(input.model_id, DEFAULT_NOVELAI_MODEL_ID)),
+        ...(input.size === undefined ? {} : { width: input.size.width, height: input.size.height }),
         ...(input.references.length > 0
           ? {
               vibe_references: input.references.slice(0, 16).map((reference) => ({
@@ -136,30 +195,41 @@ export function build_provider_request(
       };
     case "openai_image": {
       const has_references = input.references.length > 0;
+      const defaults = OpenAiImageDefaultsSchema.parse(input.openai_defaults ?? {});
+      const size = input.size === undefined ? defaults.size : map_size_to_openai_size(input.size);
       return {
         provider_id: "openai_image",
         ...base,
         mode: has_references ? "edit" : "generate",
-        model_id: enum_model_id(OPENAI_IMAGE_MODEL_IDS, input.model_id, "gpt-image-1"),
-        size: "auto",
-        quality: "auto",
-        background: "auto",
-        output_format: "png",
+        model_id: resolve_model_id(input.model_id, DEFAULT_OPENAI_IMAGE_MODEL_ID),
+        size,
+        quality: defaults.quality,
+        background: defaults.background,
+        output_format: defaults.output_format,
+        ...(defaults.output_format !== "png" && defaults.compression !== undefined
+          ? { compression: defaults.compression }
+          : {}),
         input_asset_ids: has_references
           ? input.references.map((reference) => reference.asset_id)
           : [],
       };
     }
-    case "google_image":
+    case "google_image": {
+      const defaults = GoogleImageDefaultsSchema.parse(input.google_defaults ?? {});
+      const aspect_ratio =
+        input.size === undefined
+          ? defaults.aspect_ratio
+          : map_size_to_google_aspect_ratio(input.size);
       return {
         provider_id: "google_image",
         ...base,
-        model_id: enum_model_id(GOOGLE_IMAGE_MODEL_IDS, input.model_id, "gemini-2.5-flash-image"),
+        model_id: resolve_model_id(input.model_id, DEFAULT_GOOGLE_IMAGE_MODEL_ID),
         reference_asset_ids: input.references.slice(0, 14).map((reference) => reference.asset_id),
-        aspect_ratio: "1:1",
-        image_size: "1K",
-        output_mime_type: "image/png",
+        aspect_ratio,
+        image_size: defaults.image_size,
+        output_mime_type: defaults.output_mime_type,
       };
+    }
     case "comfyui": {
       const comfyui = input.comfyui;
       if (comfyui === undefined) {
@@ -172,13 +242,22 @@ export function build_provider_request(
       }
       const { negative_prompt, ...without_negative } = base;
       const loras = request_loras(comfyui.mapped, comfyui.defaults);
+      const placeholder_values = request_placeholder_values(comfyui.mapped, comfyui.defaults);
+      if (
+        input.size !== undefined &&
+        "width" in placeholder_values &&
+        "height" in placeholder_values
+      ) {
+        placeholder_values.width = input.size.width;
+        placeholder_values.height = input.size.height;
+      }
       return {
         provider_id: "comfyui",
         ...(mapping.inputs.negative_prompt === undefined || negative_prompt === undefined
           ? without_negative
           : base),
         workflow_id: comfyui.workflow_id,
-        placeholder_values: request_placeholder_values(comfyui.mapped, comfyui.defaults),
+        placeholder_values,
         input_asset_bindings: {},
         output_node_ids: [...mapping.output_node_ids],
         ...(loras === undefined ? {} : { loras: [...loras] }),

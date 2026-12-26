@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { TaskTimelineEntry } from "../../contracts/ui_capabilities.js";
+import AppSelect from "../../components/AppSelect.vue";
+import SegmentedControl from "../../components/SegmentedControl.vue";
 import StateSurface from "../../components/StateSurface.vue";
 import VirtualList from "../../components/VirtualList.vue";
-import styles from "./diagnostics_styles.js";
+import SectionCard from "../../components/layout/SectionCard.vue";
+import type { TaskTimelineEntry } from "../../contracts/ui_capabilities.js";
 
 const props = defineProps<{
   readonly entries: readonly TaskTimelineEntry[];
@@ -15,8 +17,49 @@ const { t, d } = useI18n();
 
 const ROW_HEIGHT = 32;
 const LIST_HEIGHT = "320px";
+const ALL = "all";
 
-const status = computed(() => (props.entries.length === 0 ? "empty" : "ready"));
+const status_filter = ref<"all" | "success" | "error">("all");
+const module_filter = ref<string>(ALL);
+
+const status_options = computed(() => [
+  { value: "all", label: t("diagnostics.task_timeline.filter_all") },
+  { value: "success", label: t("diagnostics.task_timeline.filter_success") },
+  { value: "error", label: t("diagnostics.task_timeline.filter_error") },
+]);
+
+const module_options = computed(() => {
+  const modules = [...new Set(props.entries.map((entry) => entry.module_id))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  return [
+    { value: ALL, label: t("diagnostics.task_timeline.module_all") },
+    ...modules.map((name) => ({ value: name, label: name })),
+  ];
+});
+
+const filtered_entries = computed(() =>
+  props.entries.filter((entry) => {
+    if (status_filter.value === "error" && entry.error_code === null) {
+      return false;
+    }
+    if (status_filter.value === "success" && entry.error_code !== null) {
+      return false;
+    }
+    if (module_filter.value !== ALL && entry.module_id !== module_filter.value) {
+      return false;
+    }
+    return true;
+  }),
+);
+
+const status = computed(() => (filtered_entries.value.length === 0 ? "empty" : "ready"));
+
+function set_status_filter(value: string): void {
+  if (value === "all" || value === "success" || value === "error") {
+    status_filter.value = value;
+  }
+}
 
 function occurred_at_label(iso: string): string {
   const parsed = new Date(iso);
@@ -25,65 +68,82 @@ function occurred_at_label(iso: string): string {
 </script>
 
 <template>
-  <div :class="styles.section" data-testid="task-timeline">
-    <div :class="styles.section_header">
-      <h2 :class="styles.section_title">{{ t("diagnostics.task_timeline.title") }}</h2>
-      <span v-if="entries.length > 0" class="tc-tabular-nums" :class="styles.row_label">
-        {{ t("diagnostics.task_timeline.count_label", entries.length) }}
+  <SectionCard :title="t('diagnostics.task_timeline.title')" data-testid="task-timeline">
+    <template #header-action>
+      <span v-if="entries.length > 0" class="iw-badge iw-badge--pill iw-num tc-tabular-nums">
+        {{ t("diagnostics.task_timeline.count_label", filtered_entries.length) }}
       </span>
+    </template>
+
+    <div v-if="entries.length > 0" class="iw-toolbar">
+      <div class="max-w-full overflow-x-auto">
+        <SegmentedControl
+          :model-value="status_filter"
+          :options="status_options"
+          :label="t('diagnostics.task_timeline.title')"
+          @update:model-value="set_status_filter"
+        />
+      </div>
+      <div class="min-w-[150px]">
+        <AppSelect
+          v-model="module_filter"
+          :options="module_options"
+          :placeholder="t('diagnostics.task_timeline.module_all')"
+          :aria-label="t('diagnostics.task_timeline.module_filter_label')"
+          size="sm"
+        />
+      </div>
     </div>
+
     <StateSurface
       :status="status"
       :empty-message="t('diagnostics.task_timeline.empty_description')"
       min-height="80px"
     >
-      <div :class="styles.timeline_list">
+      <div
+        class="flex flex-col overflow-hidden rounded-lg border border-[var(--iw-hairline)] bg-[var(--iw-sunken)]"
+      >
         <div
-          v-if="entries.length > 0"
-          :class="[styles.timeline_row, styles.timeline_header]"
+          v-if="filtered_entries.length > 0"
+          class="grid grid-cols-[minmax(68px,0.75fr)_minmax(140px,2fr)_minmax(90px,1fr)_minmax(110px,1.2fr)] items-center gap-3 border-b border-[var(--iw-hairline)] bg-[var(--iw-raised)] px-3 py-2 text-[12px] font-semibold text-[var(--iw-text-muted)]"
           data-testid="timeline-header"
         >
-          <span :class="styles.timeline_cell">{{ t("diagnostics.task_timeline.time_label") }}</span>
-          <span :class="styles.timeline_cell">{{
-            t("diagnostics.task_timeline.event_label")
-          }}</span>
-          <span :class="styles.timeline_cell">{{
-            t("diagnostics.task_timeline.module_label")
-          }}</span>
-          <span :class="styles.timeline_cell">{{
-            t("diagnostics.task_timeline.provider_label")
-          }}</span>
+          <span class="truncate">{{ t("diagnostics.task_timeline.time_label") }}</span>
+          <span class="truncate">{{ t("diagnostics.task_timeline.event_label") }}</span>
+          <span class="truncate">{{ t("diagnostics.task_timeline.module_label") }}</span>
+          <span class="truncate">{{ t("diagnostics.task_timeline.provider_label") }}</span>
         </div>
         <VirtualList
-          :items="entries"
+          :items="filtered_entries"
           :item-size="ROW_HEIGHT"
           :height="LIST_HEIGHT"
           :aria-label="t('diagnostics.task_timeline.title')"
           :get-key="(entry: TaskTimelineEntry) => entry.event_id"
         >
           <template #default="{ item }">
-            <div v-if="item" :class="styles.timeline_row" data-testid="timeline-row">
-              <span :class="styles.timeline_cell">{{ occurred_at_label(item.occurred_at) }}</span>
-              <span :class="[styles.timeline_cell, styles.timeline_code]">{{
-                item.event_code
-              }}</span>
-              <span :class="[styles.timeline_cell, styles.timeline_code]">{{
+            <div
+              v-if="item"
+              class="grid h-8 grid-cols-[minmax(68px,0.75fr)_minmax(140px,2fr)_minmax(90px,1fr)_minmax(110px,1.2fr)] items-center gap-3 border-b border-[var(--iw-hairline)] px-3 text-[12.5px]"
+              data-testid="timeline-row"
+            >
+              <span class="iw-mono tc-tabular-nums truncate text-[var(--iw-text-muted)]">
+                {{ occurred_at_label(item.occurred_at) }}
+              </span>
+              <span class="iw-mono truncate text-[var(--iw-text)]">{{ item.event_code }}</span>
+              <span class="iw-mono truncate text-[var(--iw-text-secondary)]">{{
                 item.module_id
               }}</span>
-              <span
-                v-if="item.error_code"
-                :class="[styles.timeline_cell, styles.timeline_code, styles.timeline_error]"
-              >
+              <span v-if="item.error_code" class="iw-mono truncate text-[var(--iw-error)]">
                 {{ t("diagnostics.task_timeline.error_code_label") }}: {{ item.error_code }}
               </span>
-              <span v-else-if="item.provider_id" :class="styles.timeline_cell">
+              <span v-else-if="item.provider_id" class="truncate text-[var(--iw-text-secondary)]">
                 {{ item.provider_id }}
               </span>
-              <span v-else :class="styles.timeline_cell" />
+              <span v-else />
             </div>
           </template>
         </VirtualList>
       </div>
     </StateSurface>
-  </div>
+  </SectionCard>
 </template>

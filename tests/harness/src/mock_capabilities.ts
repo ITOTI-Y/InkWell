@@ -5,13 +5,17 @@ import {
   type TavernCanvasSettings,
   type Uuid,
   type VocabularyCatalogEntry,
+  type VocabularyCategory,
 } from "@tavern-canvas/contracts";
 
 import type {
   AssetCategory,
   AssetRecordSummary,
   AssetsCapability,
+  AssetsDomainEvent,
+  CustomVocabularyTag,
   DiagnosticsCapability,
+  DiagnosticsDomainEvent,
   DiagnosticsSnapshot,
   GalleryCapability,
   GalleryDomainEvent,
@@ -23,19 +27,25 @@ import type {
   NovelAiCapability,
   ProfileConnectionTestResult,
   ProfilesCapability,
+  ProfilesDomainEvent,
+  ProviderModelCatalog,
   ProviderProfileDraft,
   ProviderProfileSummary,
   PromptPresetDraft,
   PromptPresetsCapability,
+  PromptPresetsDomainEvent,
   PromptPresetSummary,
   PromptRegexRule,
   SettingsCapability,
+  SettingsDomainEvent,
   SettingsSnapshot,
   StudioCapabilities,
   SupportBundle,
   TaskTimelineEntry,
   VocabularyCapability,
   VocabularySearchPageView,
+  WorldInfoSlimBookMap,
+  WorldInfoSlimEntry,
 } from "../../../apps/extension/src/ui/contracts/ui_capabilities.js";
 import { BITMAP_FIXTURES, read_bitmap_fixture_bytes } from "./bitmap_fixtures.js";
 
@@ -62,8 +72,19 @@ const PROFILE_SD: ProviderProfileSummary = {
   id: uuid(1),
   provider_id: "sd_webui",
   display_name: "Local SD WebUI",
+  model_id: "sd_xl_base_1.0.safetensors",
+  base_url: "http://127.0.0.1:7860",
   credential_reference: null,
   novelai_defaults: null,
+  sd_webui_defaults: {
+    width: 1024,
+    height: 1024,
+    steps: 28,
+    cfg_scale: 6.5,
+    denoise_strength: 0.7,
+    sampler: "DPM++ 2M",
+    scheduler: "Karras",
+  },
   prompt_tags: {
     quality: { enabled: false, preset_id: "novelai:v4_5_full:standard" },
     undesired_content: { enabled: false, preset_id: "novelai:v4_5_full:heavy" },
@@ -76,6 +97,7 @@ const PROFILE_NOVELAI: ProviderProfileSummary = {
   provider_id: "novelai",
   display_name:
     "NovelAI production account with an unusually long profile name for truncation testing 测试账号名称非常长用于验证省略号截断效果",
+  model_id: "nai-diffusion-4-5-full",
   credential_reference: null,
   novelai_defaults: null,
   prompt_tags: {
@@ -89,6 +111,7 @@ const PROFILE_COMFYUI: ProviderProfileSummary = {
   id: uuid(3),
   provider_id: "comfyui",
   display_name: "ComfyUI (workflow, cannot illustrate yet)",
+  base_url: "http://127.0.0.1:8188",
   credential_reference: null,
   novelai_defaults: null,
   prompt_tags: {
@@ -290,7 +313,7 @@ function build_settings(): TavernCanvasSettings {
     active_provider_profile_id: PROFILE_SD.id,
     global_concurrency: 2,
     auto_generation_enabled: false,
-    vocabulary_remote: { catalog_url: "", token_saved: false },
+    vocabulary_remote: { catalog_url: "", token_saved: false, sources: [] },
     illustration: {
       preset_source: "builtin",
       preset_name: "in_use",
@@ -316,14 +339,41 @@ function build_settings(): TavernCanvasSettings {
       analysis_reasoning: "preset",
       skip_thought: true,
       inline_analysis: false,
+      story_max_scenes: 6,
+      opening_default_depth: 4,
+      analysis_timeout_ms: 180_000,
+      analysis_retry_attempts: 3,
+      analysis_retry_delay_ms: 2_000,
+      reference_vibe_strength: 0.6,
+      reference_img2img_strength: 0.7,
+      reference_composition_prompt: "",
+      outfit_preview_composition_prompt: "",
+      custom_prompt_templates: {
+        analysis: "",
+        wardrobe: "",
+        storyboard: "",
+        slim: "",
+      },
     },
-    world_info_overrides: { no_recursion_books: [], slim_books: [], slim_guidance: "" },
+    world_info_overrides: {
+      no_recursion_books: [],
+      slim_books: [],
+      slim_guidance: "",
+      slim_min_length: 300,
+      slim_max_ratio: 0.75,
+      slim_concurrency: 4,
+    },
     translation: { deepl_endpoint: "free", glossary: [] },
     ui: {
       color_mode: "system",
+      mood: "atelier",
+      radius: "soft",
+      density: "comfortable",
+      rail: "floating",
       inspector_width: 320,
       inspector_collapsed: false,
       optional_entry_enabled: false,
+      window_bounds: null,
     },
   };
 }
@@ -359,16 +409,38 @@ function build_gallery_records(): readonly GalleryRecordSummary[] {
     "sd_webui",
     "novelai",
   ];
+  const models = [
+    "sd_xl_base_1.0.safetensors",
+    "nai-diffusion-4-5-full",
+    "sd_xl_base_1.0.safetensors",
+    "gemini-3.1-flash-image",
+    "sd_xl_base_1.0.safetensors",
+    "nai-diffusion-4-5-full",
+  ];
   return BITMAP_FIXTURES.map((fixture, index) => ({
     id: uuid(200 + index),
     provider_id: providers[index] ?? "sd_webui",
-    source_chat_id: "mock-chat-1",
-    source_message_id: 100 + index,
+    source_chat_id: index === 5 ? null : "mock-chat-1",
+    source_message_id: index === 5 ? null : 100 + index,
     media_type: fixture.media_type,
     width: fixture.width,
     height: fixture.height,
     pinned: index === 0,
     quarantined: index === 5,
+    detached_from_message: index === 5,
+    corrupted: false,
+    note: index === 0 ? "Warm evening portrait reference" : "",
+    tags: index === 0 ? ["portrait", "evening"] : index === 1 ? ["landscape"] : [],
+    positive_prompt:
+      index === 5
+        ? "mosaic tile study, warm lantern light, detailed brushwork"
+        : "1girl, silver hair, teal coat, rainy alley, warm streetlamp light",
+    negative_prompt: "blurry, low detail, worst quality",
+    model_id: models[index] ?? "sd_xl_base_1.0.safetensors",
+    seed: String(123_456_784 + index),
+    steps: 28,
+    cfg_scale: 6.5,
+    sampler: "DPM++ 2M",
     created_at: new Date(Date.UTC(2026, 6, 10, 8, index * 7)).toISOString(),
   }));
 }
@@ -518,7 +590,9 @@ function create_gallery_capability(
   initial_records: readonly GalleryRecordSummary[],
 ): GalleryCapability {
   const records = new Map(initial_records.map((record) => [record.id, record]));
+  const imported_bytes = new Map<Uuid, Uint8Array>();
   const listeners = new Set<(event: GalleryDomainEvent) => void>();
+  let sequence = 2000;
 
   function emit(event: GalleryDomainEvent): void {
     for (const listener of listeners) {
@@ -535,12 +609,20 @@ function create_gallery_capability(
       };
     },
     read_bytes: async (record_id) => {
+      const custom = imported_bytes.get(record_id);
+      if (custom !== undefined) {
+        return custom;
+      }
       const fixture =
         GALLERY_RECORD_TO_FIXTURE.get(record_id) ??
         required(BITMAP_FIXTURES[0], "bitmap fixture 0");
       return read_bitmap_fixture_bytes(fixture);
     },
     read_thumbnail: async (record_id) => {
+      const custom = imported_bytes.get(record_id);
+      if (custom !== undefined) {
+        return custom;
+      }
       const fixture =
         GALLERY_RECORD_TO_FIXTURE.get(record_id) ??
         required(BITMAP_FIXTURES[0], "bitmap fixture 0");
@@ -561,7 +643,11 @@ function create_gallery_capability(
       if (!record) {
         return Promise.reject(new Error("mock: unknown gallery record"));
       }
-      const next = { ...record, quarantined: true };
+      const next: GalleryRecordSummary = {
+        ...record,
+        detached_from_message: true,
+        quarantined: true,
+      };
       records.set(record_id, next);
       emit({ type: "record_upserted", record: next });
       return Promise.resolve();
@@ -569,44 +655,138 @@ function create_gallery_capability(
     reveal_source: () => Promise.resolve("revealed" as const),
     delete_record: (record_id) => {
       records.delete(record_id);
+      imported_bytes.delete(record_id);
       emit({ type: "record_removed", record_id });
       return Promise.resolve();
     },
     bulk_delete: (record_ids) => {
       for (const record_id of record_ids) {
         records.delete(record_id);
+        imported_bytes.delete(record_id);
         emit({ type: "record_removed", record_id });
       }
       return Promise.resolve();
+    },
+    import_image: (input) => {
+      sequence += 1;
+      const id = uuid(9500 + sequence);
+      imported_bytes.set(id, new Uint8Array(input.bytes));
+      const record: GalleryRecordSummary = {
+        id,
+        provider_id: input.provider_id ?? "sd_webui",
+        source_chat_id: null,
+        source_message_id: null,
+        media_type: input.media_type,
+        width: 1024,
+        height: 1024,
+        pinned: false,
+        quarantined: false,
+        detached_from_message: false,
+        corrupted: false,
+        note: input.note ?? "",
+        tags: input.tags ? [...input.tags] : [],
+        positive_prompt: input.positive_prompt ?? null,
+        negative_prompt: input.negative_prompt ?? null,
+        model_id: input.model_id ?? null,
+        seed: input.seed ?? null,
+        steps: input.steps ?? null,
+        cfg_scale: input.cfg_scale ?? null,
+        sampler: input.sampler ?? null,
+        created_at: new Date().toISOString(),
+      };
+      records.set(id, record);
+      emit({ type: "record_upserted", record });
+      return Promise.resolve(record);
+    },
+    update_metadata: (record_id, patch) => {
+      const record = records.get(record_id);
+      if (!record) {
+        return Promise.reject(new Error("mock: unknown gallery record"));
+      }
+      const next: GalleryRecordSummary = {
+        ...record,
+        ...(patch.note !== undefined ? { note: patch.note } : {}),
+        ...(patch.tags !== undefined ? { tags: [...patch.tags] } : {}),
+        ...(patch.positive_prompt !== undefined ? { positive_prompt: patch.positive_prompt } : {}),
+        ...(patch.negative_prompt !== undefined ? { negative_prompt: patch.negative_prompt } : {}),
+        ...(patch.model_id !== undefined ? { model_id: patch.model_id } : {}),
+        ...(patch.seed !== undefined ? { seed: patch.seed } : {}),
+        ...(patch.steps !== undefined ? { steps: patch.steps } : {}),
+        ...(patch.cfg_scale !== undefined ? { cfg_scale: patch.cfg_scale } : {}),
+        ...(patch.sampler !== undefined ? { sampler: patch.sampler } : {}),
+      };
+      records.set(record_id, next);
+      emit({ type: "record_upserted", record: next });
+      return Promise.resolve(next);
     },
   };
 }
 
 function create_profiles_capability(initial: ProviderProfileSummary[]): ProfilesCapability {
   const profiles = new Map(initial.map((profile) => [profile.id, profile]));
+  const listeners = new Set<(event: ProfilesDomainEvent) => void>();
+  let sequence = 3000;
+
+  function emit(event: ProfilesDomainEvent): void {
+    for (const listener of listeners) {
+      listener(event);
+    }
+  }
+
   return {
     load: () => Promise.resolve([...profiles.values()]),
-    subscribe: () => () => {},
+    subscribe: (handler) => {
+      listeners.add(handler);
+      return () => {
+        listeners.delete(handler);
+      };
+    },
     save: (draft: ProviderProfileDraft) => {
+      const existing = profiles.get(draft.id);
       const summary: ProviderProfileSummary = {
         id: draft.id,
         provider_id: draft.provider_id,
         display_name: draft.display_name,
         model_id: draft.model_id,
         workflow_id: draft.workflow_id,
-        credential_reference: null,
-        novelai_defaults: null,
-        prompt_tags: {
+        base_url: draft.base_url,
+        credential_reference: existing?.credential_reference ?? null,
+        novelai_defaults: existing?.novelai_defaults ?? null,
+        comfyui_defaults: draft.comfyui_defaults ?? existing?.comfyui_defaults ?? null,
+        sd_webui_defaults: draft.sd_webui_defaults ?? existing?.sd_webui_defaults ?? null,
+        openai_defaults: draft.openai_defaults ?? existing?.openai_defaults ?? null,
+        google_defaults: draft.google_defaults ?? existing?.google_defaults ?? null,
+        prompt_tags: existing?.prompt_tags ?? {
           quality: { enabled: false, preset_id: "novelai:v4_5_full:standard" },
           undesired_content: { enabled: false, preset_id: "novelai:v4_5_full:heavy" },
         },
         updated_at: new Date().toISOString(),
       };
       profiles.set(summary.id, summary);
+      emit({ type: "profile_upserted", profile: summary });
       return Promise.resolve(summary);
+    },
+    duplicate: (profile_id, display_name) => {
+      const existing = profiles.get(profile_id);
+      if (existing === undefined) {
+        return always_rejects("unknown_provider_profile");
+      }
+      sequence += 1;
+      const id = uuid(9100 + sequence);
+      const copy: ProviderProfileSummary = {
+        ...existing,
+        id,
+        display_name: display_name ?? `${existing.display_name} copy`,
+        credential_reference: null,
+        updated_at: new Date().toISOString(),
+      };
+      profiles.set(id, copy);
+      emit({ type: "profile_upserted", profile: copy });
+      return Promise.resolve(copy);
     },
     remove: (profile_id) => {
       profiles.delete(profile_id);
+      emit({ type: "profile_removed", profile_id });
       return Promise.resolve();
     },
     set_credential: (profile_id) => {
@@ -619,6 +799,7 @@ function create_profiles_capability(initial: ProviderProfileSummary[]): Profiles
         credential_reference: `tavern_canvas:default:${profile_id}:provider_api_key`,
       };
       profiles.set(profile_id, updated);
+      emit({ type: "profile_upserted", profile: updated });
       return Promise.resolve(updated);
     },
     clear_credential: (profile_id) => {
@@ -628,6 +809,7 @@ function create_profiles_capability(initial: ProviderProfileSummary[]): Profiles
       }
       const updated = { ...profile, credential_reference: null };
       profiles.set(profile_id, updated);
+      emit({ type: "profile_upserted", profile: updated });
       return Promise.resolve(updated);
     },
     save_novelai_defaults: (profile_id, defaults) => {
@@ -637,6 +819,37 @@ function create_profiles_capability(initial: ProviderProfileSummary[]): Profiles
       }
       const updated = { ...profile, novelai_defaults: defaults };
       profiles.set(profile_id, updated);
+      emit({ type: "profile_upserted", profile: updated });
+      return Promise.resolve(updated);
+    },
+    save_sd_webui_defaults: (profile_id, defaults) => {
+      const profile = profiles.get(profile_id);
+      if (profile === undefined) {
+        return always_rejects("unknown_provider_profile");
+      }
+      const updated = { ...profile, sd_webui_defaults: defaults };
+      profiles.set(profile_id, updated);
+      emit({ type: "profile_upserted", profile: updated });
+      return Promise.resolve(updated);
+    },
+    save_openai_defaults: (profile_id, defaults) => {
+      const profile = profiles.get(profile_id);
+      if (profile === undefined) {
+        return always_rejects("unknown_provider_profile");
+      }
+      const updated = { ...profile, openai_defaults: defaults };
+      profiles.set(profile_id, updated);
+      emit({ type: "profile_upserted", profile: updated });
+      return Promise.resolve(updated);
+    },
+    save_google_defaults: (profile_id, defaults) => {
+      const profile = profiles.get(profile_id);
+      if (profile === undefined) {
+        return always_rejects("unknown_provider_profile");
+      }
+      const updated = { ...profile, google_defaults: defaults };
+      profiles.set(profile_id, updated);
+      emit({ type: "profile_upserted", profile: updated });
       return Promise.resolve(updated);
     },
     save_prompt_tags: (profile_id, selection) => {
@@ -646,7 +859,48 @@ function create_profiles_capability(initial: ProviderProfileSummary[]): Profiles
       }
       const updated = { ...profile, prompt_tags: selection };
       profiles.set(profile_id, updated);
+      emit({ type: "profile_upserted", profile: updated });
       return Promise.resolve(updated);
+    },
+    list_provider_models: (profile_id): Promise<ProviderModelCatalog> => {
+      const profile = profiles.get(profile_id);
+      if (profile?.provider_id === "sd_webui") {
+        return Promise.resolve({
+          models: [
+            { id: "sd_xl_base_1.0.safetensors", label: "SDXL Base 1.0" },
+            { id: "illustrious_xl_v2.safetensors", label: "Illustrious XL v2" },
+          ],
+          samplers: ["DPM++ 2M", "Euler a", "DPM++ SDE"],
+          schedulers: ["Karras", "Automatic", "Exponential"],
+          vaes: ["Automatic", "sdxl_vae.safetensors"],
+          loras: ["ink_wash_v1", "portrait_light_v2"],
+        });
+      }
+      if (profile?.provider_id === "openai_image") {
+        return Promise.resolve({
+          models: [
+            { id: "gpt-image-1.5", label: "GPT Image 1.5" },
+            { id: "gpt-image-1", label: "GPT Image 1" },
+          ],
+        });
+      }
+      if (profile?.provider_id === "google_image") {
+        return Promise.resolve({
+          models: [
+            { id: "gemini-3.1-flash-image", label: "Gemini 3.1 Flash Image" },
+            { id: "imagen-4.0-generate-001", label: "Imagen 4.0" },
+          ],
+        });
+      }
+      if (profile?.provider_id === "novelai") {
+        return Promise.resolve({
+          models: list_novelai_models().map((model) => ({
+            id: model.profile.model_id,
+            label: model.profile.display_name,
+          })),
+        });
+      }
+      return Promise.resolve({ models: [] });
     },
     list_comfyui_workflows: () => Promise.resolve([]),
     read_comfyui_workflow: () => Promise.reject(new Error("no server workflows")),
@@ -701,10 +955,23 @@ function create_prompt_presets_capability(
   drafts: Map<Uuid, PromptPresetDraft>,
 ): PromptPresetsCapability {
   const presets = new Map(initial_presets.map((preset) => [preset.id, preset]));
+  const listeners = new Set<(event: PromptPresetsDomainEvent) => void>();
   let sequence = 5000;
+
+  function emit(event: PromptPresetsDomainEvent): void {
+    for (const listener of listeners) {
+      listener(event);
+    }
+  }
+
   return {
     load: () => Promise.resolve([...presets.values()]),
-    subscribe: () => () => {},
+    subscribe: (handler) => {
+      listeners.add(handler);
+      return () => {
+        listeners.delete(handler);
+      };
+    },
     load_draft: (preset_id) => {
       const draft = drafts.get(preset_id);
       if (!draft) {
@@ -723,17 +990,40 @@ function create_prompt_presets_capability(
       };
       presets.set(id, summary);
       drafts.set(id, { ...draft, id });
+      emit({ type: "preset_upserted", preset: summary });
+      return Promise.resolve(summary);
+    },
+    duplicate: (preset_id, display_name) => {
+      const existing = presets.get(preset_id);
+      const existing_draft = drafts.get(preset_id);
+      if (!existing || !existing_draft) {
+        return Promise.reject(new Error("mock: unknown preset"));
+      }
+      sequence += 1;
+      const id = uuid(9000 + sequence);
+      const name = display_name ?? `${existing.display_name} copy`;
+      const summary: PromptPresetSummary = {
+        id,
+        display_name: name,
+        group: existing.group,
+        updated_at: new Date().toISOString(),
+      };
+      presets.set(id, summary);
+      drafts.set(id, { ...existing_draft, id, display_name: name });
+      emit({ type: "preset_upserted", preset: summary });
       return Promise.resolve(summary);
     },
     remove: (preset_id) => {
       presets.delete(preset_id);
       drafts.delete(preset_id);
+      emit({ type: "preset_removed", preset_id });
       return Promise.resolve();
     },
     bulk_remove: (preset_ids) => {
       for (const preset_id of preset_ids) {
         presets.delete(preset_id);
         drafts.delete(preset_id);
+        emit({ type: "preset_removed", preset_id });
       }
       return Promise.resolve();
     },
@@ -759,13 +1049,29 @@ function create_assets_capability(
     lora: [...initial.lora],
     vibe: [...initial.vibe],
     workflow: [...initial.workflow],
-    prompt_tag: [],
-    creation: [],
-    opening: [],
+    prompt_tag: [...initial.prompt_tag],
+    creation: [...initial.creation],
+    opening: [...initial.opening],
   };
+  const blobs = new Map<string, Uint8Array>();
+  const listeners = new Set<(event: AssetsDomainEvent) => void>();
+  let sequence = 6000;
+
+  function emit(event: AssetsDomainEvent): void {
+    for (const listener of listeners) {
+      listener(event);
+    }
+  }
+
   return {
     load: () => Promise.resolve(records),
-    subscribe: () => () => {},
+    load_category: (category) => Promise.resolve([...records[category]]),
+    subscribe: (handler) => {
+      listeners.add(handler);
+      return () => {
+        listeners.delete(handler);
+      };
+    },
     save: (category, asset) => {
       const saved: AssetRecordSummary = { ...asset, updated_at: new Date().toISOString() };
       const list = records[category];
@@ -775,40 +1081,121 @@ function create_assets_capability(
       } else {
         list[index] = saved;
       }
+      emit({ type: "asset_upserted", asset: saved });
       return Promise.resolve(saved);
+    },
+    duplicate: (category, asset_id, display_name) => {
+      const existing = records[category].find((asset) => asset.id === asset_id);
+      if (existing === undefined) {
+        return Promise.reject(new Error("mock: unknown asset"));
+      }
+      sequence += 1;
+      const id = uuid(9200 + sequence);
+      const copy: AssetRecordSummary = {
+        ...existing,
+        id,
+        record_key: `${existing.record_key}-copy-${String(sequence)}`,
+        display_name: display_name ?? `${existing.display_name} copy`,
+        updated_at: new Date().toISOString(),
+        payload: structuredClone(existing.payload),
+      };
+      records[category].push(copy);
+      emit({ type: "asset_upserted", asset: copy });
+      return Promise.resolve(copy);
     },
     remove: (category, asset_id) => {
       records[category] = records[category].filter((asset) => asset.id !== asset_id);
+      emit({ type: "asset_removed", category, asset_id });
+      return Promise.resolve();
+    },
+    bulk_remove: (category, asset_ids) => {
+      const removed = new Set(asset_ids);
+      records[category] = records[category].filter((asset) => !removed.has(asset.id));
+      for (const asset_id of asset_ids) {
+        emit({ type: "asset_removed", category, asset_id });
+      }
       return Promise.resolve();
     },
     reorder: (category, ordered_ids) => {
       const by_id = new Map(records[category].map((asset) => [asset.id, asset] as const));
-      records[category] = ordered_ids
+      const ordered = ordered_ids
         .map((id) => by_id.get(id))
         .filter((asset): asset is AssetRecordSummary => asset !== undefined);
+      const seen = new Set(ordered_ids);
+      const remaining = records[category].filter((asset) => !seen.has(asset.id));
+      records[category] = [...ordered, ...remaining];
       return Promise.resolve();
     },
+    store_blob: (bytes) => {
+      sequence += 1;
+      const sha256 = `mockblob${String(sequence).padStart(56, "0")}`;
+      blobs.set(sha256, new Uint8Array(bytes));
+      return Promise.resolve(sha256);
+    },
+    read_blob: (sha256) => Promise.resolve(blobs.get(sha256) ?? null),
   };
 }
 
 function create_vocabulary_capability(): VocabularyCapability {
-  const search = (query: string): Promise<VocabularySearchPageView> =>
-    Promise.resolve({
-      results:
-        query.trim() === ""
-          ? []
-          : [
-              {
-                record_id: 1,
-                display_text: query.trim(),
-                category: "general",
-                popularity: 50,
-                match_kind: "prefix",
-                score: 1,
-              },
-            ],
-      next_cursor: null,
-    });
+  const custom_tags = new Map<string, CustomVocabularyTag>([
+    [
+      "lantern_light",
+      {
+        tag: "lantern_light",
+        category: "general",
+        zh: "灯笼光",
+        aliases: ["warm_lantern"],
+        notes: "Mock custom tag override",
+        updated_at: "2026-07-06T08:00:00.000Z",
+      },
+    ],
+  ]);
+
+  const search = (
+    query: string,
+    category?: VocabularyCategory,
+  ): Promise<VocabularySearchPageView> => {
+    const trimmed = query.trim();
+    if (trimmed === "") {
+      return Promise.resolve({ results: [], next_cursor: null });
+    }
+    const lower = trimmed.toLowerCase();
+    const custom_matches = [...custom_tags.values()]
+      .filter((entry) => {
+        if (category !== undefined && entry.category !== category) {
+          return false;
+        }
+        return (
+          entry.tag.toLowerCase().includes(lower) ||
+          entry.zh.toLowerCase().includes(lower) ||
+          entry.aliases.some((alias) => alias.toLowerCase().includes(lower))
+        );
+      })
+      .map((entry, index) => ({
+        record_id: 100 + index,
+        display_text: entry.tag,
+        category: entry.category,
+        popularity: 100,
+        match_kind: "prefix" as const,
+        score: 2,
+        zh: entry.zh,
+      }));
+    const results =
+      custom_matches.length > 0
+        ? custom_matches
+        : [
+            {
+              record_id: 1,
+              display_text: trimmed,
+              category: category ?? "general",
+              popularity: 50,
+              match_kind: "prefix" as const,
+              score: 1,
+            },
+          ];
+    return Promise.resolve({ results, next_cursor: null });
+  };
+
   return {
     load: () => Promise.resolve(VOCABULARY_CATALOG),
     installed: () =>
@@ -818,18 +1205,72 @@ function create_vocabulary_capability(): VocabularyCapability {
         record_count: 50_000,
       }),
     search,
-    lookup: search,
+    lookup: (query) => search(query),
     prepare: () => Promise.resolve(),
     next_page: () => Promise.resolve({ results: [], next_cursor: null }),
     install: () => Promise.resolve(),
     cancel_install: () => {},
+    list_custom_tags: () => Promise.resolve([...custom_tags.values()]),
+    upsert_custom_tag: (draft) => {
+      const normalized = draft.tag.trim();
+      const entry: CustomVocabularyTag = {
+        tag: normalized,
+        category: draft.category,
+        zh: draft.zh.trim(),
+        aliases: draft.aliases ? [...draft.aliases] : [],
+        notes: draft.notes ?? "",
+        updated_at: new Date().toISOString(),
+      };
+      custom_tags.set(normalized, entry);
+      return Promise.resolve(entry);
+    },
+    delete_custom_tag: (tag) => {
+      custom_tags.delete(tag);
+      return Promise.resolve();
+    },
+    sync_community_source: async (_source, on_progress) => {
+      on_progress?.({ phase: "indexing" });
+      await delay(20);
+      on_progress?.({
+        phase: "complete",
+        data_version: "community-mock",
+        record_count: 1200,
+        package_record_id: "mock-community",
+        malformed_records: 0,
+        merge_conflicts: 0,
+      });
+    },
+    import_csv_or_jsonl: async (_file, _mapping, on_progress) => {
+      on_progress?.({ phase: "indexing" });
+      await delay(20);
+      on_progress?.({
+        phase: "complete",
+        data_version: "local-mock",
+        record_count: 250,
+        package_record_id: "mock-local",
+        malformed_records: 0,
+        merge_conflicts: 0,
+      });
+    },
   };
 }
 
 function create_diagnostics_capability(): DiagnosticsCapability {
+  const listeners = new Set<(event: DiagnosticsDomainEvent) => void>();
   return {
     load: () => Promise.resolve(DIAGNOSTICS_SNAPSHOT),
-    subscribe: () => () => {},
+    refresh: () => {
+      for (const listener of listeners) {
+        listener({ type: "snapshot_updated", snapshot: DIAGNOSTICS_SNAPSHOT });
+      }
+      return Promise.resolve(DIAGNOSTICS_SNAPSHOT);
+    },
+    subscribe: (handler) => {
+      listeners.add(handler);
+      return () => {
+        listeners.delete(handler);
+      };
+    },
     load_timeline: () => Promise.resolve(TIMELINE),
     export_support_bundle: (): Promise<SupportBundle> =>
       Promise.resolve({
@@ -848,15 +1289,30 @@ function create_settings_capability(initial: TavernCanvasSettings): SettingsCapa
     state: "uninitialized",
     secret_count: 0,
   };
+  const listeners = new Set<(event: SettingsDomainEvent) => void>();
+  const slims = new Map<string, Map<string, WorldInfoSlimEntry>>();
+
+  function emit_settings(): void {
+    for (const listener of listeners) {
+      listener({ type: "settings_changed", settings: current });
+    }
+  }
+
   return {
     load: () =>
       Promise.resolve({
         settings: current,
         browser_secret_vault,
       }),
-    subscribe: () => () => {},
+    subscribe: (handler) => {
+      listeners.add(handler);
+      return () => {
+        listeners.delete(handler);
+      };
+    },
     update: (partial) => {
       current = { ...current, ...partial };
+      emit_settings();
       return Promise.resolve(current);
     },
     set_analysis_key: () => Promise.resolve(),
@@ -885,6 +1341,7 @@ function create_settings_capability(initial: TavernCanvasSettings): SettingsCapa
         ...current,
         vocabulary_remote: { ...current.vocabulary_remote, token_saved: true },
       };
+      emit_settings();
       return Promise.resolve();
     },
     clear_vocabulary_token: () => {
@@ -892,12 +1349,32 @@ function create_settings_capability(initial: TavernCanvasSettings): SettingsCapa
         ...current,
         vocabulary_remote: { ...current.vocabulary_remote, token_saved: false },
       };
+      emit_settings();
       return Promise.resolve();
     },
     import_vocabulary_package: () => Promise.resolve(),
     cancel_vocabulary_import: () => {},
     export_archive: () => Promise.resolve(new Blob(["{}"], { type: "application/json" })),
     import_archive: () => Promise.resolve(),
+    load_world_info_slims: () => {
+      const result: Record<string, Record<string, WorldInfoSlimEntry>> = {};
+      for (const [book, entries] of slims.entries()) {
+        result[book] = Object.fromEntries(entries.entries());
+      }
+      return Promise.resolve(result as WorldInfoSlimBookMap);
+    },
+    save_world_info_slims: (book, entries) => {
+      const book_map = slims.get(book) ?? new Map<string, WorldInfoSlimEntry>();
+      for (const entry of entries) {
+        book_map.set(String(entry.uid), { hash: entry.hash, slim: entry.slim });
+      }
+      slims.set(book, book_map);
+      return Promise.resolve();
+    },
+    remove_world_info_slim: (book, uid) => {
+      slims.get(book)?.delete(String(uid));
+      return Promise.resolve();
+    },
   };
 }
 

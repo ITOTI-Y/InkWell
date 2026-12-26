@@ -16,7 +16,6 @@ import {
   type ImageSize,
   type ImageSizePresetId,
 } from "./image_size.js";
-import styles from "./settings_styles.js";
 
 const props = defineProps<{
   readonly modelValue: ImageSize;
@@ -85,8 +84,8 @@ function set_side(side: "width" | "height", value: number): void {
 </script>
 
 <template>
-  <div :class="styles.image_size" data-testid="image-size-field">
-    <span :class="styles.row_label">{{ t("settings.image_size.label") }}</span>
+  <div class="iw-stack iw-stack--xs" data-testid="image-size-field">
+    <span class="iw-label">{{ t("settings.image_size.label") }}</span>
     <AppSelect
       :model-value="selected"
       :options="options"
@@ -94,9 +93,9 @@ function set_side(side: "width" | "height", value: number): void {
       :aria-label="t('settings.image_size.label')"
       @update:model-value="choose"
     />
-    <div :class="styles.image_size_sides">
-      <div :class="styles.row">
-        <span :class="styles.row_label">{{ t("settings.novelai.width_label") }}</span>
+    <div class="flex flex-wrap items-center gap-3 pt-1">
+      <div class="flex min-w-0 flex-1 items-center justify-between gap-2">
+        <span class="iw-hint">{{ t("settings.novelai.width_label") }}</span>
         <NumberStepper
           :model-value="modelValue.width"
           :label="t('settings.novelai.width_label')"
@@ -114,8 +113,8 @@ function set_side(side: "width" | "height", value: number): void {
         :pressed="locked_ratio !== null"
         @click="toggle_lock"
       />
-      <div :class="styles.row">
-        <span :class="styles.row_label">{{ t("settings.novelai.height_label") }}</span>
+      <div class="flex min-w-0 flex-1 items-center justify-between gap-2">
+        <span class="iw-hint">{{ t("settings.novelai.height_label") }}</span>
         <NumberStepper
           :model-value="modelValue.height"
           :label="t('settings.novelai.height_label')"

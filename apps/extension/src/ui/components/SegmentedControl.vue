@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { RadioGroupItem, RadioGroupRoot } from "reka-ui";
-
-import styles from "./components_styles.js";
+import {
+  SegmentGroupIndicator,
+  SegmentGroupItem,
+  SegmentGroupItemControl,
+  SegmentGroupItemHiddenInput,
+  SegmentGroupItemText,
+  SegmentGroupRoot,
+} from "@ark-ui/vue/segment-group";
 
 export interface SegmentedControlOption {
   readonly value: string;
@@ -24,29 +29,32 @@ const emit = defineEmits<{
   "update:modelValue": [value: string];
 }>();
 
-function handle_update(value: unknown): void {
-  emit("update:modelValue", value as string);
+function handle_update(value: string | null): void {
+  if (value !== null) {
+    emit("update:modelValue", value);
+  }
 }
 </script>
 
 <template>
-  <RadioGroupRoot
-    :class="styles.segmentedControl"
-    :data-layout="options.some((option) => option.label.length > 6) ? 'hug' : 'fill'"
+  <SegmentGroupRoot
+    class="iw-seg"
     :model-value="modelValue"
     :disabled="disabled"
     orientation="horizontal"
     :aria-label="label"
     @update:model-value="handle_update"
   >
-    <RadioGroupItem
+    <SegmentGroupIndicator />
+    <SegmentGroupItem
       v-for="option in options"
       :key="option.value"
-      class="tc-interactive"
-      :class="styles.segmentedControlItem"
+      class="iw-seg-btn"
       :value="option.value"
     >
-      <span :class="styles.segmentedControlItemLabel">{{ option.label }}</span>
-    </RadioGroupItem>
-  </RadioGroupRoot>
+      <SegmentGroupItemText class="iw-seg-btn-label">{{ option.label }}</SegmentGroupItemText>
+      <SegmentGroupItemControl />
+      <SegmentGroupItemHiddenInput />
+    </SegmentGroupItem>
+  </SegmentGroupRoot>
 </template>

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Download, Trash2, Unlink, X } from "lucide-vue-next";
+import { Download, Tag, Trash2, Unlink, X } from "lucide-vue-next";
 
 import AppButton from "../../components/AppButton.vue";
 import IconButton from "../../components/IconButton.vue";
-import styles from "./gallery_styles.js";
 
 defineProps<{
   readonly selectedCountLabel: string;
   readonly selectAllLabel: string;
   readonly allSelected: boolean;
+  readonly tagLabel: string;
   readonly downloadLabel: string;
   readonly deleteLabel: string;
   readonly detachLabel: string;
@@ -18,6 +18,7 @@ defineProps<{
 
 const emit = defineEmits<{
   "select-all": [];
+  tag: [];
   download: [];
   delete: [];
   detach: [];
@@ -26,34 +27,60 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div :class="styles.bulkActionBar" role="region" :aria-label="selectedCountLabel">
-    <span class="tc-tabular-nums" :class="styles.bulkActionCount">{{ selectedCountLabel }}</span>
+  <div
+    class="iw-bulk-bar is-visible"
+    role="region"
+    :aria-label="selectedCountLabel"
+    data-testid="gallery-bulk-bar"
+  >
+    <span class="iw-badge iw-badge--accent iw-badge--pill iw-num tc-tabular-nums">
+      {{ selectedCountLabel }}
+    </span>
+
     <AppButton
       v-if="!allSelected"
       :label="selectAllLabel"
       variant="ghost"
-      :class="styles.bulkWide"
+      size="sm"
       data-testid="gallery-select-all"
       @click="emit('select-all')"
     />
-    <!-- Wide workspaces show labelled buttons; narrow ones the same actions as icons. -->
-    <div :class="[styles.bulkActionButtons, styles.bulkWide]">
+
+    <div class="hidden sm:flex items-center gap-1.5">
+      <AppButton
+        :label="tagLabel"
+        :icon="Tag"
+        variant="soft"
+        size="sm"
+        data-testid="gallery-bulk-tag"
+        @click="emit('tag')"
+      />
       <AppButton
         :label="downloadLabel"
         :icon="Download"
         variant="secondary"
+        size="sm"
         @click="emit('download')"
       />
-      <AppButton :label="detachLabel" :icon="Unlink" variant="secondary" @click="emit('detach')" />
+      <AppButton
+        :label="detachLabel"
+        :icon="Unlink"
+        variant="secondary"
+        size="sm"
+        @click="emit('detach')"
+      />
       <AppButton
         :label="deleteLabel"
         :icon="Trash2"
         variant="destructive"
+        size="sm"
         :pending="pending"
         @click="emit('delete')"
       />
     </div>
-    <div :class="[styles.bulkActionButtons, styles.bulkNarrow]">
+
+    <div class="flex sm:hidden items-center gap-1">
+      <IconButton :icon="Tag" size="sm" :label="tagLabel" @click="emit('tag')" />
       <IconButton :icon="Download" size="sm" :label="downloadLabel" @click="emit('download')" />
       <IconButton :icon="Unlink" size="sm" :label="detachLabel" @click="emit('detach')" />
       <IconButton
@@ -64,8 +91,7 @@ const emit = defineEmits<{
         @click="emit('delete')"
       />
     </div>
-    <span :class="styles.bulkClear">
-      <IconButton :icon="X" size="sm" :label="clearLabel" @click="emit('clear')" />
-    </span>
+
+    <IconButton :icon="X" size="sm" :label="clearLabel" @click="emit('clear')" />
   </div>
 </template>

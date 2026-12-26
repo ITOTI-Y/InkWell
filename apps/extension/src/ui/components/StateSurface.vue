@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import styles from "./components_styles.js";
-
 withDefaults(
   defineProps<{
     readonly status: "loading" | "empty" | "error" | "ready";
@@ -19,28 +17,30 @@ withDefaults(
 </script>
 
 <template>
-  <div :class="styles.stateSurface" :style="{ minHeight }">
-    <div v-if="status === 'loading'" :class="styles.stateSurfaceSkeleton" aria-hidden="true">
+  <div :class="status === 'ready' ? 'min-w-0' : 'iw-state-surface'" :style="{ minHeight }">
+    <div
+      v-if="status === 'loading'"
+      class="w-full max-w-[420px] flex flex-col gap-3"
+      aria-hidden="true"
+    >
       <slot name="skeleton">
-        <div :class="styles.skeletonBlock" :style="{ width: '70%' }" />
-        <div :class="styles.skeletonBlock" :style="{ width: '100%' }" />
-        <div :class="styles.skeletonBlock" :style="{ width: '85%' }" />
+        <div class="iw-skeleton-block" style="width: 70%" />
+        <div class="iw-skeleton-block" style="width: 100%" />
+        <div class="iw-skeleton-block" style="width: 85%" />
       </slot>
     </div>
-    <div v-else-if="status === 'empty'" :class="styles.stateSurfaceMessage">
-      <div :class="styles.stateSurfaceMessageGroup">
-        <p v-if="emptyTitle" :class="styles.stateSurfaceMessageTitle">{{ emptyTitle }}</p>
-        <p v-if="emptyMessage" :class="styles.stateSurfaceMessageText">{{ emptyMessage }}</p>
+    <template v-else-if="status === 'empty'">
+      <div class="flex flex-col gap-1.5 items-center">
+        <p v-if="emptyTitle" class="iw-card-title">{{ emptyTitle }}</p>
+        <p v-if="emptyMessage" class="iw-hint">{{ emptyMessage }}</p>
       </div>
-      <div v-if="$slots.action" :class="styles.stateSurfaceAction">
+      <div v-if="$slots.action" class="mt-2">
         <slot name="action" />
       </div>
-    </div>
-    <div v-else-if="status === 'error'" :class="styles.stateSurfaceMessage" role="alert">
-      <p :class="[styles.stateSurfaceMessageText, styles.stateSurfaceErrorText]">
-        {{ errorMessage }}
-      </p>
-      <div v-if="$slots.action" :class="styles.stateSurfaceAction">
+    </template>
+    <div v-else-if="status === 'error'" class="flex flex-col gap-2 items-center" role="alert">
+      <p class="iw-field-error">{{ errorMessage }}</p>
+      <div v-if="$slots.action" class="mt-1">
         <slot name="action" />
       </div>
     </div>

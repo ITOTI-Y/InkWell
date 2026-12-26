@@ -1,13 +1,20 @@
 import { APPEARANCE_SLOTS, OUTFIT_SLOTS } from "@tavern-canvas/contracts";
 
-import type { AssetsCapability } from "../../ui/contracts/ui_capabilities.js";
+import type { AssetStorePort } from "../assets/asset_types.js";
 import { join_tags, library_in_chat } from "./wardrobe_library.js";
 import type { WardrobeLibraryPort } from "./wardrobe_service.js";
 
 /** Stores what the wardrobe update creates as library entries bound to the chat they came from. */
-export function create_wardrobe_library_port(assets: AssetsCapability): WardrobeLibraryPort {
+export function create_wardrobe_library_port(assets: AssetStorePort): WardrobeLibraryPort {
   return {
     async load(chat_id) {
+      if (assets.load_category !== undefined) {
+        const [character, outfit] = await Promise.all([
+          assets.load_category("character"),
+          assets.load_category("outfit"),
+        ]);
+        return library_in_chat({ character, outfit }, chat_id);
+      }
       return library_in_chat(await assets.load(), chat_id);
     },
     async create_character(draft, created_from) {
@@ -48,9 +55,11 @@ export function create_wardrobe_library_port(assets: AssetsCapability): Wardrobe
       });
     },
     async add_appearance(addition) {
-      const record = (await assets.load()).character.find(
-        (candidate) => candidate.id === addition.character_id,
-      );
+      const characters =
+        assets.load_category !== undefined
+          ? await assets.load_category("character")
+          : (await assets.load()).character;
+      const record = characters.find((candidate) => candidate.id === addition.character_id);
       if (record === undefined) {
         return;
       }

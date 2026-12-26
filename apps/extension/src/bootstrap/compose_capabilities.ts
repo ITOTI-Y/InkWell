@@ -15,46 +15,52 @@ import {
   create_business_repositories,
   GalleryImageRecordRepository,
   open_database,
+  type GalleryImageRecord,
   type StorageDatabase,
 } from "@tavern-canvas/storage";
-import { create_slim_store } from "../modules/world_info/slim_store.js";
-import { WorldInfoOverridesModule } from "../modules/world_info/world_info_overrides_module.js";
-import { create_wardrobe_runner } from "../modules/illustration/analysis_requests.js";
-import type { StructuredAttemptLog } from "../modules/illustration/structured_output.js";
 
-import type { BootstrapProbeResult } from "../host/index.js";
 import type { CompositeHostAdapter } from "../host/composite_host.js";
+import type { BootstrapProbeResult } from "../host/index.js";
+import { SecretBackendRouter } from "../host/secret_backend_router.js";
+import { AnalysisRunner } from "../modules/illustration/analysis_runner.js";
+import {
+  IllustrationModule,
+  load_slot_prompt_context,
+  new_slot_id,
+} from "../modules/illustration/illustration_module.js";
+import { IllustrationService } from "../modules/illustration/illustration_service.js";
+import { SingleImageRunner } from "../modules/illustration/single_image_runner.js";
+import type { StructuredAttemptLog } from "../modules/illustration/structured_output.js";
 import {
   IndexedDbJobPersistence,
   MediaExecutionPlanRegistry,
   MediaJobExecutor,
   type GeneratedImageStoreDeps,
 } from "../modules/media/media_command_service.js";
-import { IllustrationService } from "../modules/illustration/illustration_service.js";
-import { create_wardrobe_library_port } from "../modules/wardrobe/wardrobe_library_port.js";
-import { WardrobeService } from "../modules/wardrobe/wardrobe_service.js";
-import {
-  IllustrationModule,
-  load_slot_prompt_context,
-  new_slot_id,
-} from "../modules/illustration/illustration_module.js";
+import type { NovelAiRuntime } from "../modules/novelai/novelai_runtime.js";
 import {
   create_prompt_translator,
   type PromptTranslator,
 } from "../modules/translation/prompt_translator.js";
-import type { NovelAiRuntime } from "../modules/novelai/novelai_runtime.js";
-import { create_sillytavern_settings } from "../storage/sillytavern_settings.js";
-import { SecretBackendRouter } from "../host/secret_backend_router.js";
+import { create_wardrobe_library_port } from "../modules/wardrobe/wardrobe_library_port.js";
+import { WardrobeService } from "../modules/wardrobe/wardrobe_service.js";
+import {
+  create_indexeddb_slim_store,
+  create_slim_store,
+  type SlimStore,
+} from "../modules/world_info/slim_store.js";
+import { WorldInfoOverridesModule } from "../modules/world_info/world_info_overrides_module.js";
 import {
   create_browser_secret_vault,
   create_device_secret_vault,
   type BrowserSecretVaultPort,
 } from "../storage/browser_secret_vault.js";
+import { create_sillytavern_settings } from "../storage/sillytavern_settings.js";
 import type { ProviderFetch } from "../transport/browser_fetch.js";
 import { select_transport, type TransportSelection } from "../transport/transport_selector.js";
 import type { CapabilityId, StudioCapabilities } from "../ui/contracts/ui_capabilities.js";
 import { create_unavailable_capabilities } from "../ui/controllers/unavailable_capabilities.js";
-import { read_payload } from "./capabilities/_records.js";
+import { DomainEventEmitter, read_payload } from "./capabilities/_records.js";
 import { create_assets_capability } from "./capabilities/assets_capability.js";
 import {
   create_diagnostics_capability,
@@ -65,30 +71,16 @@ import {
   create_generation_capability,
   settle_interrupted_jobs,
 } from "./capabilities/generation_capability.js";
-import { hold_page_lock } from "./page_lock.js";
-import { create_novelai_capability } from "./capabilities/novelai_capability.js";
 import { HostGenerationOriginSource } from "./capabilities/generation_context.js";
+import { create_novelai_capability } from "./capabilities/novelai_capability.js";
 import {
   adapter_profile_of,
   create_profiles_capability,
+  read_comfyui_defaults,
 } from "./capabilities/profiles_capability.js";
 import { create_prompt_presets_capability } from "./capabilities/prompt_presets_capability.js";
 import { create_settings_capability } from "./capabilities/settings_capability.js";
 import { create_vocabulary_capability } from "./capabilities/vocabulary_capability.js";
-import {
-  build_provider_adapters,
-  create_asset_reader,
-  create_image_store_port,
-  make_webp_thumbnail,
-} from "./image_store_ports.js";
-import { create_illustration_request_builders } from "./illustration_requests.js";
-import {
-  create_novelai_transport,
-  create_provider_transport,
-  describe_active_profile,
-  live_transport,
-  type ActiveProfile,
-} from "./provider_transports.js";
 import {
   capability_unavailable_error,
   resolve_capability,
@@ -103,6 +95,21 @@ import {
   read_secret_resolver,
   read_settings_host,
 } from "./host_environment.js";
+import { create_illustration_request_builders } from "./illustration_requests.js";
+import {
+  build_provider_adapters,
+  create_asset_reader,
+  create_image_store_port,
+  make_webp_thumbnail,
+} from "./image_store_ports.js";
+import { hold_page_lock } from "./page_lock.js";
+import {
+  create_novelai_transport,
+  create_provider_transport,
+  describe_active_profile,
+  live_transport,
+  type ActiveProfile,
+} from "./provider_transports.js";
 
 export interface ComposeCapabilitiesOptions {
   readonly probe: BootstrapProbeResult;
@@ -128,6 +135,12 @@ export interface StudioComposition {
   readonly host: CompositeHostAdapter | null;
   /** `null` when the host, storage or settings needed to illustrate replies are missing. */
   readonly illustrations: IllustrationService | null;
+  /** Standalone structured LLM runner for Creation, Opening, and Reference Image inspection. */
+  readonly analysis_runner: AnalysisRunner | null;
+  /** Standalone single-image generator for Creation scenes and reference/preview sheets. */
+  readonly single_image_runner: SingleImageRunner | null;
+  /** IndexedDB-backed worldbook slim cache shared between Studio and generation hooks. */
+  readonly slims: SlimStore | null;
   /** `null` when the host or settings needed to translate are missing. */
   readonly translator: PromptTranslator | null;
   readonly modules: readonly RuntimeModule[];
@@ -157,6 +170,15 @@ function default_vocabulary_worker_factory(): (() => VocabularyWorkerLike) | nul
   }
   return () =>
     new Worker(new URL("../workers/vocabulary_worker.js", import.meta.url), { type: "module" });
+}
+
+function safe_local_storage(globals: unknown): Storage | null {
+  try {
+    const candidate = (globals as { localStorage?: Storage }).localStorage;
+    return candidate !== undefined ? candidate : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function compose_studio_capabilities(
@@ -197,9 +219,24 @@ export async function compose_studio_capabilities(
 
   const settings_host = read_settings_host(globals);
   const settings_adapter =
-    settings_host === null ? null : create_sillytavern_settings(settings_host);
+    settings_host === null ? null : create_sillytavern_settings(settings_host, { database });
+  if (settings_adapter !== null && database !== null) {
+    await settings_adapter.hydrate().catch(() => undefined);
+  }
   const namespace = (): string => settings_adapter?.get_settings().active_namespace ?? "primary";
   const now = (): string => new Date().toISOString();
+
+  const legacy_storage = safe_local_storage(globals);
+  const slims: SlimStore | null =
+    database !== null
+      ? create_indexeddb_slim_store(database, namespace, legacy_storage)
+      : legacy_storage !== null
+        ? create_slim_store(legacy_storage)
+        : null;
+  if (slims?.hydrate !== undefined) {
+    await slims.hydrate().catch(() => undefined);
+  }
+
   const host_secret_destination = read_secret_destination(globals);
   const host_secret_resolver = read_secret_resolver(globals);
   let browser_secret_vault: BrowserSecretVaultPort | null;
@@ -238,15 +275,31 @@ export async function compose_studio_capabilities(
     await settle_interrupted_jobs(repositories.generation_jobs, namespace(), now());
   }
   const timeline = new TaskTimeline();
+  let trigger_diagnostics_refresh: () => void = () => {};
+  let recreate_vocabulary_client: () => void = () => {};
+  let clear_translator_cache: () => void = () => {};
+
   let provider_adapters: Promise<
     Partial<Record<ProviderId, ProviderAdapter<ImageGenerationRequest>>>
   > | null = null;
   const load_provider_adapters = (): Promise<
     Partial<Record<ProviderId, ProviderAdapter<ImageGenerationRequest>>>
-  > => (provider_adapters ??= build_provider_adapters(database));
-  /** Last provider seen by `read_active_profile`, for checks that must answer synchronously. */
+  > => (provider_adapters ??= build_provider_adapters(database, namespace));
+
+  // Synchronous profile->provider map keeps `can_edit()` reactive immediately on profile switch.
+  const provider_by_profile_id = new Map<string, ProviderId>();
   let last_provider_id: ProviderId | null = null;
-  /** Read per use, so switching the active profile in Settings applies to the next request. */
+  const sync_active_provider_cache = (): void => {
+    const profile_id = settings_adapter?.get_settings().active_provider_profile_id ?? null;
+    if (profile_id === null) {
+      last_provider_id = null;
+      return;
+    }
+    const cached = provider_by_profile_id.get(profile_id);
+    if (cached !== undefined) {
+      last_provider_id = cached;
+    }
+  };
   const read_active_profile = async (): Promise<ActiveProfile | null> => {
     if (repositories === null || settings_adapter === null) {
       return null;
@@ -258,9 +311,21 @@ export async function compose_studio_capabilities(
         : await repositories.provider_profiles.get(namespace(), profile_id).catch(() => null);
     const profile =
       record === null ? null : describe_active_profile(record, secret_resolver !== null);
+    if (profile !== null) {
+      provider_by_profile_id.set(profile.record.id, profile.provider_id);
+    }
     last_provider_id = profile?.provider_id ?? null;
     return profile;
   };
+  if (repositories !== null) {
+    const initial_profiles = await repositories.provider_profiles.list(namespace()).catch(() => []);
+    for (const profile_record of initial_profiles) {
+      const described = describe_active_profile(profile_record, secret_resolver !== null);
+      if (described !== null) {
+        provider_by_profile_id.set(described.record.id, described.provider_id);
+      }
+    }
+  }
   await read_active_profile();
   const require_active_profile = async (): Promise<ActiveProfile> => {
     const profile = await read_active_profile();
@@ -338,6 +403,17 @@ export async function compose_studio_capabilities(
             browser_secret_vault,
             host_secrets: host_secret_destination,
             list_worldbooks: host === null ? null : () => host.list_worldbooks(),
+            slims,
+            on_vocabulary_imported() {
+              recreate_vocabulary_client();
+              clear_translator_cache();
+              trigger_diagnostics_refresh();
+            },
+            on_archive_imported() {
+              recreate_vocabulary_client();
+              clear_translator_cache();
+              trigger_diagnostics_refresh();
+            },
           }),
         ),
     fallback.settings,
@@ -353,6 +429,7 @@ export async function compose_studio_capabilities(
             namespace,
             load_adapters: load_provider_adapters,
             secrets,
+            secret_resolver,
             credential_present: async (reference) =>
               secrets === null ||
               (settings_adapter?.get_settings().credential_storage_mode ?? "host") === "host"
@@ -362,11 +439,43 @@ export async function compose_studio_capabilities(
               const record = await repositories.comfy_workflows.get(namespace(), workflow_id);
               return record === null ? null : read_payload(record);
             },
+            ...(load_novelai_runtime === null
+              ? {}
+              : {
+                  refresh_novelai_models: () => novelai.refresh_models(),
+                  list_novelai_models: () => novelai.load(),
+                }),
             ...(options.provider_fetch === undefined ? {} : { fetch: options.provider_fetch }),
             now,
           }),
         ),
     fallback.profiles,
+  );
+
+  teardown.push(
+    profiles.subscribe((event) => {
+      if (event.type === "profile_upserted") {
+        provider_by_profile_id.set(event.profile.id, event.profile.provider_id);
+      } else {
+        provider_by_profile_id.delete(event.profile_id);
+      }
+      sync_active_provider_cache();
+    }),
+  );
+  teardown.push(
+    settings.subscribe((event) => {
+      const next_profile_id = event.settings.active_provider_profile_id;
+      if (next_profile_id === null) {
+        last_provider_id = null;
+      } else {
+        const known = provider_by_profile_id.get(next_profile_id);
+        if (known !== undefined) {
+          last_provider_id = known;
+        } else {
+          void read_active_profile().catch(() => undefined);
+        }
+      }
+    }),
   );
 
   const prompt_presets = record(
@@ -388,10 +497,21 @@ export async function compose_studio_capabilities(
     "assets",
     repositories === null
       ? unavailable(STORAGE_UNAVAILABLE)
-      : resolve_capability(() => create_assets_capability({ repositories, namespace, now })),
+      : resolve_capability(() =>
+          create_assets_capability({
+            repositories,
+            database,
+            namespace,
+            now,
+            on_storage_mutated: () => {
+              trigger_diagnostics_refresh();
+            },
+          }),
+        ),
     fallback.assets,
   );
 
+  const external_gallery_upserts = new DomainEventEmitter<GalleryImageRecord>();
   const gallery = record(
     "gallery",
     database === null
@@ -402,6 +522,10 @@ export async function compose_studio_capabilities(
             repository: new GalleryImageRecordRepository(database),
             namespace,
             now,
+            external_upserts: external_gallery_upserts,
+            on_storage_mutated: () => {
+              trigger_diagnostics_refresh();
+            },
             make_thumbnail: make_webp_thumbnail,
             reveal_message:
               host === null
@@ -423,6 +547,8 @@ export async function compose_studio_capabilities(
   );
 
   let illustrations: IllustrationService | null = null;
+  let analysis_runner: AnalysisRunner | null = null;
+  let single_image_runner: SingleImageRunner | null = null;
   const generation = record(
     "generation",
     database === null
@@ -437,7 +563,12 @@ export async function compose_studio_capabilities(
               });
             const plans = new MediaExecutionPlanRegistry();
             const image_store: GeneratedImageStoreDeps = {
-              store: create_image_store_port(database, namespace),
+              store: create_image_store_port(database, namespace, {
+                on_image_stored(stored_record) {
+                  external_gallery_upserts.emit(stored_record);
+                  trigger_diagnostics_refresh();
+                },
+              }),
               ids: { next: () => crypto.randomUUID() },
               clock: { now },
               resolve_source_message: (job) => {
@@ -489,13 +620,18 @@ export async function compose_studio_capabilities(
                 log: { write: () => {} },
                 plans,
               }),
-              persistence: new IndexedDbJobPersistence(database, namespace()),
+              persistence: new IndexedDbJobPersistence(database, namespace),
               job_id_source: { next: () => crypto.randomUUID() },
               time_source: new SystemJobTimeSource(),
               global_concurrency: settings_adapter?.get_settings().global_concurrency ?? 1,
               provider_start_interval_ms: PROVIDER_START_INTERVAL_MS,
             });
             teardown.push(timeline.observe_jobs(queue));
+            teardown.push(
+              settings.subscribe((event) => {
+                queue.set_global_concurrency(event.settings.global_concurrency);
+              }),
+            );
             const generation_capability = create_generation_capability({
               queue,
               plans,
@@ -530,29 +666,78 @@ export async function compose_studio_capabilities(
                   error_code: null,
                 });
               };
+              const prompt_context = (chat_id: string | null) =>
+                load_slot_prompt_context(
+                  prompt_presets,
+                  assets,
+                  settings_adapter.get_settings().illustration.prompt_preset_id,
+                  chat_id,
+                );
+              const request_builders = create_illustration_request_builders({
+                assets,
+                active_chat_id: () => host.get_active_chat_id(),
+                read_active_profile,
+                require_active_profile,
+                reference_strengths: () => {
+                  const ill = settings_adapter.get_settings().illustration;
+                  return {
+                    vibe_strength: ill.reference_vibe_strength,
+                    img2img_strength: ill.reference_img2img_strength,
+                  };
+                },
+                novelai:
+                  load_novelai_runtime === null || repositories === null
+                    ? null
+                    : { load_runtime: load_novelai_runtime, repositories },
+                namespace,
+              });
+              const submit_request = async (request: ImageGenerationRequest) => {
+                const profile = await require_active_profile();
+                select(profile);
+                const job = await generation_capability.submit({
+                  profile_id: profile.record.id,
+                  request,
+                });
+                return job.request_id;
+              };
+              const comfyui_character_prompt_mode = async (): Promise<"sentence" | "tags"> => {
+                const profile = await read_active_profile();
+                if (profile?.provider_id !== "comfyui") {
+                  return "sentence";
+                }
+                const mode = read_comfyui_defaults(profile.record).character_prompt_mode;
+                return mode === "tags" ? "tags" : "sentence";
+              };
+              const wait = (milliseconds: number) =>
+                new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
+              analysis_runner = new AnalysisRunner({
+                host,
+                settings: () => settings_adapter.get_settings().illustration,
+                prompt_context,
+                resolve_analysis_key,
+                new_slot_id,
+                new_generation_id: () => crypto.randomUUID(),
+                wait,
+                on_attempt,
+              });
+              single_image_runner = new SingleImageRunner({
+                build_request: request_builders.build_request,
+                submit: submit_request,
+                jobs: queue,
+                comfyui_character_prompt_mode,
+              });
               illustrations = new IllustrationService({
                 host,
                 on_attempt,
                 settings: () => settings_adapter.get_settings().illustration,
                 auto_generation_enabled: () =>
                   settings_adapter.get_settings().auto_generation_enabled,
-                prompt_context: (chat_id) =>
-                  load_slot_prompt_context(
-                    prompt_presets,
-                    assets,
-                    settings_adapter.get_settings().illustration.prompt_preset_id,
-                    chat_id,
-                  ),
+                prompt_context,
                 wardrobe: new WardrobeService({
                   host,
                   library: create_wardrobe_library_port(assets),
-                  run: create_wardrobe_runner({
-                    host,
-                    settings: () => settings_adapter.get_settings().illustration,
-                    resolve_analysis_key,
-                    new_generation_id: () => crypto.randomUUID(),
-                    on_attempt,
-                  }),
+                  run: analysis_runner.create_wardrobe_executor(),
                   new_id: () => crypto.randomUUID(),
                   async character_tags(proposed, name) {
                     const { resolve_character_tags } =
@@ -566,51 +751,39 @@ export async function compose_studio_capabilities(
                     });
                   },
                 }),
-                ...create_illustration_request_builders({
-                  assets,
-                  active_chat_id: () => host.get_active_chat_id(),
-                  read_active_profile,
-                  require_active_profile,
-                  novelai:
-                    load_novelai_runtime === null || repositories === null
-                      ? null
-                      : { load_runtime: load_novelai_runtime, repositories },
-                  namespace,
-                }),
+                ...request_builders,
                 edits_available: () => last_provider_id === "novelai",
+                comfyui_character_prompt_mode,
                 resolve_analysis_key,
-                async submit(request) {
-                  const profile = await require_active_profile();
-                  // Job errors carry only a code, so a missing credential is reported here instead.
-                  select(profile);
-                  const job = await generation_capability.submit({
-                    profile_id: profile.record.id,
-                    request,
-                  });
-                  return job.request_id;
-                },
+                submit: submit_request,
                 jobs: queue,
                 new_slot_id,
                 new_generation_id: () => crypto.randomUUID(),
-                wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+                wait,
+                analysis_runner,
+                single_image_runner,
               });
               modules.push(new IllustrationModule(illustrations, host));
               // Turning inline analysis off takes Inkwell's structure out of Advanced Preset at once.
               const inline_service = illustrations;
               let inline_on = settings_adapter.get_settings().illustration.inline_analysis;
-              settings.subscribe((event) => {
-                if (event.settings.illustration.inline_analysis !== inline_on) {
-                  inline_on = event.settings.illustration.inline_analysis;
-                  void inline_service.sync_inline_structure().catch(() => {});
-                }
-              });
-              modules.push(
-                new WorldInfoOverridesModule(
-                  host,
-                  () => settings_adapter.get_settings().world_info_overrides,
-                  create_slim_store(globalThis.localStorage),
-                ),
+              teardown.push(
+                settings.subscribe((event) => {
+                  if (event.settings.illustration.inline_analysis !== inline_on) {
+                    inline_on = event.settings.illustration.inline_analysis;
+                    void inline_service.sync_inline_structure().catch(() => {});
+                  }
+                }),
               );
+              if (slims !== null) {
+                modules.push(
+                  new WorldInfoOverridesModule(
+                    host,
+                    () => settings_adapter.get_settings().world_info_overrides,
+                    slims,
+                  ),
+                );
+              }
             }
             return generation_capability;
           }),
@@ -629,6 +802,21 @@ export async function compose_studio_capabilities(
         ? unavailable("This host has no Worker constructor, so vocabulary search cannot run")
         : resolve_capability(() =>
             create_vocabulary_capability({
+              database,
+              namespace,
+              now,
+              remote_settings: () => settings_adapter?.get_settings().vocabulary_remote,
+              secrets: secret_resolver,
+              ...(options.provider_fetch === undefined
+                ? {}
+                : { fetch_impl: options.provider_fetch }),
+              register_recreate(recreate) {
+                recreate_vocabulary_client = recreate;
+              },
+              on_vocabulary_mutated() {
+                clear_translator_cache();
+                trigger_diagnostics_refresh();
+              },
               async load_catalog() {
                 const { open_vocabulary_catalog } =
                   await import("../modules/vocabulary/vocabulary_catalog_client.js");
@@ -637,6 +825,7 @@ export async function compose_studio_capabilities(
                   remote: settings_adapter?.get_settings().vocabulary_remote ?? {
                     catalog_url: "",
                     token_saved: false,
+                    sources: [],
                   },
                   secrets: secret_resolver,
                   open_database_impl: () => Promise.resolve(database),
@@ -681,6 +870,23 @@ export async function compose_studio_capabilities(
     ),
     fallback.diagnostics,
   );
+  trigger_diagnostics_refresh = () => {
+    void diagnostics.refresh().catch(() => undefined);
+  };
+
+  const translator =
+    host === null || settings_adapter === null
+      ? null
+      : create_prompt_translator({
+          host,
+          settings: () => settings_adapter.get_settings().translation,
+          vocabulary,
+        });
+  if (translator?.clear_cache !== undefined) {
+    clear_translator_cache = () => {
+      translator.clear_cache?.();
+    };
+  }
 
   return {
     capabilities: {
@@ -697,14 +903,10 @@ export async function compose_studio_capabilities(
     resolutions,
     host,
     illustrations,
-    translator:
-      host === null || settings_adapter === null
-        ? null
-        : create_prompt_translator({
-            host,
-            settings: () => settings_adapter.get_settings().translation,
-            vocabulary,
-          }),
+    analysis_runner,
+    single_image_runner,
+    slims,
+    translator,
     modules,
     async dispose() {
       for (const stop of [...teardown].reverse()) {
@@ -714,6 +916,7 @@ export async function compose_studio_capabilities(
           /* A failed teardown step must not prevent the remaining ones from running. */
         }
       }
+      await slims?.flush?.();
       await settings_adapter?.stop();
     },
   };

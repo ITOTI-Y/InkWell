@@ -10,8 +10,11 @@
       "@tavern-canvas/storage": ["../packages/storage/src/index.ts"],
       "@tavern-canvas/vocabulary": ["../packages/vocabulary/src/index.ts"],
       "@tavern-canvas/vocabulary-builder": ["../tools/vocabulary_builder/src/index.ts"],
-      // "tests" is not a pnpm workspace member, so "vue" resolves through apps/extension.
-      "vue": ["../apps/extension/node_modules/vue"]
+      // "tests" is not a pnpm workspace member, so UI dependencies resolve through apps/extension.
+      "vue": ["../apps/extension/node_modules/vue"],
+      "pinia": ["../apps/extension/node_modules/pinia"],
+      "@ark-ui/vue": ["../apps/extension/node_modules/@ark-ui/vue"],
+      "@ark-ui/vue/*": ["../apps/extension/node_modules/@ark-ui/vue/*"]
     },
     // vite/client supplies the ambient declarations for Vite-only specifiers (`*.css?inline`, `*.png?url`).
     "types": ["node", "vitest/globals", "vite/client"]

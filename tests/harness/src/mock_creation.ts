@@ -65,9 +65,10 @@ const SCENE_TEXTS = [
 export function create_mock_creation_port(): CreationPort {
   let drawn = 0;
   return {
-    async plan_story() {
+    async plan_story(_story, _worldbooks, max_scenes = 3) {
       await wait(500);
-      return SCENE_TEXTS.slice(0, 3).map((text, index) => scene(index, text));
+      const count = Math.max(1, Math.min(max_scenes, SCENE_TEXTS.length));
+      return SCENE_TEXTS.slice(0, count).map((text, index) => scene(index, text));
     },
     async strip_messages() {
       await wait(200);

@@ -98,8 +98,7 @@ export async function navigate_to_route(
   await page.locator('[data-testid="workspace"]').waitFor({ state: "visible" });
 }
 
-export type SettingsSectionLabel =
-  "Illustration" | "Image providers" | "Translation" | "Prompt presets" | "General" | "Diagnostics";
+export type SettingsSectionLabel = "Illustration" | "Image providers" | "Translation" | "General";
 
 /** Opens Settings and one of its sections by the section's English label. */
 export async function open_settings_section(
@@ -108,4 +107,20 @@ export async function open_settings_section(
 ): Promise<void> {
   await navigate_to_route(page, "settings", "en");
   await page.locator('[data-testid="settings-view"] nav button', { hasText: label }).click();
+}
+
+export type LibraryTabLabel =
+  | "Characters"
+  | "Outfits"
+  | "LoRA"
+  | "Vibe transfer"
+  | "Workflow"
+  | "Prompt presets"
+  | "Quality & UC"
+  | "Vocabulary";
+
+/** Opens Library and selects one of its tabs by the tab's English label. */
+export async function open_library_tab(page: Page, label: LibraryTabLabel): Promise<void> {
+  await navigate_to_route(page, "library", "en");
+  await page.locator('[role="tab"]', { hasText: label }).click();
 }

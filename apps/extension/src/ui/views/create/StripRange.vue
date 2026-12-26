@@ -6,7 +6,6 @@ import { useI18n } from "vue-i18n";
 import AppButton from "../../components/AppButton.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import type { StripMessageView } from "../../contracts/creation_port.js";
-import styles from "./create_styles.js";
 
 const PAGE = 40;
 
@@ -53,6 +52,9 @@ function latest_reply(): void {
 }
 
 function bound_label(message_id: number): string {
+  if (message_id === props.from && message_id === props.to) {
+    return t("create.range_from");
+  }
   if (message_id === props.from) {
     return t("create.range_from");
   }
@@ -65,45 +67,74 @@ function excerpt(text: string): string {
 </script>
 
 <template>
-  <div :class="styles.range_summary">
-    <AppIcon :icon="MessageCircle" />
-    <span>{{
-      t("create.range_summary", { from: `#${from}`, to: `#${to}`, n: chosen_count })
-    }}</span>
-    <span :class="styles.range_summary_action">
-      <AppButton :label="t('create.range_latest')" variant="ghost" @click="latest_reply" />
-    </span>
-  </div>
-  <p :class="styles.hint">
-    {{ anchor === null ? t("create.range_hint_start") : t("create.range_hint_end") }}
-  </p>
-  <div :class="styles.range" role="group" :aria-label="t('create.range_label')">
-    <AppButton
-      v-if="shown.length < messages.length"
-      :label="t('create.range_more')"
-      variant="ghost"
-      @click="shown_count += PAGE"
-    />
-    <button
-      v-for="message in shown"
-      :key="message.message_id"
-      type="button"
-      class="tc-interactive"
-      :class="styles.message"
-      :data-in-range="String(message.message_id >= from && message.message_id <= to)"
-      :data-edge="String(message.message_id === from || message.message_id === to)"
-      :data-user="String(message.is_user)"
-      :aria-pressed="message.message_id >= from && message.message_id <= to"
-      @click="pick(message.message_id)"
+  <div class="iw-stack iw-stack--sm">
+    <div class="iw-row iw-row--between">
+      <div class="iw-row gap-2">
+        <AppIcon :icon="MessageCircle" :size="16" class="text-[var(--iw-accent)]" />
+        <span class="text-[13.5px] font-medium text-[var(--iw-text)]">
+          {{ t("create.range_summary", { from: `#${from}`, to: `#${to}`, n: chosen_count }) }}
+        </span>
+      </div>
+      <AppButton :label="t('create.range_latest')" variant="soft" size="xs" @click="latest_reply" />
+    </div>
+
+    <p class="iw-hint m-0">
+      {{ anchor === null ? t("create.range_hint_start") : t("create.range_hint_end") }}
+    </p>
+
+    <div
+      class="flex flex-col gap-1.5 max-h-[290px] overflow-y-auto p-1.5 rounded-[var(--iw-r-card)] bg-[var(--iw-sunken)] border border-[var(--iw-hairline)]"
+      role="group"
+      :aria-label="t('create.range_label')"
     >
-      <span :class="styles.bound">{{ bound_label(message.message_id) }}</span>
-      <span :class="styles.message_body">
-        <span :class="styles.message_name"
-          >{{ message.name
-          }}<span :class="styles.message_number">#{{ message.message_id }}</span></span
-        >
-        <span :class="styles.message_excerpt">{{ excerpt(message.text) }}</span>
-      </span>
-    </button>
+      <AppButton
+        v-if="shown.length < messages.length"
+        :label="t('create.range_more')"
+        variant="ghost"
+        size="sm"
+        @click="shown_count += PAGE"
+      />
+
+      <button
+        v-for="message in shown"
+        :key="message.message_id"
+        type="button"
+        class="w-full px-3 py-2.5 rounded-[11px] border text-left flex items-start gap-2.5 transition-colors"
+        :class="[
+          message.message_id >= from && message.message_id <= to
+            ? 'bg-[var(--iw-accent-soft)] text-[var(--iw-text)]'
+            : 'bg-transparent text-[var(--iw-text-secondary)] hover:bg-[var(--iw-hover)]',
+          message.message_id === from || message.message_id === to
+            ? 'border-[var(--iw-accent)]/45'
+            : 'border-transparent',
+        ]"
+        :data-in-range="String(message.message_id >= from && message.message_id <= to)"
+        :data-edge="String(message.message_id === from || message.message_id === to)"
+        :data-user="String(message.is_user)"
+        :aria-pressed="message.message_id >= from && message.message_id <= to"
+        @click="pick(message.message_id)"
+      >
+        <span class="w-8 shrink-0 flex justify-center pt-0.5">
+          <span v-if="bound_label(message.message_id) !== ''" class="iw-badge iw-badge--accent">
+            {{ bound_label(message.message_id) }}
+          </span>
+          <span v-else class="iw-mono text-[11.5px] text-[var(--iw-text-muted)]">
+            #{{ message.message_id }}
+          </span>
+        </span>
+
+        <span class="min-w-0 flex-1 flex flex-col gap-0.5">
+          <span class="flex items-center gap-1.5">
+            <strong class="text-[13px] font-semibold text-[var(--iw-text)]">
+              {{ message.name }}
+            </strong>
+            <span class="iw-mono text-[11.5px] text-[var(--iw-text-muted)]">
+              #{{ message.message_id }}
+            </span>
+          </span>
+          <span class="text-[12.5px] leading-snug line-clamp-2">{{ excerpt(message.text) }}</span>
+        </span>
+      </button>
+    </div>
   </div>
 </template>

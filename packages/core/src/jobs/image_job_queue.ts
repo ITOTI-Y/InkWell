@@ -25,6 +25,8 @@ import {
 import { JobExecutorFailure, type JobExecutionControl, type JobExecutor } from "./job_executor.js";
 import { transition_generation_job } from "./job_state_machine.js";
 
+export const MIN_GLOBAL_JOB_CONCURRENCY = 1;
+export const MAX_GLOBAL_JOB_CONCURRENCY = 4;
 export const DEFAULT_GLOBAL_JOB_CONCURRENCY = 4;
 
 export interface JobPersistencePort {
@@ -68,6 +70,16 @@ function validate_concurrency(value: number, name: string): number {
     throw new RangeError(`${name} must be a positive integer`);
   }
   return value;
+}
+
+function clamp_global_concurrency(limit: number): number {
+  if (!Number.isFinite(limit)) {
+    return DEFAULT_GLOBAL_JOB_CONCURRENCY;
+  }
+  return Math.min(
+    MAX_GLOBAL_JOB_CONCURRENCY,
+    Math.max(MIN_GLOBAL_JOB_CONCURRENCY, Math.round(limit)),
+  );
 }
 
 function validate_request(request: EnqueueGenerationJobRequest): ValidatedEnqueueRequest {
@@ -122,7 +134,7 @@ export class ImageJobQueue {
   readonly #persistence: JobPersistencePort;
   readonly #job_id_source: JobIdSource;
   readonly #time_source: JobTimeSource;
-  readonly #global_concurrency: number;
+  #global_concurrency: number;
   readonly #provider_concurrency = new Map<ProviderId, number>();
   readonly #start_interval_ms = new Map<ProviderId, number>();
   readonly #next_start_at = new Map<ProviderId, number>();
@@ -151,17 +163,31 @@ export class ImageJobQueue {
 
     for (const provider_id of this.#provider_order) {
       const configured_limit = options.provider_concurrency?.[provider_id];
-      const limit =
-        configured_limit === undefined
-          ? this.#global_concurrency
-          : validate_concurrency(configured_limit, `Concurrency for ${provider_id}`);
-      this.#provider_concurrency.set(provider_id, limit);
+      if (configured_limit !== undefined) {
+        this.#provider_concurrency.set(
+          provider_id,
+          validate_concurrency(configured_limit, `Concurrency for ${provider_id}`),
+        );
+      }
       this.#start_interval_ms.set(
         provider_id,
         options.provider_start_interval_ms?.[provider_id] ?? 0,
       );
       this.#provider_queues.set(provider_id, []);
       this.#running_by_provider.set(provider_id, 0);
+    }
+  }
+
+  get global_concurrency(): number {
+    return this.#global_concurrency;
+  }
+
+  set_global_concurrency(limit: number): void {
+    const next = clamp_global_concurrency(limit);
+    const previous = this.#global_concurrency;
+    this.#global_concurrency = next;
+    if (next > previous) {
+      this.#schedule_drain();
     }
   }
 
@@ -356,7 +382,8 @@ export class ImageJobQueue {
       }
       const queued_count = this.#provider_queues.get(provider_id)?.length ?? 0;
       const running_count = this.#running_by_provider.get(provider_id) ?? 0;
-      const provider_limit = this.#provider_concurrency.get(provider_id) ?? 0;
+      const provider_limit =
+        this.#provider_concurrency.get(provider_id) ?? this.#global_concurrency;
       if (queued_count > 0 && running_count < provider_limit) {
         const start_at = this.#next_start_at.get(provider_id) ?? 0;
         if (start_at > now) {

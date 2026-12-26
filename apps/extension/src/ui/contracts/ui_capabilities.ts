@@ -1,20 +1,23 @@
 import type {
   CapabilityMatrix,
   GenerationState,
+  GoogleImageDefaults,
   ImageGenerationRequest,
   NovelAiAccountStatus,
   NovelAiCostEstimate,
+  NovelAiGenerationDefaults,
   NovelAiRequest,
+  OpenAiImageDefaults,
   PromptTagSelection,
   ProviderError,
   ProviderId,
   ResolvedNovelAiModel,
+  SdWebUiDefaults,
   TavernCanvasSettings,
   Uuid,
   VocabularyCatalogEntry,
   VocabularyCategory,
   VocabularySearchResult,
-  NovelAiGenerationDefaults,
 } from "@tavern-canvas/contracts";
 import type { BrowserSecretVaultStatus } from "../../storage/browser_secret_vault.js";
 import type { ComfyUiInspection } from "../../modules/comfyui/server_inspection.js";
@@ -54,6 +57,24 @@ export interface GenerationCapability {
   dismiss(job_ids: readonly Uuid[]): Promise<void>;
 }
 
+export type SdWebUiGenerationDefaults = SdWebUiDefaults;
+export type OpenAiImageGenerationDefaults = OpenAiImageDefaults;
+export type GoogleImageGenerationDefaults = GoogleImageDefaults;
+
+export interface ProviderModelOption {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string;
+}
+
+export interface ProviderModelCatalog {
+  readonly models: readonly ProviderModelOption[];
+  readonly samplers?: readonly string[];
+  readonly schedulers?: readonly string[];
+  readonly vaes?: readonly string[];
+  readonly loras?: readonly string[];
+}
+
 export interface ProviderProfileSummary {
   readonly id: Uuid;
   readonly provider_id: ProviderId;
@@ -70,6 +91,12 @@ export interface ProviderProfileSummary {
   readonly prompt_tags: PromptTagSelection | null;
   /** Only a ComfyUI profile has them; the sampling values it sets over the workflow's own. */
   readonly comfyui_defaults?: ComfyUiDefaults | null;
+  /** Only an SD WebUI profile has them; `null` until saved once. */
+  readonly sd_webui_defaults?: SdWebUiGenerationDefaults | null;
+  /** Only an OpenAI Image profile has them; `null` until saved once. */
+  readonly openai_defaults?: OpenAiImageGenerationDefaults | null;
+  /** Only a Google Image profile has them; `null` until saved once. */
+  readonly google_defaults?: GoogleImageGenerationDefaults | null;
 }
 
 export interface ProviderProfileDraft {
@@ -82,6 +109,12 @@ export interface ProviderProfileDraft {
   readonly updated_at: string;
   /** Read for a ComfyUI profile only. */
   readonly comfyui_defaults?: ComfyUiDefaults;
+  /** Read for an SD WebUI profile only. */
+  readonly sd_webui_defaults?: SdWebUiGenerationDefaults;
+  /** Read for an OpenAI Image profile only. */
+  readonly openai_defaults?: OpenAiImageGenerationDefaults;
+  /** Read for a Google Image profile only. */
+  readonly google_defaults?: GoogleImageGenerationDefaults;
 }
 
 export interface ComfyUiInspectionInput {
@@ -102,8 +135,11 @@ export interface ProfilesCapability {
   load(): Promise<readonly ProviderProfileSummary[]>;
   subscribe(handler: (event: ProfilesDomainEvent) => void): Unsubscribe;
   save(profile: ProviderProfileDraft): Promise<ProviderProfileSummary>;
+  duplicate(profile_id: Uuid, display_name?: string): Promise<ProviderProfileSummary>;
   remove(profile_id: Uuid): Promise<void>;
   test_connection(profile_id: Uuid): Promise<ProfileConnectionTestResult>;
+  /** Dynamically queries available models (and samplers/schedulers/VAEs/LoRAs for local servers). */
+  list_provider_models(profile_id: Uuid): Promise<ProviderModelCatalog>;
   /** Asks a ComfyUI server for its version, its choices for the workflow's inputs, and what the workflow needs that it lacks. Rejects when the server cannot be reached. */
   inspect_comfyui(input: ComfyUiInspectionInput): Promise<ComfyUiInspection>;
   /** The workflows saved on a ComfyUI server, each with its format. Rejects when the server cannot be reached. */
@@ -115,6 +151,18 @@ export interface ProfilesCapability {
   save_novelai_defaults(
     profile_id: Uuid,
     defaults: NovelAiGenerationDefaults,
+  ): Promise<ProviderProfileSummary>;
+  save_sd_webui_defaults(
+    profile_id: Uuid,
+    defaults: SdWebUiGenerationDefaults,
+  ): Promise<ProviderProfileSummary>;
+  save_openai_defaults(
+    profile_id: Uuid,
+    defaults: OpenAiImageGenerationDefaults,
+  ): Promise<ProviderProfileSummary>;
+  save_google_defaults(
+    profile_id: Uuid,
+    defaults: GoogleImageGenerationDefaults,
   ): Promise<ProviderProfileSummary>;
   save_prompt_tags(
     profile_id: Uuid,
@@ -174,6 +222,7 @@ export interface PromptPresetsCapability {
   subscribe(handler: (event: PromptPresetsDomainEvent) => void): Unsubscribe;
   load_draft(preset_id: Uuid): Promise<PromptPresetDraft>;
   save_draft(draft: PromptPresetDraft): Promise<PromptPresetSummary>;
+  duplicate(preset_id: Uuid, display_name?: string): Promise<PromptPresetSummary>;
   remove(preset_id: Uuid): Promise<void>;
   bulk_remove(preset_ids: readonly Uuid[]): Promise<void>;
   test_regex(rule: PromptRegexRule, sample_text: string): Promise<string>;
@@ -197,13 +246,24 @@ export type AssetsDomainEvent =
 
 export interface AssetsCapability {
   load(): Promise<Readonly<Record<AssetCategory, readonly AssetRecordSummary[]>>>;
+  /** Optional single-category loader to avoid full 8-table scans when refreshing one slice. */
+  load_category?(category: AssetCategory): Promise<readonly AssetRecordSummary[]>;
   subscribe(handler: (event: AssetsDomainEvent) => void): Unsubscribe;
   save(
     category: AssetCategory,
     asset: Omit<AssetRecordSummary, "updated_at">,
   ): Promise<AssetRecordSummary>;
+  duplicate(
+    category: AssetCategory,
+    asset_id: Uuid,
+    display_name?: string,
+  ): Promise<AssetRecordSummary>;
   remove(category: AssetCategory, asset_id: Uuid): Promise<void>;
+  bulk_remove(category: AssetCategory, asset_ids: readonly Uuid[]): Promise<void>;
   reorder(category: AssetCategory, ordered_ids: readonly Uuid[]): Promise<void>;
+  /** Optional content-addressed blob storage for character/outfit/vibe reference images. */
+  store_blob?(bytes: Uint8Array, media_type: GalleryMediaType): Promise<string>;
+  read_blob?(sha256: string): Promise<Uint8Array | null>;
 }
 
 export type GalleryMediaType = "image/png" | "image/jpeg" | "image/webp";
@@ -217,8 +277,47 @@ export interface GalleryRecordSummary {
   readonly width: number | null;
   readonly height: number | null;
   readonly pinned: boolean;
+  /** Legacy compatibility flag; true when either `detached_from_message` or `corrupted` is true. */
   readonly quarantined: boolean;
+  readonly detached_from_message: boolean;
+  readonly corrupted: boolean;
+  readonly note: string;
+  readonly tags: readonly string[];
+  readonly positive_prompt: string | null;
+  readonly negative_prompt: string | null;
+  readonly model_id: string | null;
+  readonly seed: string | null;
+  readonly steps: number | null;
+  readonly cfg_scale: number | null;
+  readonly sampler: string | null;
   readonly created_at: string;
+}
+
+export interface GalleryMetadataPatch {
+  readonly note?: string;
+  readonly tags?: readonly string[];
+  readonly positive_prompt?: string | null;
+  readonly negative_prompt?: string | null;
+  readonly model_id?: string | null;
+  readonly seed?: string | null;
+  readonly steps?: number | null;
+  readonly cfg_scale?: number | null;
+  readonly sampler?: string | null;
+}
+
+export interface GalleryImportInput {
+  readonly bytes: Uint8Array;
+  readonly media_type: GalleryMediaType;
+  readonly provider_id?: ProviderId;
+  readonly note?: string;
+  readonly tags?: readonly string[];
+  readonly positive_prompt?: string | null;
+  readonly negative_prompt?: string | null;
+  readonly model_id?: string | null;
+  readonly seed?: string | null;
+  readonly steps?: number | null;
+  readonly cfg_scale?: number | null;
+  readonly sampler?: string | null;
 }
 
 export type GalleryDomainEvent =
@@ -240,11 +339,46 @@ export interface GalleryCapability {
   /** Scrolls the chat to the message the image was generated for. */
   reveal_source(record_id: Uuid): Promise<SourceRevealOutcome>;
   bulk_delete(record_ids: readonly Uuid[]): Promise<void>;
+  import_image(input: GalleryImportInput): Promise<GalleryRecordSummary>;
+  update_metadata(record_id: Uuid, patch: GalleryMetadataPatch): Promise<GalleryRecordSummary>;
 }
 
 export interface VocabularySearchPageView {
   readonly results: readonly VocabularySearchResult[];
   readonly next_cursor: string | null;
+}
+
+export interface CustomVocabularyTag {
+  readonly tag: string;
+  readonly category: VocabularyCategory;
+  readonly zh: string;
+  readonly aliases: readonly string[];
+  readonly notes: string;
+  readonly updated_at: string;
+}
+
+export interface CustomVocabularyTagDraft {
+  readonly tag: string;
+  readonly category: VocabularyCategory;
+  readonly zh: string;
+  readonly aliases?: readonly string[];
+  readonly notes?: string;
+}
+
+export interface VocabularyColumnMapping {
+  readonly tag_col?: string | number;
+  readonly zh_col?: string | number;
+  readonly category_col?: string | number;
+  readonly count_col?: string | number;
+  readonly aliases_col?: string | number;
+  readonly has_header?: boolean;
+}
+
+export interface CommunityVocabularySourceInput {
+  readonly id: string;
+  readonly url: string;
+  readonly format: "csv" | "jsonl" | "auto";
+  readonly mapping?: VocabularyColumnMapping;
 }
 
 export type VocabularyInstallProgressView =
@@ -309,6 +443,18 @@ export interface VocabularyCapability {
     on_progress?: (progress: VocabularyInstallProgressView) => void,
   ): Promise<void>;
   cancel_install(): void;
+  list_custom_tags(): Promise<readonly CustomVocabularyTag[]>;
+  upsert_custom_tag(draft: CustomVocabularyTagDraft): Promise<CustomVocabularyTag>;
+  delete_custom_tag(tag: string): Promise<void>;
+  sync_community_source(
+    source: CommunityVocabularySourceInput,
+    on_progress?: (progress: VocabularyImportProgressView) => void,
+  ): Promise<void>;
+  import_csv_or_jsonl(
+    file: Blob,
+    mapping?: VocabularyColumnMapping,
+    on_progress?: (progress: VocabularyImportProgressView) => void,
+  ): Promise<void>;
 }
 
 export interface DiagnosticsSnapshot {
@@ -339,17 +485,36 @@ export interface SupportBundle {
   readonly timeline: readonly TaskTimelineEntry[];
 }
 
-export type DiagnosticsDomainEvent = {
-  readonly type: "timeline_entry_appended";
-  readonly entry: TaskTimelineEntry;
-};
+export type DiagnosticsDomainEvent =
+  | {
+      readonly type: "timeline_entry_appended";
+      readonly entry: TaskTimelineEntry;
+    }
+  | {
+      readonly type: "snapshot_updated";
+      readonly snapshot: DiagnosticsSnapshot;
+    };
 
 export interface DiagnosticsCapability {
   load(): Promise<DiagnosticsSnapshot>;
+  refresh(): Promise<DiagnosticsSnapshot>;
   subscribe(handler: (event: DiagnosticsDomainEvent) => void): Unsubscribe;
   load_timeline(): Promise<readonly TaskTimelineEntry[]>;
   export_support_bundle(): Promise<SupportBundle>;
 }
+
+export interface WorldInfoSlimEntry {
+  readonly hash: string;
+  readonly slim: string;
+}
+
+export interface StoredWorldInfoSlim extends WorldInfoSlimEntry {
+  readonly uid: number;
+}
+
+export type WorldInfoSlimBookMap = Readonly<
+  Record<string, Readonly<Record<string, WorldInfoSlimEntry>>>
+>;
 
 export interface SettingsSnapshot {
   readonly settings: TavernCanvasSettings;
@@ -387,6 +552,10 @@ export interface SettingsCapability {
   cancel_vocabulary_import(): void;
   export_archive(): Promise<Blob>;
   import_archive(archive: Blob): Promise<void>;
+  /** IndexedDB-backed worldbook slim cache operations (`settings_documents`). */
+  load_world_info_slims?(): Promise<WorldInfoSlimBookMap>;
+  save_world_info_slims?(book: string, entries: readonly StoredWorldInfoSlim[]): Promise<void>;
+  remove_world_info_slim?(book: string, uid: number): Promise<void>;
 }
 
 export interface StudioCapabilities {

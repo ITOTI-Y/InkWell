@@ -1,7 +1,16 @@
-import { describe, expect, it } from "vitest";
+import "fake-indexeddb/auto";
+
+import { DATABASE_NAME, dispose_database, open_database } from "@tavern-canvas/storage";
+import { deleteDB } from "idb";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { accept_slim, is_slim_candidate, slim_request, type SlimSource } from "./slim_requests.js";
-import { content_hash, create_slim_store } from "./slim_store.js";
+import { content_hash, create_indexeddb_slim_store, create_slim_store } from "./slim_store.js";
+
+afterEach(async () => {
+  await dispose_database();
+  await deleteDB(DATABASE_NAME);
+});
 
 const LONG = "迷雾港是一座建在悬崖上的港口城市。".repeat(30);
 
@@ -81,5 +90,47 @@ describe("world info condensing", () => {
     expect(studio.remove("book", 7)).toEqual({ hash, slim: "s" });
     expect(generation.lookup("book", 7, hash)).toBeNull();
     expect(studio.get("book", 7)).toBeNull();
+  });
+
+  it("honors configurable slim_min_length, slim_max_ratio, and custom slim template", () => {
+    const medium = source(1, "迷雾港是一座港口城市。".repeat(8));
+    expect(is_slim_candidate(medium, 50)).toBe(true);
+    expect(is_slim_candidate(medium, 500)).toBe(false);
+
+    const half_length = "迷雾港：" + "城".repeat(Math.floor(medium.content.length * 0.6));
+    expect(accept_slim(medium, half_length, 0.5)).toBe(false);
+    expect(accept_slim(medium, half_length, 0.8)).toBe(true);
+
+    const { preamble } = slim_request(medium, "", {
+      custom_slim_template: "Custom slim system prompt",
+    });
+    expect(preamble).toEqual([{ role: "system", content: "Custom slim system prompt" }]);
+  });
+
+  it("persists slims in IndexedDB and migrates legacy localStorage entries losslessly", async () => {
+    const database = await open_database();
+    const values = new Map<string, string>();
+    const legacy_storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    } as unknown as Storage;
+    const hash = content_hash(LONG);
+    create_slim_store(legacy_storage).save("book-a", [{ uid: 7, hash, slim: "migrated-slim" }]);
+
+    const store = create_indexeddb_slim_store(database, () => "primary", legacy_storage);
+    await store.hydrate?.();
+    expect(store.lookup("book-a", 7, hash)).toBe("migrated-slim");
+
+    store.save("book-b", [{ uid: 9, hash, slim: "fresh-slim" }]);
+    await store.flush?.();
+
+    const reloaded = create_indexeddb_slim_store(database, () => "primary", null);
+    await reloaded.hydrate?.();
+    expect(reloaded.lookup("book-a", 7, hash)).toBe("migrated-slim");
+    expect(reloaded.lookup("book-b", 9, hash)).toBe("fresh-slim");
+    expect(reloaded.snapshot?.()).toEqual({
+      "book-a": { "7": { hash, slim: "migrated-slim" } },
+      "book-b": { "9": { hash, slim: "fresh-slim" } },
+    });
   });
 });

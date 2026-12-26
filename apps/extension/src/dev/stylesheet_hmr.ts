@@ -1,8 +1,9 @@
+import { update_shadow_root_stylesheet } from "../ui/create_shadow_root.js";
 import { FIRST_PARTY_STYLESHEET } from "../ui/styles/runtime_stylesheet.js";
 
 /**
- * Accepts `runtime_stylesheet.ts` updates so a CSS edit reaches the Shadow Root's `<style>` instead of
- * triggering a full reload. Entries must import the stylesheet from this module.
+ * Accepts `runtime_stylesheet.ts` updates so a CSS edit reaches the Shadow Root's `<style>` and
+ * the document `@property` bridge instead of triggering a full reload.
  */
 
 type StylesheetListener = (stylesheet: string) => void;
@@ -31,12 +32,8 @@ if (import.meta.hot) {
   });
 }
 
-/** Assumes the first `<style>` child of the Shadow Root is the first-party stylesheet (`create_shadow_root.ts`). */
 export function bind_shadow_root_stylesheet(shadow_root: ShadowRoot): () => void {
   return subscribe_stylesheet((stylesheet) => {
-    const style_element = shadow_root.querySelector("style");
-    if (style_element) {
-      style_element.textContent = stylesheet;
-    }
+    update_shadow_root_stylesheet(shadow_root, stylesheet);
   });
 }

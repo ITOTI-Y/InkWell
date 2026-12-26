@@ -5,8 +5,10 @@ import {
   ARCHIVE_FORMAT,
   ARCHIVE_RECORD_STORES,
   ARCHIVE_SCHEMA_VERSION,
+  LEGACY_ARCHIVE_RECORD_STORES,
   type ArchiveManifest,
   type ArchiveRecordStore,
+  type LegacyArchiveRecordStore,
 } from "@tavern-canvas/contracts";
 
 export const MANIFEST_PATH = "manifest.json";
@@ -21,7 +23,7 @@ export const MAX_ENTRY_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
 const ASSET_PATH_PATTERN = /^assets\/([a-f0-9]{64})\.([a-z0-9]{1,8})$/u;
 
-export function record_path(store: ArchiveRecordStore): string {
+export function record_path(store: ArchiveRecordStore | LegacyArchiveRecordStore): string {
   return `records/${store}.jsonl`;
 }
 
@@ -31,6 +33,7 @@ export const FIXED_ENTRY_PATHS: ReadonlySet<string> = new Set([
   MANIFEST_PATH,
   CHECKSUMS_PATH,
   ...ARCHIVE_RECORD_STORES.map(record_path),
+  ...LEGACY_ARCHIVE_RECORD_STORES.map(record_path),
 ]);
 
 export function is_known_archive_path(path: string): boolean {

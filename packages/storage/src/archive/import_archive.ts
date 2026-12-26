@@ -7,16 +7,33 @@ import {
   ARCHIVE_SCHEMA_VERSION,
   ArchiveChecksumsSchema,
   ArchiveManifestSchema,
+  LEGACY_ARCHIVE_RECORD_STORES,
+  OPTIONAL_ARCHIVE_RECORD_STORES,
   type ArchiveChecksums,
   type ArchiveManifest,
   type ArchiveRecordStore,
 } from "@tavern-canvas/contracts";
 
 import {
-  RECORD_SCHEMAS,
+  CharacterProfileSchema,
+  ComfyWorkflowSchema,
+  CreationRecordSchema,
+  CustomVocabularyTagSchema,
+  GenerationJobSchema,
+  LoraProfileSchema,
+  NovelAiVibeSchema,
+  OpeningRecordSchema,
+  OutfitProfileSchema,
+  PromptPresetSchema,
+  PromptTagPresetSchema,
+  ProviderProfileSchema,
+  SettingsDocumentSchema,
+  type CustomVocabularyTag,
   type DBSchema,
   type GenerationJob,
   type NamespacedRecord,
+  type SettingsDocument,
+  type StoreName,
 } from "../database_schema.js";
 import {
   detect_image_media_type,
@@ -82,6 +99,79 @@ export interface ImportArchiveOptions {
 export interface ImportArchiveResult {
   readonly manifest: ArchiveManifest;
   readonly asset_count: number;
+}
+
+const OPTIONAL_STORE_SET: ReadonlySet<ArchiveRecordStore> = new Set(OPTIONAL_ARCHIVE_RECORD_STORES);
+
+const ARCHIVE_PHYSICAL_STAGING_STORES = [
+  "provider_profiles",
+  "assets",
+  "settings_documents",
+  "custom_vocabulary_tags",
+  "image_records",
+  "generation_jobs",
+] as const satisfies readonly StoreName[];
+
+type ArchivePhysicalStagingStore = (typeof ARCHIVE_PHYSICAL_STAGING_STORES)[number];
+
+type ArchiveRow = NamespacedRecord | SettingsDocument | CustomVocabularyTag;
+
+function physical_store_for(store: ArchiveRecordStore): ArchivePhysicalStagingStore {
+  switch (store) {
+    case "provider_profiles":
+      return "provider_profiles";
+    case "settings_documents":
+      return "settings_documents";
+    case "custom_vocabulary_tags":
+      return "custom_vocabulary_tags";
+    case "image_records":
+      return "image_records";
+    case "generation_jobs":
+      return "generation_jobs";
+    case "prompt_presets":
+    case "comfy_workflows":
+    case "novelai_vibes":
+    case "character_profiles":
+    case "outfit_profiles":
+    case "lora_profiles":
+    case "prompt_tag_presets":
+    case "creation_records":
+    case "opening_records":
+      return "assets";
+  }
+}
+
+function record_schema_for(store: ArchiveRecordStore): ZodType<ArchiveRow> {
+  switch (store) {
+    case "provider_profiles":
+      return ProviderProfileSchema;
+    case "prompt_presets":
+      return PromptPresetSchema;
+    case "comfy_workflows":
+      return ComfyWorkflowSchema;
+    case "novelai_vibes":
+      return NovelAiVibeSchema;
+    case "character_profiles":
+      return CharacterProfileSchema;
+    case "outfit_profiles":
+      return OutfitProfileSchema;
+    case "lora_profiles":
+      return LoraProfileSchema;
+    case "prompt_tag_presets":
+      return PromptTagPresetSchema;
+    case "creation_records":
+      return CreationRecordSchema;
+    case "opening_records":
+      return OpeningRecordSchema;
+    case "settings_documents":
+      return SettingsDocumentSchema;
+    case "custom_vocabulary_tags":
+      return CustomVocabularyTagSchema;
+    case "image_records":
+      return ImageRecordUnionSchema;
+    case "generation_jobs":
+      return GenerationJobSchema;
+  }
 }
 
 function is_abort_error(error: unknown): boolean {
@@ -222,17 +312,11 @@ function verify_checksum(path: string, bytes: Uint8Array, checksums: ArchiveChec
   }
 }
 
-// `RECORD_SCHEMAS.image_records` only recognizes the base shape, but archives can contain exported
-// gallery rows, so `image_records` validates through `ImageRecordUnionSchema`.
-function record_schema_for(store: ArchiveRecordStore): ZodType<NamespacedRecord> {
-  return store === "image_records" ? ImageRecordUnionSchema : RECORD_SCHEMAS[store];
-}
-
 function parse_jsonl_records(
   store: ArchiveRecordStore,
   path: string,
   bytes: Uint8Array,
-): NamespacedRecord[] {
+): ArchiveRow[] {
   const text = new TextDecoder().decode(bytes);
   if (text.length === 0) {
     return [];
@@ -262,8 +346,50 @@ function parse_jsonl_records(
     });
 }
 
-function restage_record<T extends NamespacedRecord>(record: T, namespace: string): T {
-  return { ...record, namespace, record_key: `${namespace}:${record.id}` };
+function count_legacy_jsonl_records(path: string, bytes: Uint8Array): number {
+  const text = new TextDecoder().decode(bytes);
+  if (text.length === 0) {
+    return 0;
+  }
+  const lines = text.split("\n").filter((line) => line.length > 0);
+  for (const [index, line] of lines.entries()) {
+    try {
+      JSON.parse(line);
+    } catch {
+      throw new ArchiveImportError(
+        "malformed_record",
+        `${path}:${String(index + 1)} is not valid JSON`,
+      );
+    }
+  }
+  return lines.length;
+}
+
+function restage_record(
+  store: ArchiveRecordStore,
+  record: ArchiveRow,
+  namespace: string,
+): ArchiveRow {
+  if (store === "settings_documents") {
+    const document = record as SettingsDocument;
+    return { ...document, namespace, record_key: `${namespace}:${document.key}` };
+  }
+  if (store === "custom_vocabulary_tags") {
+    const custom_tag = record as CustomVocabularyTag;
+    return { ...custom_tag, namespace, record_key: `${namespace}:${custom_tag.tag}` };
+  }
+  const namespaced = record as NamespacedRecord;
+  return { ...namespaced, namespace, record_key: `${namespace}:${namespaced.id}` };
+}
+
+function record_identifier(store: ArchiveRecordStore, record: ArchiveRow): string {
+  if (store === "settings_documents") {
+    return (record as SettingsDocument).key;
+  }
+  if (store === "custom_vocabulary_tags") {
+    return (record as CustomVocabularyTag).tag;
+  }
+  return (record as NamespacedRecord).id;
 }
 
 interface BlobDelta {
@@ -298,27 +424,86 @@ async function write_image_blob(
   }
 }
 
+/**
+ * Deletes every staged row belonging to `staging_namespace` directly via each physical store's
+ * `namespace` index so no `import:<uuid>` orphan can survive even after a partial failure.
+ */
 async function rollback_staged_records(
   database: IDBPDatabase<DBSchema>,
-  repositories: BusinessRepositories,
-  namespace: string,
+  staging_namespace: string,
 ): Promise<void> {
-  for (const store of ARCHIVE_RECORD_STORES) {
-    const records = await repositories[store].list(namespace);
-    if (records.length === 0) {
-      continue;
+  for (const store_name of ARCHIVE_PHYSICAL_STAGING_STORES) {
+    try {
+      await with_transaction(database, [store_name], async (transaction) => {
+        const store = transaction.objectStore(store_name);
+        const index = store.index("namespace");
+        const keys = await index.getAllKeys(staging_namespace);
+        for (const key of keys) {
+          await store.delete(key);
+        }
+      });
+    } catch {
+      // Keep sweeping remaining stores so every staging row is removed on failure.
     }
-    await with_transaction(database, [store], async (transaction) => {
-      for (const record of records) {
-        await repositories[store].delete(namespace, record.id, transaction);
+  }
+}
+
+async function rollback_image_blobs(
+  database: IDBPDatabase<DBSchema>,
+  repository: ImageBlobRepository,
+  blob_deltas: ReadonlyMap<string, BlobDelta>,
+): Promise<void> {
+  if (blob_deltas.size === 0) {
+    return;
+  }
+  try {
+    await with_transaction(database, ["image_blobs", "image_thumbnails"], async (transaction) => {
+      for (const [sha256_hex, delta] of blob_deltas) {
+        if (delta.created) {
+          await repository.delete(sha256_hex, transaction);
+          await transaction.objectStore("image_thumbnails").delete(sha256_hex);
+          continue;
+        }
+        const existing = await repository.get(sha256_hex, transaction);
+        if (existing === null) {
+          continue;
+        }
+        const restored_ref_count = existing.ref_count - delta.delta;
+        if (restored_ref_count <= 0) {
+          await repository.delete(sha256_hex, transaction);
+          await transaction.objectStore("image_thumbnails").delete(sha256_hex);
+        } else {
+          await repository.update({ ...existing, ref_count: restored_ref_count }, transaction);
+        }
       }
     });
+  } catch {
+    // Preserve the original import failure; best-effort per-blob rollback below if needed.
+    for (const [sha256_hex, delta] of blob_deltas) {
+      try {
+        if (delta.created) {
+          await repository.delete(sha256_hex);
+          continue;
+        }
+        const existing = await repository.get(sha256_hex);
+        if (existing !== null) {
+          const restored = existing.ref_count - delta.delta;
+          if (restored <= 0) {
+            await repository.delete(sha256_hex);
+          } else {
+            await repository.update({ ...existing, ref_count: restored });
+          }
+        }
+      } catch {
+        // Continue rolling back remaining blob entries.
+      }
+    }
   }
 }
 
 /**
  * Moves every staged record into the target namespace in one transaction. A record replaces the
- * target record with the same id; a replaced image record gives up its blob reference.
+ * target record with the same identifier; a replaced image record gives up its blob reference.
  */
 async function merge_staged_records(
   database: IDBPDatabase<DBSchema>,
@@ -328,15 +513,17 @@ async function merge_staged_records(
 ): Promise<void> {
   await with_transaction(
     database,
-    [...ARCHIVE_RECORD_STORES, "image_blobs", "image_thumbnails"],
+    [...ARCHIVE_PHYSICAL_STAGING_STORES, "image_blobs", "image_thumbnails"],
     async (transaction) => {
       for (const store of ARCHIVE_RECORD_STORES) {
         const repository = repositories[store];
-        for (const record of await repository.list(staging_namespace, transaction)) {
+        const staged_records = await repository.list(staging_namespace, transaction);
+        for (const record of staged_records) {
+          const identifier = record_identifier(store, record);
           if (store === "image_records") {
             const replaced = await repositories.image_records.get(
               target_namespace,
-              record.id,
+              identifier,
               transaction,
             );
             if (replaced !== null) {
@@ -345,37 +532,18 @@ async function merge_staged_records(
           }
           await repository.put(
             target_namespace,
-            restage_record(record, target_namespace) as never,
+            restage_record(store, record, target_namespace) as never,
             transaction,
           );
-          await repository.delete(staging_namespace, record.id, transaction);
+          await repository.delete(staging_namespace, identifier, transaction);
         }
       }
     },
   );
 }
 
-async function rollback_image_blobs(
-  repository: ImageBlobRepository,
-  blob_deltas: ReadonlyMap<string, BlobDelta>,
-): Promise<void> {
-  for (const [sha256_hex, delta] of blob_deltas) {
-    if (delta.created) {
-      await repository.delete(sha256_hex);
-      continue;
-    }
-    const existing = await repository.get(sha256_hex);
-    if (existing !== null) {
-      await repository.update({
-        ...existing,
-        ref_count: Math.max(0, existing.ref_count - delta.delta),
-      });
-    }
-  }
-}
-
 // Records are staged in a namespace of their own and merged only after the whole archive has been
-// verified; any failure or cancellation sweeps the staging namespace before rejecting.
+// verified; any failure or cancellation sweeps the staging namespace and blob deltas before rejecting.
 export async function import_archive(options: ImportArchiveOptions): Promise<ImportArchiveResult> {
   const { database, signal } = options;
   const zip = await load_zip_module();
@@ -422,7 +590,7 @@ export async function import_archive(options: ImportArchiveOptions): Promise<Imp
     entries_by_path.set(entry.filename, entry);
   }
 
-  const namespace = `import:${crypto.randomUUID()}`;
+  const staging_namespace = `import:${crypto.randomUUID()}`;
   const repositories = create_business_repositories(database);
   const blob_deltas = new Map<string, BlobDelta>();
 
@@ -433,6 +601,28 @@ export async function import_archive(options: ImportArchiveOptions): Promise<Imp
     verify_checksum(MANIFEST_PATH, manifest_read.bytes, checksums);
     const manifest = manifest_read.manifest;
 
+    for (const legacy_store of LEGACY_ARCHIVE_RECORD_STORES) {
+      assert_not_aborted(signal);
+      const path = record_path(legacy_store);
+      const entry = entries_by_path.get(path);
+      const declared_count = manifest.record_counts[legacy_store];
+      if (entry === undefined) {
+        if (declared_count !== undefined) {
+          throw new ArchiveImportError("missing_file", `Archive is missing ${path}`);
+        }
+        continue;
+      }
+      const bytes = await read_entry_bytes(entry, signal);
+      verify_checksum(path, bytes, checksums);
+      const actual_count = count_legacy_jsonl_records(path, bytes);
+      if (declared_count !== undefined && declared_count !== actual_count) {
+        throw new ArchiveImportError(
+          "count_mismatch",
+          `Declared record count for ${legacy_store} does not match the archive contents`,
+        );
+      }
+    }
+
     const record_counts = create_empty_record_counts();
     const image_record_ids = new Set<string>();
     const referenced_asset_hashes = new Map<string, number>();
@@ -441,14 +631,19 @@ export async function import_archive(options: ImportArchiveOptions): Promise<Imp
       assert_not_aborted(signal);
       const path = record_path(store);
       const entry = entries_by_path.get(path);
+      const declared_count = manifest.record_counts[store];
       if (entry === undefined) {
+        if (OPTIONAL_STORE_SET.has(store) && declared_count === undefined) {
+          record_counts[store] = 0;
+          continue;
+        }
         throw new ArchiveImportError("missing_file", `Archive is missing ${path}`);
       }
       const bytes = await read_entry_bytes(entry, signal);
       verify_checksum(path, bytes, checksums);
       const records = parse_jsonl_records(store, path, bytes);
       record_counts[store] = records.length;
-      const restaged = records.map((record) => restage_record(record, namespace));
+      const restaged = records.map((record) => restage_record(store, record, staging_namespace));
       // A job may still name an image deleted before the export; the stale reference is dropped.
       const staged =
         store === "generation_jobs"
@@ -458,9 +653,10 @@ export async function import_archive(options: ImportArchiveOptions): Promise<Imp
             }))
           : restaged;
 
-      await with_transaction(database, [store], async (transaction) => {
+      const physical_store = physical_store_for(store);
+      await with_transaction(database, [physical_store], async (transaction) => {
         for (const record of staged) {
-          await repositories[store].create(namespace, record as never, transaction);
+          await repositories[store].create(staging_namespace, record as never, transaction);
         }
       });
 
@@ -520,7 +716,8 @@ export async function import_archive(options: ImportArchiveOptions): Promise<Imp
     }
 
     for (const store of ARCHIVE_RECORD_STORES) {
-      if (manifest.record_counts[store] !== record_counts[store]) {
+      const expected_count = manifest.record_counts[store] ?? 0;
+      if (expected_count !== record_counts[store]) {
         throw new ArchiveImportError(
           "count_mismatch",
           `Declared record count for ${store} does not match the archive contents`,
@@ -535,26 +732,32 @@ export async function import_archive(options: ImportArchiveOptions): Promise<Imp
     }
 
     assert_not_aborted(signal);
-    await merge_staged_records(database, repositories, namespace, options.namespace);
+    await merge_staged_records(database, repositories, staging_namespace, options.namespace);
 
     await close_quietly(zip_reader);
     return { manifest, asset_count };
   } catch (error) {
-    await rollback_staged_records(database, repositories, namespace);
-    await rollback_image_blobs(repositories.image_blobs, blob_deltas);
-    await close_quietly(zip_reader);
+    try {
+      await rollback_staged_records(database, staging_namespace);
+    } finally {
+      try {
+        await rollback_image_blobs(database, repositories.image_blobs, blob_deltas);
+      } finally {
+        await close_quietly(zip_reader);
+      }
+    }
     if (error instanceof ArchiveImportError) {
-      throw new ArchiveImportError(error.reason, error.message, namespace);
+      throw new ArchiveImportError(error.reason, error.message, staging_namespace);
     }
     if (is_abort_error(error) || signal?.aborted === true) {
-      throw new ArchiveImportError("cancelled", "Import was cancelled", namespace);
+      throw new ArchiveImportError("cancelled", "Import was cancelled", staging_namespace);
     }
     // Any other failure (a corrupt compressed stream, a bad CRC caught by zip.js itself, etc.)
     // still means the archive is not trustworthy; report it through the same typed contract.
     throw new ArchiveImportError(
       "invalid_input",
       `Archive could not be imported: ${error instanceof Error ? error.message : String(error)}`,
-      namespace,
+      staging_namespace,
     );
   }
 }

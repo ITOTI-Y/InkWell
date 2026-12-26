@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { Uuid } from "@tavern-canvas/contracts";
-import { Plus, Shuffle } from "lucide-vue-next";
+import { Plus, Search, Shuffle, Trash2 } from "lucide-vue-next";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppButton from "../../components/AppButton.vue";
-import AppIcon from "../../components/AppIcon.vue";
+import AppCheckbox from "../../components/AppCheckbox.vue";
+import AppInput from "../../components/AppInput.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
+import IconButton from "../../components/IconButton.vue";
 import StateSurface from "../../components/StateSurface.vue";
 import type { PromptPresetSummary } from "../../contracts/ui_capabilities.js";
-import styles from "./prompt_styles.js";
 
 const props = defineProps<{
   readonly presets: readonly PromptPresetSummary[];
@@ -44,13 +45,17 @@ const filtered = computed(() => {
   if (!needle) {
     return props.presets;
   }
-  return props.presets.filter((preset) => preset.display_name.toLowerCase().includes(needle));
+  return props.presets.filter(
+    (preset) =>
+      preset.display_name.toLowerCase().includes(needle) ||
+      (preset.group ?? "").toLowerCase().includes(needle),
+  );
 });
 
 const groups = computed(() => {
   const map = new Map<string | null, PromptPresetSummary[]>();
   for (const preset of filtered.value) {
-    const key = preset.group;
+    const key = preset.group !== null && preset.group.trim() !== "" ? preset.group.trim() : null;
     const list = map.get(key) ?? [];
     list.push(preset);
     map.set(key, list);
@@ -95,90 +100,106 @@ function confirm_bulk_delete(): void {
 </script>
 
 <template>
-  <div :class="styles.preset_browser" data-testid="preset-browser">
-    <div :class="styles.section_header">
-      <span :class="styles.section_title">{{ t("prompt.preset_browser.title") }}</span>
-      <AppButton
-        :label="t('prompt.preset_browser.new_preset_action')"
-        :icon="Plus"
-        variant="secondary"
-        data-testid="new-preset"
-        @click="emit('new-preset')"
+  <div class="flex flex-1 flex-col min-h-0 overflow-hidden" data-testid="preset-browser">
+    <div class="iw-rail-head">
+      <div class="iw-rail-title-row">
+        <span class="iw-rail-label">{{ t("prompt.preset_browser.title") }}</span>
+        <div class="iw-row gap-1.5">
+          <span class="iw-badge iw-badge--pill iw-num">{{ filtered.length }}</span>
+          <AppButton
+            :label="t('prompt.preset_browser.new_preset_action')"
+            :icon="Plus"
+            variant="soft"
+            size="xs"
+            data-testid="new-preset"
+            @click="emit('new-preset')"
+          />
+        </div>
+      </div>
+
+      <AppInput
+        v-model="query"
+        type="search"
+        size="sm"
+        :leading-icon="Search"
+        :placeholder="t('prompt.preset_browser.search_placeholder')"
+        :aria-label="t('prompt.preset_browser.search_placeholder')"
+        data-testid="preset-search"
       />
+
+      <div
+        v-if="bulk_selected.size > 0"
+        class="iw-toolbar rounded-[10px] bg-[var(--iw-accent-soft)] px-2.5 py-2 justify-between"
+      >
+        <span class="iw-num text-[12px] font-semibold">
+          {{ t("assets.selected_count", { n: bulk_selected.size }) }}
+        </span>
+        <AppButton
+          :label="t('prompt.preset_browser.bulk_delete_action')"
+          :icon="Trash2"
+          variant="destructive"
+          size="xs"
+          data-testid="bulk-delete-action"
+          @click="bulk_delete_open = true"
+        />
+      </div>
     </div>
 
-    <input
-      v-model="query"
-      type="search"
-      :class="styles.search_input"
-      data-testid="preset-search"
-      :placeholder="t('prompt.preset_browser.search_placeholder')"
-      :aria-label="t('prompt.preset_browser.search_placeholder')"
-    />
+    <div class="iw-rail-body">
+      <StateSurface
+        :status="surface_status"
+        :empty-title="t('prompt.preset_browser.empty_title')"
+        :empty-message="t('prompt.preset_browser.empty_description')"
+        :error-message="t('prompt.preset_browser.load_error')"
+        min-height="140px"
+      >
+        <div v-for="[group_key, group_presets] in groups" :key="group_key ?? '__ungrouped__'">
+          <div class="flex items-center justify-between gap-2 px-2 pt-2.5 pb-1">
+            <span class="text-[11.5px] font-semibold text-[var(--iw-text-muted)]">
+              {{ group_key ?? t("prompt.preset_browser.ungrouped_label") }} ({{
+                group_presets.length
+              }})
+            </span>
+            <span data-testid="random-group">
+              <IconButton
+                :icon="Shuffle"
+                size="sm"
+                :label="t('prompt.preset_browser.random_group_action')"
+                @click="pick_random(group_presets)"
+              />
+            </span>
+          </div>
 
-    <button
-      v-if="bulk_selected.size > 0"
-      type="button"
-      class="tc-interactive"
-      :class="styles.bulk_delete_button"
-      data-testid="bulk-delete-action"
-      @click="bulk_delete_open = true"
-    >
-      {{ t("prompt.preset_browser.bulk_delete_action") }} ({{ bulk_selected.size }})
-    </button>
-
-    <StateSurface
-      :status="surface_status"
-      :empty-title="t('prompt.preset_browser.empty_title')"
-      :empty-message="t('prompt.preset_browser.empty_description')"
-      :error-message="t('prompt.preset_browser.load_error')"
-    >
-      <div v-for="[group_key, group_presets] in groups" :key="group_key ?? '__ungrouped__'">
-        <div :class="styles.group_header">
-          <span>{{ group_key ?? t("prompt.preset_browser.ungrouped_label") }}</span>
-          <button
-            type="button"
-            class="tc-interactive"
-            :class="styles.icon_text_button"
-            :aria-label="t('prompt.preset_browser.random_group_action')"
-            data-testid="random-group"
-            @click="pick_random(group_presets)"
-          >
-            <AppIcon :icon="Shuffle" :size="14" />
-          </button>
-        </div>
-        <ul :class="styles.preset_list">
-          <li
-            v-for="preset in group_presets"
-            :key="preset.id"
-            :class="[
-              styles.preset_row,
-              preset.id === props.selectedPresetId && styles.preset_row_selected,
-            ]"
-            data-testid="preset-row"
-          >
-            <input
-              type="checkbox"
-              :checked="bulk_selected.has(preset.id)"
-              :aria-label="preset.display_name"
-              data-testid="preset-bulk-checkbox"
-              @change="
-                (event) => toggle_bulk(preset.id, (event.target as HTMLInputElement).checked)
-              "
-            />
-            <button
-              type="button"
-              class="tc-interactive"
-              :class="styles.preset_name_button"
-              data-testid="preset-select"
-              @click="emit('select', preset.id)"
+          <ul class="list-none m-0 p-0 flex flex-col gap-0.5">
+            <li
+              v-for="preset in group_presets"
+              :key="preset.id"
+              class="iw-rail-item"
+              :class="preset.id === props.selectedPresetId && 'is-active'"
+              data-testid="preset-row"
             >
-              {{ preset.display_name }}
-            </button>
-          </li>
-        </ul>
-      </div>
-    </StateSurface>
+              <div class="shrink-0" @click.stop>
+                <AppCheckbox
+                  :model-value="bulk_selected.has(preset.id)"
+                  :label="preset.display_name"
+                  label-hidden
+                  data-testid="preset-bulk-checkbox"
+                  @update:model-value="(checked) => toggle_bulk(preset.id, checked)"
+                />
+              </div>
+              <button
+                type="button"
+                class="flex-1 min-w-0 bg-transparent border-0 text-left p-0 text-inherit truncate cursor-pointer"
+                data-testid="preset-select"
+                @click="emit('select', preset.id)"
+              >
+                <span class="iw-rail-item-title block">{{ preset.display_name }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </StateSurface>
+    </div>
 
     <ConfirmDialog
       :open="bulk_delete_open"
@@ -192,7 +213,6 @@ function confirm_bulk_delete(): void {
       :description="t('prompt.preset_browser.bulk_delete_confirm_description')"
       :confirm-label="t('confirmations.destructive.default_confirm_action')"
       :cancel-label="t('confirmations.destructive.default_cancel_action')"
-      data-testid="bulk-delete-confirm"
       @update:open="(open) => (bulk_delete_open = open)"
       @confirm="confirm_bulk_delete"
     />

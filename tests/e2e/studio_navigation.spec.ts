@@ -12,7 +12,7 @@ import {
 } from "./studio_harness_utils.js";
 
 const ROUTE_MARKERS: Readonly<Record<(typeof ROUTES)[number], string>> = {
-  gallery: '[class*="galleryView"]',
+  gallery: '[data-testid="gallery-view"]',
   settings: '[data-testid="settings-view"]',
 };
 
@@ -48,11 +48,10 @@ test.describe("Studio navigation: desktop tabs", () => {
 
   test("moves between settings sections inside the Settings route", async ({ page }) => {
     await goto_studio(page, { viewport: DESKTOP_LARGE });
-    await open_settings_section(page, "Prompt presets");
-    await expect(page.locator('[data-testid="preset-browser"]')).toBeVisible();
-    await open_settings_section(page, "Diagnostics");
+    await open_settings_section(page, "Image providers");
+    await expect(page.locator('[data-testid="diagnostics-view"]')).toHaveCount(0);
+    await open_settings_section(page, "General");
     await expect(page.locator('[data-testid="diagnostics-view"]')).toBeVisible();
-    await expect(page.locator('[data-testid="preset-browser"]')).toHaveCount(0);
   });
 });
 

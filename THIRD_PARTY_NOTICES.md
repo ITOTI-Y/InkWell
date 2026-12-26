@@ -9,18 +9,27 @@ apply to anything listed here.
 
 These are the third party libraries whose code is present in the shipped `dist/` bundle.
 
-| Package                 | Version | License      |
-| ----------------------- | ------- | ------------ |
-| `vue`                   | 3.5.40  | MIT          |
-| `vue-i18n`              | 11.4.8  | MIT          |
-| `reka-ui`               | 2.10.1  | MIT          |
-| `lucide-vue-next`       | 1.0.0   | ISC          |
-| `@tanstack/vue-virtual` | 3.13.35 | MIT          |
-| `zod`                   | 4.4.3   | MIT          |
-| `@noble/hashes`         | 2.2.0   | MIT          |
-| `idb`                   | 8.0.3   | ISC          |
-| `@zip.js/zip.js`        | 2.8.34  | BSD-3-Clause |
-| `@msgpack/msgpack`      | 3.1.3   | ISC          |
+| Package                    | Version | License      |
+| -------------------------- | ------- | ------------ |
+| `vue`                      | 3.5.40  | MIT          |
+| `vue-i18n`                 | 11.4.8  | MIT          |
+| `pinia`                    | 4.1.1   | MIT          |
+| `@ark-ui/vue`              | 5.40.3  | MIT          |
+| `tailwindcss`              | 4.3.5   | MIT          |
+| `@codemirror/autocomplete` | 6.20.4  | MIT          |
+| `@codemirror/commands`     | 6.11.2  | MIT          |
+| `@codemirror/lang-json`    | 6.0.2   | MIT          |
+| `@codemirror/language`     | 6.13.1  | MIT          |
+| `@codemirror/state`        | 6.7.6   | MIT          |
+| `@codemirror/view`         | 6.44.5  | MIT          |
+| `@lezer/highlight`         | 1.2.5   | MIT          |
+| `lucide-vue-next`          | 1.0.0   | ISC          |
+| `@tanstack/vue-virtual`    | 3.13.35 | MIT          |
+| `zod`                      | 4.4.3   | MIT          |
+| `@noble/hashes`            | 2.2.0   | MIT          |
+| `idb`                      | 8.0.3   | ISC          |
+| `@zip.js/zip.js`           | 2.8.34  | BSD-3-Clause |
+| `@msgpack/msgpack`         | 3.1.3   | ISC          |
 
 ## Geist font
 

@@ -16,31 +16,48 @@ import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
 import IconButton from "../../components/IconButton.vue";
 import NumberStepper from "../../components/NumberStepper.vue";
-import OpeningSectionSwitch from "./OpeningSectionSwitch.vue";
-import type { OpeningSection } from "./opening_section.js";
-import styles from "./opening_styles.js";
-import type { OpeningStore } from "./use_opening_store.js";
+import {
+  CrudRail,
+  PageHeader,
+  SplitWorkspace,
+  type CrudRailItem,
+} from "../../components/layout/index.js";
+import { useOpeningStore } from "../../stores/index.js";
 
 const props = defineProps<{
-  readonly store: OpeningStore;
   readonly templates: readonly OpeningTemplate[];
-  readonly saveError: string | null;
 }>();
 
-const section = defineModel<OpeningSection>("section", { required: true });
-
 const { t } = useI18n();
+const opening_store = useOpeningStore();
 
 const selected_id = ref<string>(BUILTIN_TEMPLATE_ID);
+const detail_open = ref(true);
+
 const template = computed<OpeningTemplate | null>(
   () => props.templates.find((item) => item.id === selected_id.value) ?? props.templates[0] ?? null,
 );
 const editable = computed(() => template.value !== null && !template.value.builtin);
 
+const rail_items = computed<readonly CrudRailItem[]>(() =>
+  props.templates.map((item) => ({
+    id: item.id,
+    title: item.display_name,
+    subtitle: item.builtin
+      ? t("opening.templates.builtin_meta", { n: item.steps.length })
+      : t("opening.templates.meta", { n: item.steps.length }),
+  })),
+);
+
 const output_options = computed(() => [
   { value: "entries", label: t("opening.templates.output_entries") },
   { value: "message", label: t("opening.templates.output_message") },
 ]);
+
+function select_template(id: string): void {
+  selected_id.value = id;
+  detail_open.value = true;
+}
 
 async function copy_of(source: OpeningTemplate | null): Promise<void> {
   const steps: OpeningStep[] =
@@ -66,13 +83,14 @@ async function copy_of(source: OpeningTemplate | null): Promise<void> {
     created_at: new Date().toISOString(),
     steps,
   };
-  await props.store.add(item);
+  await opening_store.add(item);
   selected_id.value = item.id;
+  detail_open.value = true;
 }
 
 function edit(change: (item: OpeningTemplate) => void, debounce = false): void {
   if (template.value !== null && editable.value) {
-    props.store.edit(template.value, change, { debounce });
+    opening_store.edit(template.value, change, { debounce });
   }
 }
 
@@ -132,7 +150,7 @@ const confirm_delete = ref(false);
 async function delete_template(): Promise<void> {
   const current = template.value;
   if (current !== null && !current.builtin) {
-    await props.store.remove(current.id);
+    await opening_store.remove(current.id);
     confirm_delete.value = false;
     selected_id.value = BUILTIN_TEMPLATE_ID;
   }
@@ -140,175 +158,197 @@ async function delete_template(): Promise<void> {
 </script>
 
 <template>
-  <div :class="styles.layout">
-    <aside :class="styles.aside" :aria-label="t('opening.templates.list_label')">
+  <SplitWorkspace
+    v-model:detail-open="detail_open"
+    mode="drawer"
+    :rail-aria-label="t('opening.templates.list_label')"
+    :back-label="t('opening.templates.list_title')"
+    :detail-title="template?.display_name ?? t('opening.templates.list_title')"
+  >
+    <template #rail>
+      <CrudRail
+        :title="t('opening.templates.list_title')"
+        :items="rail_items"
+        :selected-id="template?.id ?? null"
+        :searchable="false"
+        :new-label="t('opening.templates.new')"
+        @select="select_template"
+        @create="() => void copy_of(null)"
+      />
+    </template>
+
+    <template #drawer-actions>
       <AppButton
-        :class="styles.aside_new"
         :icon="Plus"
         :label="t('opening.templates.new')"
-        @click="copy_of(null)"
+        variant="soft"
+        size="xs"
+        @click="() => void copy_of(null)"
       />
-      <div :class="styles.aside_title">{{ t("opening.templates.list_title") }}</div>
-      <button
-        v-for="item in templates"
-        :key="item.id"
-        type="button"
-        class="tc-interactive"
-        :class="styles.item"
-        :aria-current="item.id === template?.id ? 'true' : undefined"
-        @click="selected_id = item.id"
-      >
-        <span :class="styles.item_name">{{ item.display_name }}</span>
-        <span :class="styles.item_meta">{{
-          item.builtin
-            ? t("opening.templates.builtin_meta", { n: item.steps.length })
-            : t("opening.templates.meta", { n: item.steps.length })
-        }}</span>
-      </button>
-    </aside>
+    </template>
 
-    <div :class="styles.work">
-      <div v-if="template !== null" :class="styles.work_inner">
-        <div :class="styles.topline">
-          <OpeningSectionSwitch v-model="section" />
-          <span :class="styles.spacer" />
+    <div v-if="template !== null" class="iw-main-inner">
+      <p v-if="opening_store.save_error !== null" class="iw-field-error m-0" role="alert">
+        {{ t("opening.errors.save", { reason: opening_store.save_error }) }}
+      </p>
+
+      <PageHeader
+        :title="template.display_name"
+        :subtitle="editable ? t('opening.templates.hint') : t('opening.templates.builtin_hint')"
+        :badge="
+          template.builtin
+            ? t('opening.templates.builtin_meta', { n: template.steps.length })
+            : t('opening.templates.meta', { n: template.steps.length })
+        "
+        :badge-variant="template.builtin ? 'accent' : 'default'"
+      >
+        <template #actions>
           <AppButton
             :icon="Copy"
             :label="t('opening.templates.copy')"
-            variant="ghost"
-            @click="copy_of(template)"
+            :variant="editable ? 'soft' : 'primary'"
+            size="sm"
+            @click="() => void copy_of(template)"
           />
-          <IconButton
+          <AppButton
             v-if="editable"
             :icon="Trash2"
             :label="t('opening.templates.delete')"
-            destructive
+            variant="destructive"
+            size="sm"
             @click="confirm_delete = true"
           />
-        </div>
-        <p v-if="saveError !== null" :class="styles.error" role="alert">
-          {{ t("opening.errors.save", { reason: saveError }) }}
-        </p>
+        </template>
+      </PageHeader>
 
-        <div :class="styles.work_head">
-          <h1 v-if="!editable" :class="styles.work_title">{{ template.display_name }}</h1>
-          <FieldGroup v-else :label="t('opening.templates.name_label')">
-            <template #default="{ fieldId }">
+      <FieldGroup v-if="editable" :label="t('opening.templates.name_label')">
+        <template #default="{ fieldId }">
+          <input
+            :id="fieldId"
+            :value="template.display_name"
+            class="iw-input max-w-[420px]"
+            maxlength="60"
+            @input="
+              edit((item) => {
+                item.display_name = ($event.target as HTMLInputElement).value;
+              }, true)
+            "
+          />
+        </template>
+      </FieldGroup>
+
+      <div class="iw-stack iw-stack--sm">
+        <article v-for="(step, index) in template.steps" :key="step.id" class="iw-card !p-4">
+          <div class="grid grid-cols-1 md:grid-cols-[32px_minmax(0,1fr)_216px] gap-3.5 items-start">
+            <span
+              class="inline-grid place-items-center w-8 h-8 rounded-[10px] bg-[var(--iw-accent-soft)] text-[var(--iw-accent-text)] iw-mono text-[13px] font-semibold"
+            >
+              {{ index + 1 }}
+            </span>
+
+            <div class="iw-stack iw-stack--xs min-w-0">
               <input
-                :id="fieldId"
-                :value="template.display_name"
-                :class="styles.input"
-                maxlength="60"
+                :value="step.name"
+                class="iw-input"
+                maxlength="40"
+                :disabled="!editable"
+                :aria-label="t('opening.templates.step_name', { n: index + 1 })"
                 @input="
-                  edit((item) => {
-                    item.display_name = ($event.target as HTMLInputElement).value;
-                  }, true)
+                  edit_step(
+                    index,
+                    (item) => {
+                      item.name = ($event.target as HTMLInputElement).value;
+                    },
+                    true,
+                  )
                 "
               />
-            </template>
-          </FieldGroup>
-          <p :class="styles.work_description">
-            {{ editable ? t("opening.templates.hint") : t("opening.templates.builtin_hint") }}
-          </p>
-        </div>
-
-        <div v-for="(step, index) in template.steps" :key="step.id" :class="styles.template_step">
-          <span :class="styles.template_number">{{ index + 1 }}</span>
-          <div :class="styles.template_fields">
-            <input
-              :value="step.name"
-              :class="styles.input"
-              maxlength="40"
-              :disabled="!editable"
-              :aria-label="t('opening.templates.step_name', { n: index + 1 })"
-              @input="
-                edit_step(
-                  index,
-                  (item) => {
-                    item.name = ($event.target as HTMLInputElement).value;
-                  },
-                  true,
-                )
-              "
-            />
-            <textarea
-              :value="step.instruction"
-              :class="styles.text_area_small"
-              maxlength="2000"
-              :disabled="!editable"
-              :aria-label="t('opening.templates.step_instruction', { n: index + 1 })"
-              :placeholder="t('opening.templates.instruction_placeholder')"
-              @input="
-                edit_step(
-                  index,
-                  (item) => {
-                    item.instruction = ($event.target as HTMLTextAreaElement).value;
-                  },
-                  true,
-                )
-              "
-            />
-          </div>
-          <div :class="styles.template_side">
-            <span :class="styles.hint">{{ t("opening.templates.rounds_label") }}</span>
-            <NumberStepper
-              :model-value="step.max_rounds"
-              :label="t('opening.templates.rounds_label')"
-              :increment-label="t('opening.templates.rounds_up')"
-              :decrement-label="t('opening.templates.rounds_down')"
-              :min="0"
-              :max="MAX_ROUNDS"
-              :disabled="!editable"
-              @update:model-value="
-                (value) =>
-                  edit_step(index, (item) => {
-                    item.max_rounds = value ?? 0;
-                  })
-              "
-            />
-            <AppSelect
-              :model-value="step.output"
-              :options="output_options"
-              :placeholder="t('opening.templates.output_label')"
-              :aria-label="t('opening.templates.output_label')"
-              :disabled="!editable"
-              @update:model-value="(value) => set_output(index, value)"
-            />
-            <div v-if="editable" :class="styles.row">
-              <IconButton
-                :icon="ArrowUp"
-                :label="t('opening.templates.move_up')"
-                size="sm"
-                :disabled="index === 0"
-                @click="move(index, -1)"
-              />
-              <IconButton
-                :icon="ArrowDown"
-                :label="t('opening.templates.move_down')"
-                size="sm"
-                :disabled="index === template.steps.length - 1"
-                @click="move(index, 1)"
-              />
-              <IconButton
-                :icon="Trash2"
-                :label="t('opening.templates.remove_step')"
-                size="sm"
-                destructive
-                :disabled="template.steps.length === 1"
-                @click="remove_step(index)"
+              <textarea
+                :value="step.instruction"
+                class="iw-textarea !min-h-[68px]"
+                maxlength="2000"
+                :disabled="!editable"
+                :aria-label="t('opening.templates.step_instruction', { n: index + 1 })"
+                :placeholder="t('opening.templates.instruction_placeholder')"
+                @input="
+                  edit_step(
+                    index,
+                    (item) => {
+                      item.instruction = ($event.target as HTMLTextAreaElement).value;
+                    },
+                    true,
+                  )
+                "
               />
             </div>
-          </div>
-        </div>
 
-        <div v-if="editable" :class="styles.row">
-          <AppButton
-            :icon="Plus"
-            :label="t('opening.templates.add_step')"
-            :disabled="template.steps.length >= MAX_STEPS"
-            @click="add_step"
-          />
-        </div>
+            <div class="iw-stack iw-stack--xs">
+              <div class="iw-row iw-row--between">
+                <span class="iw-hint">{{ t("opening.templates.rounds_label") }}</span>
+                <NumberStepper
+                  :model-value="step.max_rounds"
+                  :label="t('opening.templates.rounds_label')"
+                  :increment-label="t('opening.templates.rounds_up')"
+                  :decrement-label="t('opening.templates.rounds_down')"
+                  :min="0"
+                  :max="MAX_ROUNDS"
+                  :disabled="!editable"
+                  @update:model-value="
+                    (value) =>
+                      edit_step(index, (item) => {
+                        item.max_rounds = value ?? 0;
+                      })
+                  "
+                />
+              </div>
+
+              <AppSelect
+                size="sm"
+                :model-value="step.output"
+                :options="output_options"
+                :placeholder="t('opening.templates.output_label')"
+                :aria-label="t('opening.templates.output_label')"
+                :disabled="!editable"
+                @update:model-value="(value) => set_output(index, value)"
+              />
+
+              <div v-if="editable" class="iw-row justify-end gap-1">
+                <IconButton
+                  :icon="ArrowUp"
+                  :label="t('opening.templates.move_up')"
+                  size="sm"
+                  :disabled="index === 0"
+                  @click="move(index, -1)"
+                />
+                <IconButton
+                  :icon="ArrowDown"
+                  :label="t('opening.templates.move_down')"
+                  size="sm"
+                  :disabled="index === template.steps.length - 1"
+                  @click="move(index, 1)"
+                />
+                <IconButton
+                  :icon="Trash2"
+                  :label="t('opening.templates.remove_step')"
+                  size="sm"
+                  destructive
+                  :disabled="template.steps.length === 1"
+                  @click="remove_step(index)"
+                />
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div v-if="editable" class="iw-row">
+        <AppButton
+          :icon="Plus"
+          :label="t('opening.templates.add_step')"
+          variant="soft"
+          :disabled="template.steps.length >= MAX_STEPS"
+          @click="add_step"
+        />
       </div>
     </div>
 
@@ -318,7 +358,7 @@ async function delete_template(): Promise<void> {
       :description="t('opening.templates.delete_description')"
       :confirm-label="t('common.actions.delete')"
       :cancel-label="t('common.actions.cancel')"
-      @confirm="delete_template"
+      @confirm="() => void delete_template()"
     />
-  </div>
+  </SplitWorkspace>
 </template>

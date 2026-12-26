@@ -1,10 +1,37 @@
-import type { DBSchema as IdbDBSchema, IDBPDatabase, IDBPTransaction } from "idb";
+import { unwrap, type DBSchema as IdbDBSchema, type IDBPDatabase, type IDBPTransaction } from "idb";
 import { ProviderErrorSchema } from "@tavern-canvas/contracts";
 import { z } from "zod";
 
 export const DATABASE_NAME = "tavern_canvas_v3" as const;
-export const DATABASE_VERSION = 12 as const;
+export const DATABASE_VERSION = 13 as const;
 export const MAX_NAMESPACE_LENGTH = 128 as const;
+
+export const ASSET_CATEGORIES = [
+  "prompt_preset",
+  "workflow",
+  "vibe",
+  "character",
+  "outfit",
+  "lora",
+  "prompt_tag",
+  "creation",
+  "opening",
+] as const;
+export type AssetRecordCategory = (typeof ASSET_CATEGORIES)[number];
+export const AssetRecordCategorySchema = z.enum(ASSET_CATEGORIES);
+
+export const LEGACY_STORE_TO_ASSET_CATEGORY = {
+  prompt_presets: "prompt_preset",
+  comfy_workflows: "workflow",
+  novelai_vibes: "vibe",
+  character_profiles: "character",
+  outfit_profiles: "outfit",
+  lora_profiles: "lora",
+  prompt_tag_presets: "prompt_tag",
+  creation_records: "creation",
+  opening_records: "opening",
+} as const satisfies Record<string, AssetRecordCategory>;
+export type LegacyAssetStoreName = keyof typeof LEGACY_STORE_TO_ASSET_CATEGORY;
 
 interface StoreDefinition {
   readonly key_path: string;
@@ -21,31 +48,20 @@ export const STORE_DEFINITIONS = {
     indexes: ["namespace", "provider_id", "updated_at"],
     since_version: 1,
   },
-  prompt_presets: {
+  assets: {
     key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 1,
+    indexes: ["namespace", "category", "updated_at"],
+    since_version: 13,
   },
-  comfy_workflows: {
+  settings_documents: {
     key_path: "record_key",
     indexes: ["namespace", "updated_at"],
-    since_version: 1,
+    since_version: 13,
   },
-  novelai_vibes: {
+  custom_vocabulary_tags: {
     key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 1,
-  },
-  character_profiles: {
-    key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 1,
-    reset_version: 9,
-  },
-  regex_rules: {
-    key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 1,
+    indexes: ["namespace", "tag", "updated_at"],
+    since_version: 13,
   },
   vocabulary_packages: {
     key_path: "record_key",
@@ -87,32 +103,6 @@ export const STORE_DEFINITIONS = {
     indexes: ["namespace", "updated_at"],
     since_version: 4,
   },
-  outfit_profiles: {
-    key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 5,
-    reset_version: 9,
-  },
-  lora_profiles: {
-    key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 6,
-  },
-  prompt_tag_presets: {
-    key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 7,
-  },
-  creation_records: {
-    key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 11,
-  },
-  opening_records: {
-    key_path: "record_key",
-    indexes: ["namespace", "updated_at"],
-    since_version: 12,
-  },
 } as const satisfies Record<string, StoreDefinition>;
 
 /** Stores dropped from the schema; upgrades delete them from databases created before. */
@@ -123,24 +113,127 @@ const REMOVED_STORES = [
   "migration_journal",
   "legacy_preferences",
   "llm_connections",
+  "regex_rules",
 ] as const;
+
+interface LegacyAssetStoreMigration {
+  readonly store_name: LegacyAssetStoreName;
+  readonly category: AssetRecordCategory;
+  readonly reset_version?: number;
+}
+
+const LEGACY_ASSET_STORE_MIGRATIONS: readonly LegacyAssetStoreMigration[] = [
+  { store_name: "prompt_presets", category: "prompt_preset" },
+  { store_name: "comfy_workflows", category: "workflow" },
+  { store_name: "novelai_vibes", category: "vibe" },
+  { store_name: "character_profiles", category: "character", reset_version: 9 },
+  { store_name: "outfit_profiles", category: "outfit", reset_version: 9 },
+  { store_name: "lora_profiles", category: "lora" },
+  { store_name: "prompt_tag_presets", category: "prompt_tag" },
+  { store_name: "creation_records", category: "creation" },
+  { store_name: "opening_records", category: "opening" },
+];
 
 export type StoreName = keyof typeof STORE_DEFINITIONS;
 export type NamespacedStoreName = Exclude<StoreName, "image_blobs" | "image_thumbnails">;
+export type UuidNamespacedStoreName = Exclude<
+  NamespacedStoreName,
+  "assets" | "settings_documents" | "custom_vocabulary_tags"
+>;
 export type BusinessStoreName = Exclude<NamespacedStoreName, "generation_jobs">;
 
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
-const json_value_schema: z.ZodType<JsonValue> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(json_value_schema),
-    z.record(z.string(), json_value_schema),
-  ]),
+// `token(?!s)` excludes plural quantity fields such as `max_tokens` but still matches singular
+// credential keys (apitoken, accesstoken, refreshtoken).
+const secret_key_pattern =
+  /(credential|secret|token(?!s)|authorization|auth|header|apikey|password|passwd|privatekey|accesskey|refreshtoken)/u;
+
+function validate_and_clone_json(
+  value: unknown,
+  path: string,
+  check_secrets: boolean,
+  seen: WeakSet<object>,
+): JsonValue {
+  if (value === null || typeof value === "string" || typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "number") {
+    if (Number.isFinite(value)) {
+      return value;
+    }
+    throw new TypeError(`${path} must contain finite JSON numbers`);
+  }
+  if (typeof value !== "object") {
+    throw new TypeError(`${path} must be JSON serializable`);
+  }
+  if (
+    (typeof Blob !== "undefined" && value instanceof Blob) ||
+    value instanceof ArrayBuffer ||
+    value instanceof Date ||
+    value instanceof Map ||
+    value instanceof Set
+  ) {
+    throw new TypeError(`${path} must not contain structured non-JSON values`);
+  }
+  if (seen.has(value)) {
+    throw new TypeError(`${path} must not contain cycles`);
+  }
+  seen.add(value);
+  try {
+    if (Array.isArray(value)) {
+      const cloned = new Array<JsonValue>(value.length);
+      for (let index = 0; index < value.length; index += 1) {
+        cloned[index] = validate_and_clone_json(
+          value[index],
+          `${path}[${String(index)}]`,
+          check_secrets,
+          seen,
+        );
+      }
+      return cloned;
+    }
+    const prototype: unknown = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new TypeError(`${path} must contain plain objects`);
+    }
+    const cloned: Record<string, JsonValue> = {};
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== "string") {
+        throw new TypeError(`${path} must not contain symbol keys`);
+      }
+      if (check_secrets) {
+        const normalized_key = key.toLowerCase().replace(/[^a-z0-9]/gu, "");
+        if (secret_key_pattern.test(normalized_key)) {
+          throw new TypeError(`${path}.${key} contains a credential-like field`);
+        }
+      }
+      cloned[key] = validate_and_clone_json(
+        (value as Record<string, unknown>)[key],
+        `${path}.${key}`,
+        check_secrets,
+        seen,
+      );
+    }
+    return cloned;
+  } finally {
+    seen.delete(value);
+  }
+}
+
+function is_valid_json_value(value: unknown): value is JsonValue {
+  try {
+    validate_and_clone_json(value, "payload", false, new WeakSet<object>());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const json_value_schema: z.ZodType<JsonValue> = z.custom<JsonValue>(
+  is_valid_json_value,
+  "payload must be serializable JSON",
 );
 
 const uuid_pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
@@ -184,6 +277,11 @@ export const ProviderProfileSchema = namespaced_schema({
 });
 export type ProviderProfile = z.infer<typeof ProviderProfileSchema>;
 
+export const AssetRecordSchema = namespaced_schema({
+  category: AssetRecordCategorySchema,
+});
+export type AssetRecord = z.infer<typeof AssetRecordSchema>;
+
 export const PromptPresetSchema = namespaced_schema({});
 export type PromptPreset = z.infer<typeof PromptPresetSchema>;
 
@@ -213,8 +311,50 @@ export type CreationRecord = z.infer<typeof CreationRecordSchema>;
 export const OpeningRecordSchema = namespaced_schema({});
 export type OpeningRecord = z.infer<typeof OpeningRecordSchema>;
 
-export const RegexRuleSchema = namespaced_schema({});
-export type RegexRule = z.infer<typeof RegexRuleSchema>;
+export const SettingsDocumentKeySchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .regex(
+    /^[A-Za-z0-9._-]+$/u,
+    "settings document key must contain only letters, digits, '.', '_' or '-'",
+  );
+export type SettingsDocumentKey = z.infer<typeof SettingsDocumentKeySchema>;
+
+export const SettingsDocumentSchema = z.strictObject({
+  schema_version: z.literal(1),
+  key: SettingsDocumentKeySchema,
+  namespace: NamespaceSchema,
+  record_key: z.string().min(1),
+  created_at: TimestampSchema,
+  updated_at: TimestampSchema,
+  payload: json_value_schema,
+});
+export type SettingsDocument = z.infer<typeof SettingsDocumentSchema>;
+
+export const CustomVocabularyTagNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(256)
+  .refine((value) => !value.includes("\u0000"), "tag must not contain NUL");
+export type CustomVocabularyTagName = z.infer<typeof CustomVocabularyTagNameSchema>;
+
+export const CustomVocabularyTagSchema = z.strictObject({
+  schema_version: z.literal(1),
+  namespace: NamespaceSchema,
+  tag: CustomVocabularyTagNameSchema,
+  record_key: z.string().min(1),
+  translation: z.string().trim().max(512).optional(),
+  aliases: z.array(z.string().trim().min(1).max(256)).max(32).default([]),
+  category: z.string().trim().max(64).optional(),
+  popularity: z.number().int().nonnegative().default(0),
+  description: z.string().trim().max(4_096).optional(),
+  created_at: TimestampSchema,
+  updated_at: TimestampSchema,
+});
+export type CustomVocabularyTag = z.infer<typeof CustomVocabularyTagSchema>;
 
 export const VocabularyPackageSchema = namespaced_schema({
   data_version: data_version_schema,
@@ -321,11 +461,11 @@ export type NamespacedRecord = {
 
 export type BusinessRecord =
   | ProviderProfile
+  | AssetRecord
   | PromptPreset
   | ComfyWorkflow
   | NovelAiVibe
   | CharacterProfile
-  | RegexRule
   | VocabularyPackage
   | VocabularyShard
   | ImageRecord
@@ -342,11 +482,9 @@ export type GenerationJobRecord = GenerationJob;
 
 export type RecordByStore = {
   provider_profiles: ProviderProfile;
-  prompt_presets: PromptPreset;
-  comfy_workflows: ComfyWorkflow;
-  novelai_vibes: NovelAiVibe;
-  character_profiles: CharacterProfile;
-  regex_rules: RegexRule;
+  assets: AssetRecord;
+  settings_documents: SettingsDocument;
+  custom_vocabulary_tags: CustomVocabularyTag;
   vocabulary_packages: VocabularyPackage;
   vocabulary_shards: VocabularyShard;
   image_records: ImageRecord;
@@ -355,11 +493,6 @@ export type RecordByStore = {
   generation_jobs: GenerationJob;
   novelai_vibe_encodings: NovelAiVibeEncoding;
   provider_input_assets: ProviderInputAsset;
-  outfit_profiles: OutfitProfile;
-  lora_profiles: LoraProfile;
-  prompt_tag_presets: PromptTagPreset;
-  creation_records: CreationRecord;
-  opening_records: OpeningRecord;
 };
 
 export interface DBSchema extends IdbDBSchema {
@@ -372,43 +505,29 @@ export interface DBSchema extends IdbDBSchema {
       updated_at: IDBValidKey;
     };
   };
-  prompt_presets: {
+  assets: {
     key: string;
-    value: PromptPreset;
+    value: AssetRecord;
+    indexes: {
+      namespace: IDBValidKey;
+      category: IDBValidKey;
+      updated_at: IDBValidKey;
+    };
+  };
+  settings_documents: {
+    key: string;
+    value: SettingsDocument;
     indexes: {
       namespace: IDBValidKey;
       updated_at: IDBValidKey;
     };
   };
-  comfy_workflows: {
+  custom_vocabulary_tags: {
     key: string;
-    value: ComfyWorkflow;
+    value: CustomVocabularyTag;
     indexes: {
       namespace: IDBValidKey;
-      updated_at: IDBValidKey;
-    };
-  };
-  novelai_vibes: {
-    key: string;
-    value: NovelAiVibe;
-    indexes: {
-      namespace: IDBValidKey;
-      updated_at: IDBValidKey;
-    };
-  };
-  character_profiles: {
-    key: string;
-    value: CharacterProfile;
-    indexes: {
-      namespace: IDBValidKey;
-      updated_at: IDBValidKey;
-    };
-  };
-  regex_rules: {
-    key: string;
-    value: RegexRule;
-    indexes: {
-      namespace: IDBValidKey;
+      tag: IDBValidKey;
       updated_at: IDBValidKey;
     };
   };
@@ -480,153 +599,32 @@ export interface DBSchema extends IdbDBSchema {
       updated_at: IDBValidKey;
     };
   };
-  outfit_profiles: {
-    key: string;
-    value: OutfitProfile;
-    indexes: {
-      namespace: IDBValidKey;
-      updated_at: IDBValidKey;
-    };
-  };
-  lora_profiles: {
-    key: string;
-    value: LoraProfile;
-    indexes: {
-      namespace: IDBValidKey;
-      updated_at: IDBValidKey;
-    };
-  };
-  prompt_tag_presets: {
-    key: string;
-    value: PromptTagPreset;
-    indexes: {
-      namespace: IDBValidKey;
-      updated_at: IDBValidKey;
-    };
-  };
-  creation_records: {
-    key: string;
-    value: CreationRecord;
-    indexes: {
-      namespace: IDBValidKey;
-      updated_at: IDBValidKey;
-    };
-  };
-  opening_records: {
-    key: string;
-    value: OpeningRecord;
-    indexes: {
-      namespace: IDBValidKey;
-      updated_at: IDBValidKey;
-    };
-  };
 }
 
 export const RECORD_SCHEMAS: {
-  [Store in NamespacedStoreName | "generation_jobs"]: z.ZodType<RecordByStore[Store]>;
+  [Store in UuidNamespacedStoreName]: z.ZodType<RecordByStore[Store]>;
 } = {
   provider_profiles: ProviderProfileSchema,
-  prompt_presets: PromptPresetSchema,
-  comfy_workflows: ComfyWorkflowSchema,
-  novelai_vibes: NovelAiVibeSchema,
-  character_profiles: CharacterProfileSchema,
-  regex_rules: RegexRuleSchema,
   vocabulary_packages: VocabularyPackageSchema,
   vocabulary_shards: VocabularyShardSchema,
   image_records: ImageRecordSchema,
   generation_jobs: GenerationJobSchema,
   novelai_vibe_encodings: NovelAiVibeEncodingSchema,
   provider_input_assets: ProviderInputAssetSchema,
-  outfit_profiles: OutfitProfileSchema,
-  lora_profiles: LoraProfileSchema,
-  prompt_tag_presets: PromptTagPresetSchema,
-  creation_records: CreationRecordSchema,
-  opening_records: OpeningRecordSchema,
 };
 
 export const IMAGE_BLOB_SCHEMA: z.ZodType<ImageBlob> = ImageBlobSchema;
 
-// `token(?!s)` excludes plural quantity fields such as `max_tokens` but still matches singular
-// credential keys (apitoken, accesstoken, refreshtoken).
-const secret_key_pattern =
-  /(credential|secret|token(?!s)|authorization|auth|header|apikey|password|passwd|privatekey|accesskey|refreshtoken)/u;
-
-function assert_json_value(
-  value: unknown,
-  path: string,
-  seen: WeakSet<object>,
-): asserts value is JsonValue {
-  if (value === null || typeof value === "string" || typeof value === "boolean") {
-    return;
-  }
-  if (typeof value === "number") {
-    if (Number.isFinite(value)) {
-      return;
-    }
-    throw new TypeError(`${path} must contain finite JSON numbers`);
-  }
-  if (typeof value !== "object") {
-    throw new TypeError(`${path} must be JSON serializable`);
-  }
-  if (
-    (typeof Blob !== "undefined" && value instanceof Blob) ||
-    value instanceof ArrayBuffer ||
-    value instanceof Date ||
-    value instanceof Map ||
-    value instanceof Set
-  ) {
-    throw new TypeError(`${path} must not contain structured non-JSON values`);
-  }
-  if (seen.has(value)) {
-    throw new TypeError(`${path} must not contain cycles`);
-  }
-  seen.add(value);
-  if (Array.isArray(value)) {
-    for (const [index, item] of value.entries()) {
-      assert_json_value(item, `${path}[${String(index)}]`, seen);
-    }
-  } else {
-    if (
-      Object.getPrototypeOf(value) !== Object.prototype &&
-      Object.getPrototypeOf(value) !== null
-    ) {
-      throw new TypeError(`${path} must contain plain objects`);
-    }
-    for (const key of Reflect.ownKeys(value)) {
-      if (typeof key !== "string") {
-        throw new TypeError(`${path} must not contain symbol keys`);
-      }
-      assert_json_value(value[key as keyof typeof value], `${path}.${key}`, seen);
-    }
-  }
-  seen.delete(value);
+export function parse_json_value(value: unknown): JsonValue {
+  return validate_and_clone_json(value, "payload", false, new WeakSet<object>());
 }
 
-export function parse_json_value(value: unknown): JsonValue {
-  assert_json_value(value, "payload", new WeakSet<object>());
-  return json_value_schema.parse(value);
+export function parse_safe_provider_payload(payload: unknown): JsonValue {
+  return validate_and_clone_json(payload, "payload", true, new WeakSet<object>());
 }
 
 export function assert_safe_provider_payload(payload: unknown): void {
-  const checked = parse_json_value(payload);
-  const visit = (value: JsonValue, path: string): void => {
-    if (Array.isArray(value)) {
-      value.forEach((item, index) => {
-        visit(item, `${path}[${String(index)}]`);
-      });
-      return;
-    }
-    if (value !== null && typeof value === "object") {
-      for (const [key, item] of Object.entries(value)) {
-        const normalized_key = key.toLowerCase().replace(/[^a-z0-9]/gu, "");
-        if (secret_key_pattern.test(normalized_key)) {
-          throw new TypeError(`${path}.${key} contains a credential-like field`);
-        }
-        visit(item, `${path}.${key}`);
-      }
-    }
-  };
-  visit(checked, "payload");
+  validate_and_clone_json(payload, "payload", true, new WeakSet<object>());
 }
 
 export function validate_record_key(namespace: string, id: string, record_key: string): void {
@@ -635,6 +633,70 @@ export function validate_record_key(namespace: string, id: string, record_key: s
   if (record_key !== `${namespace}:${id}`) {
     throw new TypeError("record_key must equal namespace + ':' + id");
   }
+}
+
+export function validate_asset_record_key(
+  namespace: string,
+  category: AssetRecordCategory,
+  id: string,
+  record_key: string,
+): void {
+  NamespaceSchema.parse(namespace);
+  AssetRecordCategorySchema.parse(category);
+  UuidSchema.parse(id);
+  if (record_key !== `${namespace}:${category}:${id}`) {
+    throw new TypeError("record_key must equal namespace + ':' + category + ':' + id");
+  }
+}
+
+export function validate_settings_document_key(
+  namespace: string,
+  key: string,
+  record_key: string,
+): void {
+  NamespaceSchema.parse(namespace);
+  SettingsDocumentKeySchema.parse(key);
+  if (record_key !== `${namespace}:${key}`) {
+    throw new TypeError("record_key must equal namespace + ':' + key");
+  }
+}
+
+export function validate_custom_vocabulary_tag_key(
+  namespace: string,
+  tag: string,
+  record_key: string,
+): void {
+  NamespaceSchema.parse(namespace);
+  const parsed_tag = CustomVocabularyTagNameSchema.parse(tag);
+  if (record_key !== `${namespace}:${parsed_tag}`) {
+    throw new TypeError("record_key must equal namespace + ':' + tag");
+  }
+}
+
+function build_migrated_asset_row(
+  raw_row: unknown,
+  category: AssetRecordCategory,
+): Record<string, unknown> | null {
+  if (typeof raw_row !== "object" || raw_row === null || Array.isArray(raw_row)) {
+    return null;
+  }
+  const row = raw_row as Record<string, unknown>;
+  const namespace = row.namespace;
+  const id = row.id;
+  const record_key =
+    typeof namespace === "string" && typeof id === "string"
+      ? `${namespace}:${category}:${id}`
+      : typeof row.record_key === "string" && row.record_key.length > 0
+        ? `${category}:${row.record_key}`
+        : null;
+  if (record_key === null) {
+    return null;
+  }
+  return {
+    ...row,
+    category,
+    record_key,
+  };
 }
 
 export function upgrade_database(
@@ -675,5 +737,55 @@ export function upgrade_database(
         store.createIndex(index_name as never, index_name);
       }
     }
+  }
+
+  const stores_to_migrate: LegacyAssetStoreMigration[] = [];
+  for (const legacy of LEGACY_ASSET_STORE_MIGRATIONS) {
+    if (!database.objectStoreNames.contains(legacy.store_name as never)) {
+      continue;
+    }
+    if ((legacy.reset_version ?? 0) > old_version) {
+      database.deleteObjectStore(legacy.store_name as never);
+      continue;
+    }
+    stores_to_migrate.push(legacy);
+  }
+
+  if (stores_to_migrate.length === 0) {
+    return;
+  }
+
+  const raw_database = unwrap(database);
+  const raw_transaction = unwrap(transaction);
+  const raw_assets_store = raw_transaction.objectStore("assets");
+  let remaining = stores_to_migrate.length;
+
+  for (const legacy of stores_to_migrate) {
+    const legacy_store = raw_transaction.objectStore(legacy.store_name);
+    const read_request = legacy_store.getAll();
+    read_request.onsuccess = () => {
+      try {
+        const rows = read_request.result as readonly unknown[];
+        for (const row of rows) {
+          const migrated = build_migrated_asset_row(row, legacy.category);
+          if (migrated !== null) {
+            raw_assets_store.put(migrated);
+          }
+        }
+        remaining -= 1;
+        if (remaining === 0) {
+          for (const migrated_legacy of stores_to_migrate) {
+            if (raw_database.objectStoreNames.contains(migrated_legacy.store_name)) {
+              raw_database.deleteObjectStore(migrated_legacy.store_name);
+            }
+          }
+        }
+      } catch {
+        raw_transaction.abort();
+      }
+    };
+    read_request.onerror = () => {
+      raw_transaction.abort();
+    };
   }
 }

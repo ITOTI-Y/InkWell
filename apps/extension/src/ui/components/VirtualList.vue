@@ -2,8 +2,6 @@
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import { computed, ref } from "vue";
 
-import styles from "./components_styles.js";
-
 const props = withDefaults(
   defineProps<{
     readonly items: readonly TItem[];
@@ -45,17 +43,17 @@ const total_size = computed(() => virtualizer.value.getTotalSize());
 <template>
   <div
     ref="scroll_parent"
-    :class="styles.virtualList"
+    class="iw-virtual-list"
     :style="{ height }"
     role="list"
     :aria-label="ariaLabel"
   >
-    <div :class="styles.virtualListSizer" :style="{ height: `${total_size}px` }">
+    <div class="iw-virtual-sizer" :style="{ height: `${total_size}px` }">
       <div
         v-for="virtual_row in virtual_items"
         :key="String(virtual_row.key)"
         role="listitem"
-        :class="styles.virtualListItem"
+        class="iw-virtual-item"
         :style="{
           height: `${virtual_row.size}px`,
           transform: `translateY(${virtual_row.start}px)`,

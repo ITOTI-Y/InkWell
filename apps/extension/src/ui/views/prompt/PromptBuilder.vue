@@ -2,7 +2,7 @@
 import { useI18n } from "vue-i18n";
 
 import FieldGroup from "../../components/FieldGroup.vue";
-import styles from "./prompt_styles.js";
+import { PromptCodeEditor } from "../../components/editors/index.js";
 
 const props = defineProps<{
   readonly fixedPositivePrompt: string;
@@ -18,35 +18,38 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div :class="styles.prompt_builder" data-testid="prompt-builder">
-    <div :class="styles.section_header">
-      <span :class="styles.section_title">{{ t("prompt.builder.title") }}</span>
-    </div>
-
+  <div class="iw-grid-2" data-testid="prompt-builder">
     <FieldGroup :label="t('prompt.fixed_prompts.positive_label')">
       <template #default="{ fieldId }">
-        <textarea
-          :id="fieldId"
-          :class="styles.textarea"
-          data-testid="fixed-positive-prompt"
-          :value="props.fixedPositivePrompt"
-          :placeholder="t('prompt.fixed_prompts.positive_placeholder')"
-          rows="3"
-          @input="emit('update:fixedPositivePrompt', ($event.target as HTMLTextAreaElement).value)"
-        />
+        <div data-testid="fixed-positive-prompt">
+          <PromptCodeEditor
+            :id="fieldId"
+            :model-value="props.fixedPositivePrompt"
+            :label="t('prompt.fixed_prompts.positive_label')"
+            :placeholder="t('prompt.fixed_prompts.positive_placeholder')"
+            :source-label="t('assets.source_mode')"
+            :chips-label="t('assets.chips_mode')"
+            compact
+            @update:model-value="(val) => emit('update:fixedPositivePrompt', val)"
+          />
+        </div>
       </template>
     </FieldGroup>
+
     <FieldGroup :label="t('prompt.fixed_prompts.negative_label')">
       <template #default="{ fieldId }">
-        <textarea
-          :id="fieldId"
-          :class="styles.textarea"
-          data-testid="fixed-negative-prompt"
-          :value="props.fixedNegativePrompt"
-          :placeholder="t('prompt.fixed_prompts.negative_placeholder')"
-          rows="3"
-          @input="emit('update:fixedNegativePrompt', ($event.target as HTMLTextAreaElement).value)"
-        />
+        <div data-testid="fixed-negative-prompt">
+          <PromptCodeEditor
+            :id="fieldId"
+            :model-value="props.fixedNegativePrompt"
+            :label="t('prompt.fixed_prompts.negative_label')"
+            :placeholder="t('prompt.fixed_prompts.negative_placeholder')"
+            :source-label="t('assets.source_mode')"
+            :chips-label="t('assets.chips_mode')"
+            compact
+            @update:model-value="(val) => emit('update:fixedNegativePrompt', val)"
+          />
+        </div>
       </template>
     </FieldGroup>
   </div>

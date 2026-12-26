@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type { AssetRecordSummary } from "../../ui/contracts/ui_capabilities.js";
+import type { AssetRecordView } from "../assets/asset_types.js";
 import { library_in_chat } from "./wardrobe_library.js";
 
 function record(
   category: "character" | "outfit",
   id: string,
   payload: Record<string, unknown>,
-): AssetRecordSummary {
+): AssetRecordView {
   return {
     id,
     category,
@@ -15,7 +15,7 @@ function record(
     display_name: id,
     updated_at: "2026-10-28T00:00:00.000Z",
     payload,
-  } as AssetRecordSummary;
+  } as AssetRecordView;
 }
 
 describe("library_in_chat", () => {

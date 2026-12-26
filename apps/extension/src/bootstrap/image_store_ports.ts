@@ -6,6 +6,7 @@ import {
   ImageRecordFieldsSchema,
   put_image,
   read_image_bytes,
+  type GalleryImageRecord,
   type PutImageRecordMetadata,
   type StorageDatabase,
 } from "@tavern-canvas/storage";
@@ -41,6 +42,7 @@ export async function make_webp_thumbnail(
 
 export async function build_provider_adapters(
   database: StorageDatabase | null,
+  namespace: () => string = () => "primary",
 ): Promise<Partial<Record<ProviderId, ProviderAdapter<ImageGenerationRequest>>>> {
   const { ComfyUiAdapter, GoogleImageAdapter, NovelAiAdapter, OpenAiImageAdapter, SdWebuiAdapter } =
     await import("@tavern-canvas/providers/adapters");
@@ -55,7 +57,7 @@ export async function build_provider_adapters(
     adapters.comfyui = new ComfyUiAdapter({
       workflow_store: {
         async load(workflow_id) {
-          const record = await repositories.comfy_workflows.get("primary", workflow_id);
+          const record = await repositories.comfy_workflows.get(namespace(), workflow_id);
           return record === null
             ? undefined
             : to_adapter_workflow(workflow_id, read_mapped_workflow(read_payload(record)));
@@ -90,12 +92,23 @@ export function create_asset_reader(
 }
 
 function to_image_metadata(metadata: Readonly<Record<string, unknown>>): PutImageRecordMetadata {
-  return ImageRecordFieldsSchema.omit({ media_type: true, quarantined: true }).parse(metadata);
+  return ImageRecordFieldsSchema.omit({
+    media_type: true,
+    quarantined: true,
+    detached_from_message: true,
+    corrupted: true,
+  }).parse(metadata);
+}
+
+export interface ImageStorePortOptions {
+  /** Called immediately after a generated image lands in IndexedDB so Gallery and Diagnostics refresh live. */
+  readonly on_image_stored?: (record: GalleryImageRecord) => void;
 }
 
 export function create_image_store_port(
   database: StorageDatabase,
   namespace: () => string,
+  options: ImageStorePortOptions = {},
 ): ImageStorePort {
   return {
     async put_image(input) {
@@ -106,6 +119,7 @@ export function create_image_store_port(
         created_at: input.created_at,
         metadata: to_image_metadata(input.metadata),
       });
+      options.on_image_stored?.(record);
       return { id: record.id };
     },
     async read_image(id) {

@@ -5,6 +5,8 @@ import {
   BaseImageGenerationRequestSchema,
   CapabilityMatrixSchema,
   CapabilityStatusSchema,
+  DEFAULT_CUSTOM_PROMPT_TEMPLATES,
+  GalleryImageMetadataSchema,
   GenerationStateSchema,
   ImageGenerationRequestSchema,
   ProviderCapabilitySchema,
@@ -16,6 +18,7 @@ import {
   SwipeIllustrationsSchema,
   TavernCanvasSettingsSchema,
   UuidSchema,
+  VocabularySourceConfigSchema,
 } from "./index.js";
 
 const generation_anchor = "a".repeat(64);
@@ -387,7 +390,7 @@ describe("provider boundary", () => {
 });
 
 describe("initial settings and capability contracts", () => {
-  const settings = {
+  const legacy_settings = {
     schema_version: 1 as const,
     active_namespace: "primary",
     locale: "auto" as const,
@@ -399,16 +402,16 @@ describe("initial settings and capability contracts", () => {
     illustration: {
       preset_source: "builtin" as const,
       preset_name: "in_use",
-      connection: { kind: "current" },
+      connection: { kind: "current" as const },
       max_chat_history: 4,
       max_images_per_message: 2,
       prompt_preset_id: null,
-      world_info: { mode: "chat" },
+      world_info: { mode: "chat" as const },
       wardrobe_model: null,
       analysis_guidance: "",
       wardrobe_guidance: "",
       strip: {
-        style: "strip",
+        style: "strip" as const,
         max_panels: 6,
         style_tags: "",
         no_text_tags: "",
@@ -417,13 +420,13 @@ describe("initial settings and capability contracts", () => {
       size_sets: [],
       size_set_id: null,
       size_set_by_chat: {},
-      structured_output: "auto",
-      analysis_reasoning: "preset",
+      structured_output: "auto" as const,
+      analysis_reasoning: "preset" as const,
       skip_thought: true,
       inline_analysis: false,
     },
     world_info_overrides: { no_recursion_books: [], slim_books: [], slim_guidance: "" },
-    translation: { deepl_endpoint: "free", glossary: [] },
+    translation: { deepl_endpoint: "free" as const, glossary: [] },
     ui: {
       color_mode: "system" as const,
       inspector_width: 320,
@@ -432,8 +435,96 @@ describe("initial settings and capability contracts", () => {
     },
   };
 
+  const settings = {
+    ...legacy_settings,
+    vocabulary_remote: { ...legacy_settings.vocabulary_remote, sources: [] },
+    illustration: {
+      ...legacy_settings.illustration,
+      story_max_scenes: 6,
+      opening_default_depth: 4,
+      analysis_timeout_ms: 180_000,
+      analysis_retry_attempts: 3,
+      analysis_retry_delay_ms: 2_000,
+      reference_vibe_strength: 0.6,
+      reference_img2img_strength: 0.7,
+      reference_composition_prompt: "",
+      outfit_preview_composition_prompt: "",
+      custom_prompt_templates: { ...DEFAULT_CUSTOM_PROMPT_TEMPLATES },
+    },
+    world_info_overrides: {
+      ...legacy_settings.world_info_overrides,
+      slim_min_length: 300,
+      slim_max_ratio: 0.75,
+      slim_concurrency: 4,
+    },
+    ui: {
+      ...legacy_settings.ui,
+      mood: "atelier" as const,
+      radius: "soft" as const,
+      density: "comfortable" as const,
+      rail: "floating" as const,
+      window_bounds: null,
+    },
+  };
+
   it("accepts bounded settings", () => {
     expect(TavernCanvasSettingsSchema.parse(settings)).toEqual(settings);
+  });
+
+  it("fills v4 defaults when parsing legacy settings without extended fields", () => {
+    expect(TavernCanvasSettingsSchema.parse(legacy_settings)).toEqual(settings);
+  });
+
+  it("validates UI window bounds and community vocabulary sources", () => {
+    const with_bounds = TavernCanvasSettingsSchema.parse({
+      ...settings,
+      ui: {
+        ...settings.ui,
+        mood: "sage",
+        radius: "plush",
+        density: "compact",
+        rail: "flush",
+        window_bounds: { width: 1280, height: 820, maximized: false },
+      },
+      vocabulary_remote: {
+        ...settings.vocabulary_remote,
+        sources: [
+          {
+            id: "deepghs-danbooru",
+            name: "deepghs/site_tags",
+            kind: "deepghs_site_tags",
+            url: "https://huggingface.co/datasets/deepghs/site_tags/resolve/main/danbooru.donmai.us/tags.csv",
+          },
+        ],
+      },
+    });
+    expect(with_bounds.ui.window_bounds).toEqual({ width: 1280, height: 820, maximized: false });
+    expect(with_bounds.vocabulary_remote.sources[0]?.enabled).toBe(true);
+
+    expect(
+      VocabularySourceConfigSchema.safeParse({
+        id: "insecure",
+        name: "Insecure",
+        kind: "custom_csv",
+        url: "http://example.com/tags.csv",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates GalleryImageMetadataSchema fields and rejects unknown keys", () => {
+    const metadata = GalleryImageMetadataSchema.parse({
+      note: "Hero portrait",
+      tags: ["portrait", "night"],
+      positive_prompt: "1girl, moonlight",
+      negative_prompt: "lowres",
+      model_id: "nai-diffusion-4-5-full",
+      seed: 42,
+      steps: 28,
+      cfg_scale: 5.5,
+      sampler: "k_euler_ancestral",
+    });
+    expect(metadata.tags).toEqual(["portrait", "night"]);
+    expect(GalleryImageMetadataSchema.safeParse({ unknown_key: 1 }).success).toBe(false);
   });
 
   it("reads the former JSON-only structured output choice as auto", () => {

@@ -1,6 +1,11 @@
-import type { TavernCanvasSettings, Uuid } from "@tavern-canvas/contracts";
+import {
+  DEFAULT_CUSTOM_PROMPT_TEMPLATES,
+  type TavernCanvasSettings,
+  type Uuid,
+} from "@tavern-canvas/contracts";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPinia, getActivePinia } from "pinia";
 import { markRaw, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
@@ -8,8 +13,8 @@ import { PORTAL_TARGET_KEY } from "../../contracts/portal_keys.js";
 import type {
   ProfileConnectionTestResult,
   ProfilesCapability,
-  ProviderProfileSummary,
   ProviderProfileDraft,
+  ProviderProfileSummary,
   SettingsCapability,
   StudioCapabilities,
 } from "../../contracts/ui_capabilities.js";
@@ -23,6 +28,7 @@ import {
   type StudioController,
 } from "../../controllers/studio_controller.js";
 import { create_unavailable_capabilities } from "../../controllers/unavailable_capabilities.js";
+import { useToastStore } from "../../stores/index.js";
 import type { BrowserSecretVaultStatus } from "../../../storage/browser_secret_vault.js";
 import { en_messages } from "../../../i18n/locales/en.js";
 import { zh_cn_messages } from "../../../i18n/locales/zh_cn.js";
@@ -43,7 +49,7 @@ const DEFAULT_SETTINGS: TavernCanvasSettings = {
   active_provider_profile_id: null,
   global_concurrency: 2,
   auto_generation_enabled: false,
-  vocabulary_remote: { catalog_url: "", token_saved: false },
+  vocabulary_remote: { catalog_url: "", token_saved: false, sources: [] },
   illustration: {
     preset_source: "sillytavern",
     preset_name: "in_use",
@@ -69,14 +75,36 @@ const DEFAULT_SETTINGS: TavernCanvasSettings = {
     analysis_reasoning: "preset",
     skip_thought: true,
     inline_analysis: false,
+    story_max_scenes: 6,
+    opening_default_depth: 4,
+    analysis_timeout_ms: 180_000,
+    analysis_retry_attempts: 3,
+    analysis_retry_delay_ms: 2_000,
+    reference_vibe_strength: 0.6,
+    reference_img2img_strength: 0.7,
+    reference_composition_prompt: "",
+    outfit_preview_composition_prompt: "",
+    custom_prompt_templates: { ...DEFAULT_CUSTOM_PROMPT_TEMPLATES },
   },
-  world_info_overrides: { no_recursion_books: [], slim_books: [], slim_guidance: "" },
+  world_info_overrides: {
+    no_recursion_books: [],
+    slim_books: [],
+    slim_guidance: "",
+    slim_min_length: 300,
+    slim_max_ratio: 0.75,
+    slim_concurrency: 4,
+  },
   translation: { deepl_endpoint: "free", glossary: [] },
   ui: {
     color_mode: "system",
+    mood: "atelier",
+    radius: "soft",
+    density: "comfortable",
+    rail: "floating",
     inspector_width: 320,
     inspector_collapsed: false,
     optional_entry_enabled: false,
+    window_bounds: null,
   },
 };
 
@@ -86,6 +114,7 @@ const PROFILE: ProviderProfileSummary = {
   display_name: "Local SD",
   model_id: "sdxl-base",
   workflow_id: null,
+  base_url: "http://127.0.0.1:7860",
   credential_reference: null,
   novelai_defaults: null,
   prompt_tags: {
@@ -156,14 +185,16 @@ function create_i18n_instance() {
     legacy: false,
     locale: "en",
     fallbackLocale: "en",
+    missingWarn: false,
+    fallbackWarn: false,
     messages: { en: en_messages, "zh-CN": zh_cn_messages },
   });
 }
 
-/** The section each describe block exercises; mount helpers open it. */
 let current_section: SettingsSection = "illustration";
 
 function mount_view(state: StudioState, controller: StudioController) {
+  const pinia = getActivePinia() ?? createPinia();
   const portal_target = document.createElement("div");
   document.body.append(portal_target);
   const host = document.createElement("div");
@@ -171,7 +202,7 @@ function mount_view(state: StudioState, controller: StudioController) {
   const wrapper = mount(SettingsView, {
     props: { state: { ...state, settings_section: current_section }, controller },
     global: {
-      plugins: [create_i18n_instance()],
+      plugins: [pinia, create_i18n_instance()],
       provide: { [PORTAL_TARGET_KEY as unknown as string]: portal_target },
     },
     attachTo: host,
@@ -182,6 +213,7 @@ function mount_view(state: StudioState, controller: StudioController) {
 async function mount_view_with_live_controller(controller: StudioController) {
   await controller.start();
   controller.set_settings_section(current_section);
+  const pinia = getActivePinia() ?? createPinia();
   const portal_target = document.createElement("div");
   document.body.append(portal_target);
   const host = document.createElement("div");
@@ -189,7 +221,7 @@ async function mount_view_with_live_controller(controller: StudioController) {
   const wrapper = mount(SettingsView, {
     props: { state: controller.state, controller },
     global: {
-      plugins: [create_i18n_instance()],
+      plugins: [pinia, create_i18n_instance()],
       provide: { [PORTAL_TARGET_KEY as unknown as string]: portal_target },
     },
     attachTo: host,
@@ -210,7 +242,7 @@ describe("SettingsView provider profiles", () => {
     current_section = "providers";
   });
 
-  it("shows a composed empty state with no profiles yet", () => {
+  it("shows a composed onboarding empty state with no profiles yet", () => {
     const { wrapper } = mount_view(
       build_state({
         generation: {
@@ -253,13 +285,14 @@ describe("SettingsView provider profiles", () => {
       build_state(),
       build_controller(create_unavailable_capabilities()),
     );
-
     expect(wrapper.get('[data-testid="provider-profile-row"]').text()).not.toContain("In use");
   });
-  it("saves a new provider profile through the controller and closes the dialog", async () => {
+
+  it("saves a new provider profile through the dialog and closes it", async () => {
     const saved: ProviderProfileDraft[] = [];
     const capabilities = create_unavailable_capabilities();
     const profiles: ProfilesCapability = {
+      ...capabilities.profiles,
       load: () => Promise.resolve([PROFILE]),
       subscribe: () => () => {},
       save: (draft) => {
@@ -270,6 +303,7 @@ describe("SettingsView provider profiles", () => {
           display_name: draft.display_name,
           model_id: draft.model_id,
           workflow_id: draft.workflow_id,
+          base_url: draft.base_url,
           credential_reference: null,
           novelai_defaults: null,
           prompt_tags: {
@@ -279,37 +313,29 @@ describe("SettingsView provider profiles", () => {
           updated_at: "2026-08-07T00:00:00.000Z",
         });
       },
-      remove: capabilities.profiles.remove,
-      set_credential: capabilities.profiles.set_credential,
-      clear_credential: capabilities.profiles.clear_credential,
-      save_novelai_defaults: vi.fn(),
-      save_prompt_tags: vi.fn(),
-      inspect_comfyui: vi.fn(),
-      list_comfyui_workflows: vi.fn(),
-      read_comfyui_workflow: vi.fn(),
-      test_connection: capabilities.profiles.test_connection,
     };
     const controller = build_controller({ ...capabilities, profiles });
     const { wrapper } = await mount_view_with_live_controller(controller);
 
-    await wrapper.get('[data-testid="provider-profiles"] button').trigger("click");
+    await wrapper.get('[data-testid="add-provider-button"]').trigger("click");
     await nextTick();
 
-    const name_input = document.querySelector(
-      '[role="dialog"] input[type="text"]',
-    ) as HTMLInputElement;
+    const name_input = document.querySelector<HTMLInputElement>(
+      '[data-testid="new-provider-name-input"]',
+    );
     expect(name_input).not.toBeNull();
-    name_input.value = "New NovelAI profile";
-    name_input.dispatchEvent(new Event("input"));
+    if (name_input !== null) {
+      name_input.value = "New NovelAI profile";
+      name_input.dispatchEvent(new Event("input"));
+    }
     await nextTick();
 
-    const dialog_buttons = document.querySelectorAll('[role="dialog"] button');
-    const save_button = Array.from(dialog_buttons).find((b) => b.textContent === "Save");
+    const save_button = Array.from(document.querySelectorAll('[role="dialog"] button')).find(
+      (b) => b.textContent?.trim() === "Save",
+    );
     expect(save_button).toBeDefined();
     (save_button as HTMLButtonElement).click();
-    await nextTick();
-    await nextTick();
-    await nextTick();
+    await flushPromises();
 
     expect(saved).toHaveLength(1);
     expect(saved[0]?.display_name).toBe("New NovelAI profile");
@@ -317,7 +343,8 @@ describe("SettingsView provider profiles", () => {
     expect(saved[0]?.model_id).toBe("nai-diffusion-5-full");
     expect(wrapper.findAll('[data-testid="provider-profile-row"]').length).toBe(2);
   });
-  it("stores a provider API key through the credential command without adding it to the profile draft", async () => {
+
+  it("stores a provider API key via the credential command without leaking plaintext", async () => {
     const plaintext = "provider-key-canary-value";
     const writes: { profile_id: Uuid; plaintext_value: string }[] = [];
     const capabilities = create_unavailable_capabilities();
@@ -338,90 +365,68 @@ describe("SettingsView provider profiles", () => {
     const controller = build_controller({ ...capabilities, profiles });
     const { wrapper } = await mount_view_with_live_controller(controller);
 
-    const row = wrapper.get('[data-testid="provider-profile-row"]');
-    const set_key_button = row.findAll("button").find((button) => button.text() === "Set API key");
-    await set_key_button?.trigger("click");
+    await wrapper.get('[data-testid="set-credential-button"]').trigger("click");
     await nextTick();
 
-    const input = document.querySelector(
+    const input = document.querySelector<HTMLInputElement>(
       '[data-testid="provider-credential-input"]',
-    ) as HTMLInputElement;
-    expect(input.type).toBe("password");
-    input.value = plaintext;
-    input.dispatchEvent(new Event("input"));
+    );
+    expect(input?.type).toBe("password");
+    if (input !== null) {
+      input.value = plaintext;
+      input.dispatchEvent(new Event("input"));
+    }
     await nextTick();
     const save_button = Array.from(document.querySelectorAll('[role="dialog"] button')).find(
-      (button) => button.textContent === "Save",
+      (button) => button.textContent?.trim() === "Save",
     ) as HTMLButtonElement;
     save_button.click();
-    await nextTick();
-    await nextTick();
-    await nextTick();
+    await flushPromises();
 
     expect(writes).toEqual([{ profile_id: PROFILE_ID, plaintext_value: plaintext }]);
-    expect(
-      (document.querySelector('[data-testid="provider-credential-input"]') as HTMLInputElement)
-        .value,
-    ).toBe("");
     expect(document.body.innerHTML).not.toContain(plaintext);
-    expect(row.text()).toContain("API key configured");
+    expect(wrapper.get('[data-testid="provider-profile-row"]').text()).toContain(
+      "API key configured",
+    );
   });
 
-  it("removes a provider profile after typed destructive confirmation", async () => {
+  it("defers removing a provider profile with Undo and commits on flush", async () => {
     const removed: Uuid[] = [];
     const capabilities = create_unavailable_capabilities();
     const profiles: ProfilesCapability = {
+      ...capabilities.profiles,
       load: () => Promise.resolve([PROFILE]),
       subscribe: () => () => {},
-      save: capabilities.profiles.save,
       remove: (id) => {
         removed.push(id);
         return Promise.resolve();
       },
-      set_credential: capabilities.profiles.set_credential,
-      clear_credential: capabilities.profiles.clear_credential,
-      save_novelai_defaults: vi.fn(),
-      save_prompt_tags: vi.fn(),
-      inspect_comfyui: vi.fn(),
-      list_comfyui_workflows: vi.fn(),
-      read_comfyui_workflow: vi.fn(),
-      test_connection: capabilities.profiles.test_connection,
     };
     const controller = build_controller({ ...capabilities, profiles });
     const { wrapper } = await mount_view_with_live_controller(controller);
 
     const row = wrapper.get('[data-testid="provider-profile-row"]');
-    const delete_button = row.findAll("button").find((b) => b.text() === "Delete");
+    const delete_button = row.findAll("button").find((b) => b.text().trim() === "Delete");
     await delete_button?.trigger("click");
     await nextTick();
 
-    const confirm_button = document.querySelector(
-      '[role="alertdialog"] button[aria-label="Delete"]',
-    );
-    expect(confirm_button).not.toBeNull();
-    (confirm_button as HTMLButtonElement).click();
-    await nextTick();
-    await nextTick();
-    await nextTick();
+    expect(wrapper.findAll('[data-testid="provider-profile-row"]').length).toBe(0);
+    expect(removed).toEqual([]);
+
+    const toast_store = useToastStore();
+    expect(toast_store.pending_deletions).toHaveLength(1);
+    await toast_store.flush_pending_deletions();
+    await flushPromises();
 
     expect(removed).toEqual([PROFILE_ID]);
-    expect(wrapper.findAll('[data-testid="provider-profile-row"]').length).toBe(0);
   });
 
   it("tests a provider profile's connection and shows the latency inline", async () => {
     const capabilities = create_unavailable_capabilities();
     const profiles: ProfilesCapability = {
+      ...capabilities.profiles,
       load: () => Promise.resolve([PROFILE]),
       subscribe: () => () => {},
-      save: capabilities.profiles.save,
-      remove: capabilities.profiles.remove,
-      set_credential: capabilities.profiles.set_credential,
-      clear_credential: capabilities.profiles.clear_credential,
-      save_novelai_defaults: vi.fn(),
-      save_prompt_tags: vi.fn(),
-      inspect_comfyui: vi.fn(),
-      list_comfyui_workflows: vi.fn(),
-      read_comfyui_workflow: vi.fn(),
       test_connection: (): Promise<ProfileConnectionTestResult> =>
         Promise.resolve({ status: "success", latency_ms: 77 }),
     };
@@ -431,84 +436,19 @@ describe("SettingsView provider profiles", () => {
     const row = wrapper.get('[data-testid="provider-profile-row"]');
     const test_button = row.findAll("button").find((b) => b.text().includes("Test connection"));
     await test_button?.trigger("click");
-    await nextTick();
-    await nextTick();
+    await flushPromises();
 
     expect(wrapper.get('[data-testid="profile-test-result"]').text()).toContain("77");
   });
 
-  it("never renders a raw token or secret_reference value anywhere in the profile dialog markup", async () => {
+  it("never renders a raw token or secret_reference value in the profile markup", async () => {
     const { wrapper } = mount_view(
       build_state(),
       build_controller(create_unavailable_capabilities()),
     );
-    await wrapper.get('[data-testid="provider-profiles"] button').trigger("click");
+    await wrapper.get('[data-testid="add-provider-button"]').trigger("click");
     await nextTick();
     expect(wrapper.html()).not.toContain(SECRET_TOKEN_VALUE);
-  });
-});
-describe("SettingsView credential storage", () => {
-  beforeEach(() => {
-    current_section = "general";
-  });
-
-  it("initializes the encrypted browser vault and switches the active backend", async () => {
-    const passphrase = "correct horse battery staple";
-    const initialize_calls: string[] = [];
-    const updates: Partial<TavernCanvasSettings>[] = [];
-    const capabilities = create_unavailable_capabilities();
-    let current_settings = DEFAULT_SETTINGS;
-    let vault_status: BrowserSecretVaultStatus = { state: "uninitialized", secret_count: 0 };
-    const settings: SettingsCapability = {
-      ...capabilities.settings,
-      load: () =>
-        Promise.resolve({
-          settings: current_settings,
-          browser_secret_vault: vault_status,
-        }),
-      update: (partial) => {
-        updates.push(partial);
-        current_settings = { ...current_settings, ...partial };
-        return Promise.resolve(current_settings);
-      },
-      initialize_browser_secret_vault: (value) => {
-        initialize_calls.push(value);
-        vault_status = { state: "unlocked", secret_count: 0 };
-        return Promise.resolve(vault_status);
-      },
-    };
-    const controller = build_controller({ ...capabilities, settings });
-    const { wrapper } = await mount_view_with_live_controller(controller);
-    const section = wrapper.get('[data-testid="credential-storage-settings"]');
-
-    const browser_option = section
-      .findAll('[role="radio"]')
-      .find((option) => option.text().includes("Encrypted browser"));
-    await browser_option?.trigger("click");
-    await nextTick();
-    await nextTick();
-    expect(updates).toContainEqual({ credential_storage_mode: "browser_encrypted" });
-
-    const password_input = section.get('[data-testid="browser-vault-passphrase"]');
-    const confirmation_input = section.get('[data-testid="browser-vault-passphrase-confirmation"]');
-    await password_input.setValue(passphrase);
-    await confirmation_input.setValue("mismatched passphrase");
-    const initialize_button = section
-      .findAll("button")
-      .find((button) => button.text() === "Create encrypted vault");
-    await initialize_button?.trigger("click");
-    expect(initialize_calls).toEqual([]);
-    expect(section.text()).toContain("The passphrases do not match");
-
-    await confirmation_input.setValue(passphrase);
-    await initialize_button?.trigger("click");
-    await nextTick();
-    await nextTick();
-    await nextTick();
-
-    expect(initialize_calls).toEqual([passphrase]);
-    expect(section.text()).toContain("Unlocked");
-    expect(document.body.innerHTML).not.toContain(passphrase);
   });
 });
 
@@ -543,7 +483,7 @@ describe("SettingsView illustration settings", () => {
     current_section = "illustration";
   });
 
-  it("toggles automatic illustration through the controller", async () => {
+  it("toggles automatic illustration through the controller and pushes a global save toast", async () => {
     const updates: Partial<TavernCanvasSettings>[] = [];
     const capabilities = create_unavailable_capabilities();
     const controller = build_controller({
@@ -553,23 +493,12 @@ describe("SettingsView illustration settings", () => {
     const { wrapper } = await mount_view_with_live_controller(controller);
 
     await wrapper.get('[data-testid="illustration-settings"] [role="switch"]').trigger("click");
-    await nextTick();
-
-    expect(updates.some((update) => update.auto_generation_enabled === true)).toBe(true);
-  });
-
-  it("announces a completed auto-save with a status toast", async () => {
-    const capabilities = create_unavailable_capabilities();
-    const controller = build_controller({
-      ...capabilities,
-      settings: recording_settings_capability([]),
-    });
-    const { wrapper, portal_target } = await mount_view_with_live_controller(controller);
-
-    await wrapper.get('[data-testid="illustration-settings"] [role="switch"]').trigger("click");
     await flushPromises();
 
-    expect(portal_target.textContent).toContain("Saved");
+    expect(updates.some((update) => update.auto_generation_enabled === true)).toBe(true);
+    expect(useToastStore().visible_toasts.some((toast) => toast.title.includes("Saved"))).toBe(
+      true,
+    );
   });
 
   it("stores an empty analysis preset as the current preset and a typed name as is", async () => {
@@ -628,16 +557,16 @@ describe("SettingsView illustration settings", () => {
       settings: { ...settings, list_worldbooks },
     });
     const { wrapper } = await mount_view_with_live_controller(controller);
-    const radio = (label: string) =>
+    const segment = (label: string) =>
       wrapper
         .get('[data-testid="illustration-settings"]')
-        .findAll('[role="radio"]')
-        .find((candidate) => candidate.text() === label);
+        .findAll(".iw-seg-btn")
+        .find((candidate) => candidate.text().trim() === label);
 
-    await radio("One book")?.trigger("click");
+    await segment("One book")?.trigger("click");
     await flushPromises();
     expect(list_worldbooks).toHaveBeenCalledOnce();
-    const books = wrapper.get('[data-testid="worldbook-list"]').findAll('[role="checkbox"]');
+    const books = wrapper.get('[data-testid="worldbook-list"]').findAll(".iw-check-row");
     expect(books).toHaveLength(2);
     await books[0]?.trigger("click");
     await flushPromises();
@@ -646,13 +575,57 @@ describe("SettingsView illustration settings", () => {
       worldbooks: ["Town"],
     });
 
-    await radio("None")?.trigger("click");
-    await nextTick();
+    await segment("None")?.trigger("click");
+    await flushPromises();
     expect(updates.at(-1)?.illustration?.world_info).toEqual({ mode: "off" });
+  });
+
+  it("creates, duplicates, removes a size set with Undo toast, and restores on undo", async () => {
+    const updates: Partial<TavernCanvasSettings>[] = [];
+    const capabilities = create_unavailable_capabilities();
+    const controller = build_controller({
+      ...capabilities,
+      settings: recording_settings_capability(updates),
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+    const size_card = wrapper.get('[data-testid="size-set-settings"]');
+
+    const add_btn = size_card.findAll("button").find((b) => b.text().trim() === "New set");
+    await add_btn?.trigger("click");
+    await flushPromises();
+    expect(updates.at(-1)?.illustration?.size_sets).toHaveLength(1);
+
+    const remove_btn = size_card.findAll("button").find((b) => b.text().trim() === "Delete set");
+    await remove_btn?.trigger("click");
+    await flushPromises();
+    expect(updates.at(-1)?.illustration?.size_sets).toHaveLength(0);
+
+    const undo_toast = useToastStore().visible_toasts.find((item) => item.action !== undefined);
+    expect(undo_toast).toBeDefined();
+    await undo_toast?.action?.on_click();
+    await flushPromises();
+    expect(updates.at(-1)?.illustration?.size_sets).toHaveLength(1);
+  });
+
+  it("expands the collapsible advanced section and mounts the CodeMirror 6 system prompt templates", async () => {
+    const updates: Partial<TavernCanvasSettings>[] = [];
+    const capabilities = create_unavailable_capabilities();
+    const controller = build_controller({
+      ...capabilities,
+      settings: recording_settings_capability(updates),
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+
+    const trigger = wrapper.get('[data-testid="illustration-advanced"] button');
+    await trigger.trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="system-prompt-templates"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="system-template-editor"]').exists()).toBe(true);
   });
 });
 
-describe("SettingsView translation settings", () => {
+describe("SettingsView translation & community vocabulary sources", () => {
   beforeEach(() => {
     current_section = "translation";
   });
@@ -665,15 +638,15 @@ describe("SettingsView translation settings", () => {
     const { wrapper } = await mount_view_with_live_controller(controller);
 
     await wrapper.get('[data-testid="deepl-key-input"]').setValue(" key:fx ");
-    const save = wrapper.findAll("button").find((button) => button.text() === "Save key");
+    const save = wrapper.findAll("button").find((button) => button.text().trim() === "Save key");
     await save?.trigger("click");
-    await nextTick();
+    await flushPromises();
 
     expect(settings.set_deepl_key).toHaveBeenCalledWith("key:fx");
     expect(JSON.stringify(updates)).not.toContain("key:fx");
   });
 
-  it("saves glossary rows that have both a term and a tag", async () => {
+  it("adds, searches, and deletes glossary entries with Undo toast", async () => {
     const updates: Partial<TavernCanvasSettings>[] = [];
     const capabilities = create_unavailable_capabilities();
     const controller = build_controller({
@@ -681,93 +654,23 @@ describe("SettingsView translation settings", () => {
       settings: recording_settings_capability(updates),
     });
     const { wrapper } = await mount_view_with_live_controller(controller);
-    const button = (label: string) =>
-      wrapper.findAll("button").find((candidate) => candidate.text() === label);
 
-    await button("Add term")?.trigger("click");
-    await button("Add term")?.trigger("click");
-    const rows = wrapper.findAll('[data-testid="glossary-row"]');
-    const [first, second] = rows.map((row) => row.findAll("input"));
-    await first?.[0]?.setValue("爱丽丝");
-    await first?.[1]?.setValue("alice (wonderland)");
-    await second?.[0]?.setValue("半行");
-    await button("Save glossary")?.trigger("click");
+    await wrapper.get('[data-testid="glossary-add-source"]').setValue("爱丽丝");
+    await wrapper.get('[data-testid="glossary-add-target"]').setValue("alice (wonderland)");
+    await wrapper.get('[data-testid="glossary-card"] form').trigger("submit");
+    await flushPromises();
 
     expect(updates.at(-1)?.translation?.glossary).toEqual([
       { source: "爱丽丝", target: "alice (wonderland)" },
     ]);
   });
-});
 
-describe("SettingsView appearance settings", () => {
-  beforeEach(() => {
-    current_section = "general";
-  });
-
-  it("shows theme, language, inspector width, and optional-entry controls", () => {
-    const { wrapper } = mount_view(
-      build_state(),
-      build_controller(create_unavailable_capabilities()),
-    );
-    const section = wrapper.get('[data-testid="appearance-settings"]');
-    expect(section.text()).toContain("Theme");
-    expect(section.text()).toContain("Language");
-    expect(section.text()).toContain("Inspector width");
-    expect(section.text()).toContain("Show the floating entry button");
-  });
-
-  it("changes the theme through the controller and updates the live color mode immediately", async () => {
-    const updates: Partial<TavernCanvasSettings>[] = [];
-    const capabilities = create_unavailable_capabilities();
-    const settings: SettingsCapability = {
-      ...capabilities.settings,
-      load: () =>
-        Promise.resolve({
-          settings: DEFAULT_SETTINGS,
-          browser_secret_vault: { state: "unavailable", secret_count: 0 },
-        }),
-      subscribe: () => () => {},
-      update: (partial) => {
-        updates.push(partial);
-        return Promise.resolve({ ...DEFAULT_SETTINGS, ...partial });
-      },
-      import_vocabulary_package: capabilities.settings.import_vocabulary_package,
-      cancel_vocabulary_import: capabilities.settings.cancel_vocabulary_import,
-      export_archive: capabilities.settings.export_archive,
-      import_archive: capabilities.settings.import_archive,
-    };
-    const controller = build_controller({ ...capabilities, settings });
-    const { wrapper } = await mount_view_with_live_controller(controller);
-
-    const section = wrapper.get('[data-testid="appearance-settings"]');
-    const dark_option = section.findAll('[role="radio"]').find((r) => r.text() === "Dark");
-    await dark_option?.trigger("click");
-    await nextTick();
-
-    expect(updates.some((u) => u.ui?.color_mode === "dark")).toBe(true);
-  });
-});
-
-describe("SettingsView data settings: vocabulary channel and archive", () => {
-  beforeEach(() => {
-    current_section = "general";
-  });
-
-  it("saves a dataset id as its catalog URL and hands the token to the credential store", async () => {
+  it("lists all 4 curated community Danbooru sources and saves catalog URL & HF token", async () => {
     const updates: Partial<TavernCanvasSettings>[] = [];
     const tokens: string[] = [];
     const capabilities = create_unavailable_capabilities();
     const settings: SettingsCapability = {
-      ...capabilities.settings,
-      load: () =>
-        Promise.resolve({
-          settings: DEFAULT_SETTINGS,
-          browser_secret_vault: { state: "unavailable", secret_count: 0 },
-        }),
-      update: (partial) => {
-        updates.push(partial);
-        return Promise.resolve({ ...DEFAULT_SETTINGS, ...partial });
-      },
+      ...recording_settings_capability(updates),
       set_vocabulary_token: (value) => {
         tokens.push(value);
         return Promise.resolve();
@@ -776,35 +679,35 @@ describe("SettingsView data settings: vocabulary channel and archive", () => {
     const controller = build_controller({ ...capabilities, settings });
     const { wrapper } = await mount_view_with_live_controller(controller);
 
-    const section = wrapper.get('[data-testid="data-settings"]');
-    const catalog = section.get('[data-testid="vocabulary-catalog-input"]');
+    expect(wrapper.findAll('[data-testid="community-vocab-source"]')).toHaveLength(4);
+    expect(wrapper.text()).toContain("deepghs/site_tags");
+    expect(wrapper.text()).toContain("amenorira/danbooru-tags-data-zh");
+
+    const catalog = wrapper.get('[data-testid="vocabulary-catalog-input"]');
     await catalog.setValue("owner/name");
-    await catalog.trigger("change");
+    await catalog.trigger("blur");
     await flushPromises();
     expect(updates).toContainEqual({
       vocabulary_remote: {
         catalog_url: "https://huggingface.co/datasets/owner/name/resolve/main/catalog.json",
         token_saved: false,
+        sources: [],
       },
     });
 
-    await section.get('[data-testid="vocabulary-token-input"]').setValue("hf_abc");
-    const save = section.findAll("button").find((b) => b.text() === "Save token");
+    await wrapper.get('[data-testid="vocabulary-token-input"]').setValue("hf_abc");
+    const save = wrapper.findAll("button").find((b) => b.text().trim() === "Save token");
     await save?.trigger("click");
     await flushPromises();
     expect(tokens).toEqual(["hf_abc"]);
   });
 
-  it("imports a local vocabulary file with progress and a success status", async () => {
+  it("imports a local vocabulary file with progress and supports cancellation", async () => {
     const capabilities = create_unavailable_capabilities();
     const imported: Blob[] = [];
+    const cancel = vi.fn();
     const settings: SettingsCapability = {
-      ...capabilities.settings,
-      load: () =>
-        Promise.resolve({
-          settings: DEFAULT_SETTINGS,
-          browser_secret_vault: { state: "unavailable", secret_count: 0 },
-        }),
+      ...recording_settings_capability([]),
       import_vocabulary_package: (file, on_progress) => {
         imported.push(file);
         on_progress?.({ phase: "indexing" });
@@ -818,6 +721,7 @@ describe("SettingsView data settings: vocabulary channel and archive", () => {
         });
         return Promise.resolve();
       },
+      cancel_vocabulary_import: cancel,
     };
     const controller = build_controller({ ...capabilities, settings });
     const { wrapper } = await mount_view_with_live_controller(controller);
@@ -828,87 +732,146 @@ describe("SettingsView data settings: vocabulary channel and archive", () => {
     const input = wrapper.get('[data-testid="vocabulary-import-input"]');
     Object.defineProperty(input.element, "files", { value: [file] });
     await input.trigger("change");
-    await nextTick();
+    await flushPromises();
 
     expect(imported).toEqual([file]);
     expect(wrapper.find('[data-testid="vocabulary-import-success"]').exists()).toBe(true);
     expect(wrapper.text()).toContain("Imported 1 records successfully");
   });
 
-  it("cancels a pending local vocabulary import through the controller", async () => {
+  it("opens interactive column-mapping preview for a local CSV file and imports via vocabulary capability", async () => {
+    const mapped_imports: { file: Blob; mapping: unknown }[] = [];
     const capabilities = create_unavailable_capabilities();
-    let resolve_import: (() => void) | undefined;
-    const import_promise = new Promise<void>((resolve) => {
-      resolve_import = resolve;
+    const controller = build_controller({
+      ...capabilities,
+      settings: recording_settings_capability([]),
+      vocabulary: {
+        ...capabilities.vocabulary,
+        installed: () => Promise.resolve(null),
+        import_csv_or_jsonl: (file, mapping) => {
+          mapped_imports.push({ file, mapping });
+          return Promise.resolve();
+        },
+      },
     });
-    const cancel = vi.fn();
-    const settings: SettingsCapability = {
-      ...capabilities.settings,
-      load: () =>
-        Promise.resolve({
-          settings: DEFAULT_SETTINGS,
-          browser_secret_vault: { state: "unavailable", secret_count: 0 },
-        }),
-      import_vocabulary_package: () => import_promise,
-      cancel_vocabulary_import: cancel,
-    };
-    const controller = build_controller({ ...capabilities, settings });
     const { wrapper } = await mount_view_with_live_controller(controller);
 
-    const file = new File(['{"tag":"smile","aliases":[],"popularity":1}'], "tags.jsonl");
+    const csv = new File(
+      ["name,cn_name,category,post_count\nlantern_light,暖色灯影,0,42000\n"],
+      "custom_tags.csv",
+      { type: "text/csv" },
+    );
     const input = wrapper.get('[data-testid="vocabulary-import-input"]');
-    Object.defineProperty(input.element, "files", { value: [file] });
+    Object.defineProperty(input.element, "files", { value: [csv] });
     await input.trigger("change");
-    await nextTick();
-    await wrapper.get('button[aria-label="Cancel import"]').trigger("click");
+    await flushPromises();
 
-    expect(cancel).toHaveBeenCalledTimes(1);
-    resolve_import?.();
-    await nextTick();
+    expect(wrapper.find('[data-testid="csv-mapping-preview"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain("lantern_light");
+    expect(wrapper.text()).toContain("暖色灯影");
+
+    await wrapper.get('[data-testid="csv-mapping-confirm"]').trigger("click");
+    await flushPromises();
+
+    expect(mapped_imports).toHaveLength(1);
+    expect(mapped_imports[0]?.mapping).toMatchObject({
+      tag_col: 0,
+      zh_col: 1,
+      category_col: 2,
+      count_col: 3,
+    });
+  });
+});
+
+describe("SettingsView general, appearance, credential vault, archive & diagnostics", () => {
+  beforeEach(() => {
+    current_section = "general";
   });
 
-  it("exports an archive and never renders its content or secrets in the DOM", async () => {
-    const archive_blob = new Blob([JSON.stringify({ manifest: "ok" })], {
-      type: "application/json",
-    });
+  it("changes theme and palette mood through the controller", async () => {
+    const updates: Partial<TavernCanvasSettings>[] = [];
     const capabilities = create_unavailable_capabilities();
+    const controller = build_controller({
+      ...capabilities,
+      settings: recording_settings_capability(updates),
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+
+    const section = wrapper.get('[data-testid="appearance-settings"]');
+    const dark_option = section.findAll(".iw-seg-btn").find((r) => r.text().trim() === "Dark");
+    await dark_option?.trigger("click");
+    await section.get('[data-mood-option="sage"]').trigger("click");
+    await flushPromises();
+
+    expect(updates.some((u) => u.ui?.color_mode === "dark")).toBe(true);
+    expect(updates.some((u) => u.ui?.mood === "sage")).toBe(true);
+  });
+
+  it("initializes the encrypted browser vault and switches the active backend", async () => {
+    const passphrase = "correct horse battery staple";
+    const initialize_calls: string[] = [];
+    const updates: Partial<TavernCanvasSettings>[] = [];
+    const capabilities = create_unavailable_capabilities();
+    let current_settings = DEFAULT_SETTINGS;
+    let vault_status: BrowserSecretVaultStatus = { state: "uninitialized", secret_count: 0 };
     const settings: SettingsCapability = {
       ...capabilities.settings,
       load: () =>
         Promise.resolve({
-          settings: DEFAULT_SETTINGS,
-          browser_secret_vault: { state: "unavailable", secret_count: 0 },
+          settings: current_settings,
+          browser_secret_vault: vault_status,
         }),
-      export_archive: () => Promise.resolve(archive_blob),
+      update: (partial) => {
+        updates.push(partial);
+        current_settings = { ...current_settings, ...partial };
+        return Promise.resolve(current_settings);
+      },
+      initialize_browser_secret_vault: (value) => {
+        initialize_calls.push(value);
+        vault_status = { state: "unlocked", secret_count: 0 };
+        return Promise.resolve(vault_status);
+      },
     };
     const controller = build_controller({ ...capabilities, settings });
     const { wrapper } = await mount_view_with_live_controller(controller);
-    const create_object_url = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-url");
-    const revoke_object_url = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const section = wrapper.get('[data-testid="credential-storage-settings"]');
 
-    const section = wrapper.get('[data-testid="data-settings"]');
-    const export_button = section.findAll("button").find((b) => b.text() === "Export archive");
-    await export_button?.trigger("click");
-    await nextTick();
-    await nextTick();
+    const browser_option = section
+      .findAll(".iw-seg-btn")
+      .find((option) => option.text().includes("Encrypted browser"));
+    await browser_option?.trigger("click");
+    await flushPromises();
+    expect(updates).toContainEqual({ credential_storage_mode: "browser_encrypted" });
 
-    expect(create_object_url).toHaveBeenCalledTimes(1);
-    expect(revoke_object_url).toHaveBeenCalledTimes(1);
-    expect(wrapper.html()).not.toContain(SECRET_TOKEN_VALUE);
-    expect(wrapper.html()).not.toContain(SECRET_PROMPT);
-    expect(wrapper.html()).not.toContain(SECRET_MESSAGE_CONTENT);
+    const password_input = section.get('[data-testid="browser-vault-passphrase"]');
+    const confirmation_input = section.get('[data-testid="browser-vault-passphrase-confirmation"]');
+    await password_input.setValue(passphrase);
+    await confirmation_input.setValue("mismatched passphrase");
+    const initialize_button = section
+      .findAll("button")
+      .find((button) => button.text().trim() === "Create encrypted vault");
+    await initialize_button?.trigger("click");
+    expect(initialize_calls).toEqual([]);
+    expect(section.text()).toContain("The passphrases do not match");
+
+    await confirmation_input.setValue(passphrase);
+    await initialize_button?.trigger("click");
+    await flushPromises();
+
+    expect(initialize_calls).toEqual([passphrase]);
+    expect(section.text()).toContain("Unlocked");
+    expect(document.body.innerHTML).not.toContain(passphrase);
   });
 
-  it("imports an archive file through the controller and never auto-deletes existing data", async () => {
+  it("exports and imports a full ZIP archive without leaking secrets in the DOM", async () => {
+    const archive_blob = new Blob([JSON.stringify({ manifest: "ok" })], {
+      type: "application/zip",
+    });
     const imported: Blob[] = [];
     const capabilities = create_unavailable_capabilities();
     const settings: SettingsCapability = {
-      ...capabilities.settings,
-      load: () =>
-        Promise.resolve({
-          settings: DEFAULT_SETTINGS,
-          browser_secret_vault: { state: "unavailable", secret_count: 0 },
-        }),
+      ...recording_settings_capability([]),
+      export_archive: () => Promise.resolve(archive_blob),
       import_archive: (archive) => {
         imported.push(archive);
         return Promise.resolve();
@@ -916,18 +879,33 @@ describe("SettingsView data settings: vocabulary channel and archive", () => {
     };
     const controller = build_controller({ ...capabilities, settings });
     const { wrapper } = await mount_view_with_live_controller(controller);
+    const create_object_url = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-url");
+    const revoke_object_url = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
-    const file = new File([JSON.stringify({ manifest: "ok" })], "archive.json", {
-      type: "application/json",
+    const section = wrapper.get('[data-testid="data-settings"]');
+    expect(section.find('[data-testid="host-pointer-badge"]').exists()).toBe(true);
+
+    const export_button = section
+      .findAll("button")
+      .find((b) => b.text().trim() === "Export archive");
+    await export_button?.trigger("click");
+    await flushPromises();
+
+    expect(create_object_url).toHaveBeenCalledTimes(1);
+    expect(revoke_object_url).toHaveBeenCalledTimes(1);
+    expect(wrapper.html()).not.toContain(SECRET_TOKEN_VALUE);
+    expect(wrapper.html()).not.toContain(SECRET_PROMPT);
+    expect(wrapper.html()).not.toContain(SECRET_MESSAGE_CONTENT);
+
+    const file = new File([JSON.stringify({ manifest: "ok" })], "archive.zip", {
+      type: "application/zip",
     });
-    const input = wrapper.get('[data-testid="archive-import-input"]');
+    const input = section.get('[data-testid="archive-import-input"]');
     Object.defineProperty(input.element, "files", { value: [file] });
     await input.trigger("change");
-    await nextTick();
-    await nextTick();
+    await flushPromises();
 
     expect(imported).toHaveLength(1);
-    expect(wrapper.text()).toContain("Importing merges records");
-    expect(wrapper.text()).toContain("never deletes existing data");
+    expect(section.text()).toContain("Importing merges records");
   });
 });

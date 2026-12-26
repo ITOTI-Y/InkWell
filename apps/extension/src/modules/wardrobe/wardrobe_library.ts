@@ -5,16 +5,20 @@ import {
   type OutfitSlot,
 } from "@tavern-canvas/contracts";
 
-import type { AssetRecordSummary } from "../../ui/contracts/ui_capabilities.js";
+import type { AssetRecordView } from "../assets/asset_types.js";
 
 export type CharacterSubject = "girl" | "boy" | "other";
 export type LibraryOrigin = "user" | "analysis";
 export type CharacterReferenceMode = "vibe" | "img2img" | "precise";
 
 export interface CharacterReference {
-  /** JPEG data URL. */
+  /** Legacy Base64 JPEG data URL (empty when stored only in `image_blobs` via `image_sha256`). */
   readonly image: string;
+  /** Content-addressed `image_blobs` sha256 key when stored outside JSON payloads. */
+  readonly image_sha256?: string;
   readonly mode: CharacterReferenceMode;
+  readonly vibe_strength?: number;
+  readonly img2img_strength?: number;
 }
 
 export interface WardrobeCharacter {
@@ -68,19 +72,42 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
+function optional_unit_number(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
+    ? value
+    : undefined;
+}
+
 function read_reference(payload: Readonly<Record<string, unknown>>): CharacterReference | null {
-  const { reference_image: image, reference_send: send, reference_mode: mode } = payload;
-  if (typeof image !== "string" || image === "" || send !== 1) {
+  const {
+    reference_image: image,
+    reference_image_sha256: image_sha256,
+    reference_send: send,
+    reference_mode: mode,
+    reference_vibe_strength,
+    reference_img2img_strength,
+  } = payload;
+  const has_data_url = typeof image === "string" && image !== "";
+  const has_sha = typeof image_sha256 === "string" && image_sha256 !== "";
+  if ((!has_data_url && !has_sha) || send !== 1) {
     return null;
   }
-  return mode === "img2img" || mode === "precise" ? { image, mode } : { image, mode: "vibe" };
+  const vibe_strength = optional_unit_number(reference_vibe_strength);
+  const img2img_strength = optional_unit_number(reference_img2img_strength);
+  return {
+    image: has_data_url ? image : "",
+    ...(has_sha ? { image_sha256 } : {}),
+    mode: mode === "img2img" || mode === "precise" ? mode : "vibe",
+    ...(vibe_strength === undefined ? {} : { vibe_strength }),
+    ...(img2img_strength === undefined ? {} : { img2img_strength }),
+  };
 }
 
 function read_origin(value: unknown): LibraryOrigin {
   return value === "analysis" ? "analysis" : "user";
 }
 
-export function read_character(record: AssetRecordSummary): WardrobeCharacter {
+export function read_character(record: AssetRecordView): WardrobeCharacter {
   const { payload } = record;
   const subject =
     payload.subject === "boy" || payload.subject === "other" ? payload.subject : "girl";
@@ -102,7 +129,7 @@ export function read_character(record: AssetRecordSummary): WardrobeCharacter {
   };
 }
 
-export function read_outfit(record: AssetRecordSummary): WardrobeOutfit {
+export function read_outfit(record: AssetRecordView): WardrobeOutfit {
   const { payload } = record;
   return {
     id: record.id,
@@ -130,8 +157,8 @@ export function visible_in_chat<T extends { readonly chat_id: string | null }>(
  */
 export function library_in_chat(
   catalog: {
-    readonly character: readonly AssetRecordSummary[];
-    readonly outfit: readonly AssetRecordSummary[];
+    readonly character: readonly AssetRecordView[];
+    readonly outfit: readonly AssetRecordView[];
   },
   chat_id: string | null,
 ): {

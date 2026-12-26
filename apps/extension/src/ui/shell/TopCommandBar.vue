@@ -1,34 +1,59 @@
 <script setup lang="ts">
-import { Feather, LoaderCircle, PanelRightClose, PanelRightOpen, X } from "lucide-vue-next";
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
+import {
+  Feather,
+  LoaderCircle,
+  Maximize2,
+  Minimize2,
+  Moon,
+  PanelRightClose,
+  PanelRightOpen,
+  Sun,
+  X,
+} from "lucide-vue-next";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "../components/AppIcon.vue";
+import AppPopover from "../components/AppPopover.vue";
 import AppTooltip from "../components/AppTooltip.vue";
-import type { StudioRoute, TaskStripItemViewModel } from "../contracts/view_models.js";
+import type {
+  ColorMode,
+  StudioMood,
+  StudioRoute,
+  TaskStripItemViewModel,
+} from "../contracts/view_models.js";
 import { route_label, STUDIO_ROUTES } from "./route_nav.js";
-import styles from "./shell.module.css";
 import TaskStrip from "./TaskStrip.vue";
-import { use_portal_target } from "./use_portal_target.js";
 
-const props = defineProps<{
-  route: StudioRoute;
-  tasks: readonly TaskStripItemViewModel[];
-  showTabs: boolean;
-  inspectorCollapsed: boolean;
-  inspectorAvailable: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    route: StudioRoute;
+    tasks: readonly TaskStripItemViewModel[];
+    showTabs: boolean;
+    inspectorCollapsed: boolean;
+    inspectorAvailable: boolean;
+    mood?: StudioMood;
+    colorMode?: ColorMode;
+    maximized?: boolean;
+  }>(),
+  {
+    mood: "atelier",
+    colorMode: "dark",
+    maximized: false,
+  },
+);
 
 const emit = defineEmits<{
   "select-route": [route: StudioRoute];
   "set-inspector-collapsed": [collapsed: boolean];
   "clear-failed-tasks": [];
+  "cycle-mood": [];
+  "toggle-theme": [];
+  "toggle-maximize": [];
   close: [];
 }>();
 
 const { t } = useI18n();
-const portal_target = use_portal_target();
 
 const tabs = computed(() =>
   STUDIO_ROUTES.map((item) => ({ ...item, label: route_label(t, item.route) })),
@@ -38,6 +63,21 @@ const toggle_icon = computed(() => (props.inspectorCollapsed ? PanelRightOpen : 
 const toggle_label = computed(() =>
   props.inspectorCollapsed ? t("nav.inspector_expand") : t("nav.inspector_collapse"),
 );
+const mood_label = computed(() => {
+  switch (props.mood) {
+    case "atelier":
+      return t("nav.mood_atelier");
+    case "mist":
+      return t("nav.mood_mist");
+    case "sage":
+      return t("nav.mood_sage");
+  }
+});
+const theme_icon = computed(() => (props.colorMode === "dark" ? Sun : Moon));
+const maximize_icon = computed(() => (props.maximized ? Minimize2 : Maximize2));
+const maximize_label = computed(() =>
+  props.maximized ? t("nav.window_restore") : t("nav.window_maximize"),
+);
 
 function toggle_inspector(): void {
   emit("set-inspector-collapsed", !props.inspectorCollapsed);
@@ -45,25 +85,21 @@ function toggle_inspector(): void {
 </script>
 
 <template>
-  <header :class="styles.top_bar" data-window-drag-handle>
-    <span :class="styles.top_bar_brand">
-      <span :class="styles.top_bar_brand_mark" aria-hidden="true">
+  <header class="iw-topbar" data-window-drag-handle>
+    <span class="iw-brand">
+      <span class="iw-brand-mark" aria-hidden="true">
         <AppIcon :icon="Feather" :size="15" />
       </span>
-      {{ t("app.name") }}
+      <span class="truncate">{{ t("app.name") }}</span>
     </span>
-    <nav
-      v-if="showTabs"
-      :class="styles.top_tabs"
-      :aria-label="t('app.name')"
-      data-testid="studio-tabs"
-    >
+
+    <nav v-if="showTabs" class="iw-nav" :aria-label="t('app.name')" data-testid="studio-tabs">
       <button
         v-for="tab in tabs"
         :key="tab.route"
         type="button"
-        class="tc-interactive"
-        :class="styles.top_tab"
+        class="iw-nav-tab"
+        :class="tab.route === props.route && 'is-active'"
         :aria-current="tab.route === props.route ? 'page' : undefined"
         @click="emit('select-route', tab.route)"
       >
@@ -71,37 +107,58 @@ function toggle_inspector(): void {
         <span>{{ tab.label }}</span>
       </button>
     </nav>
-    <div :class="styles.top_bar_end">
-      <PopoverRoot v-if="props.tasks.length > 0">
-        <PopoverTrigger as-child>
+
+    <div class="iw-topbar-actions">
+      <AppPopover v-if="props.tasks.length > 0" side="bottom" align="end" :offset="8">
+        <template #trigger>
           <button
             type="button"
-            class="tc-interactive"
-            :class="styles.task_pill"
+            class="iw-btn iw-btn--soft iw-btn--sm"
             data-testid="task-pill"
             :aria-label="t('nav.task_strip_count', props.tasks.length)"
           >
             <AppIcon
               :icon="LoaderCircle"
               :size="15"
-              :class="running ? styles.task_pill_spin : undefined"
+              :class="running ? 'animate-spin' : undefined"
             />
-            <span :class="styles.task_pill_label" class="tc-tabular-nums">
+            <span class="iw-num truncate max-w-[120px]">
               {{ t("nav.task_strip_count", props.tasks.length) }}
             </span>
           </button>
-        </PopoverTrigger>
-        <PopoverPortal :to="portal_target">
-          <PopoverContent :class="styles.task_popover" align="end" :side-offset="8">
-            <TaskStrip :tasks="props.tasks" @clear-failed="emit('clear-failed-tasks')" />
-          </PopoverContent>
-        </PopoverPortal>
-      </PopoverRoot>
+        </template>
+        <TaskStrip :tasks="props.tasks" @clear-failed="emit('clear-failed-tasks')" />
+      </AppPopover>
+
+      <AppTooltip :content="t('nav.cycle_mood')" side="bottom">
+        <button
+          type="button"
+          class="iw-mood-btn"
+          data-testid="mood-cycle"
+          :aria-label="t('nav.cycle_mood')"
+          @click="emit('cycle-mood')"
+        >
+          <span class="iw-mood-dot" aria-hidden="true" />
+          <span v-if="showTabs">{{ mood_label }}</span>
+        </button>
+      </AppTooltip>
+
+      <AppTooltip :content="t('nav.toggle_theme')" side="bottom">
+        <button
+          type="button"
+          class="iw-icon-btn"
+          data-testid="theme-toggle"
+          :aria-label="t('nav.toggle_theme')"
+          @click="emit('toggle-theme')"
+        >
+          <AppIcon :icon="theme_icon" :size="16" />
+        </button>
+      </AppTooltip>
+
       <AppTooltip v-if="inspectorAvailable" :content="toggle_label" side="bottom">
         <button
           type="button"
-          class="tc-interactive"
-          :class="styles.icon_button"
+          class="iw-icon-btn"
           data-testid="inspector-toggle"
           :aria-label="toggle_label"
           :aria-pressed="!inspectorCollapsed"
@@ -110,13 +167,26 @@ function toggle_inspector(): void {
           <AppIcon :icon="toggle_icon" :size="16" />
         </button>
       </AppTooltip>
-      <AppTooltip :content="t('common.close')" side="bottom">
+
+      <AppTooltip v-if="showTabs" :content="maximize_label" side="bottom">
         <button
           type="button"
-          class="tc-interactive"
-          :class="[styles.icon_button, styles.close_button]"
+          class="iw-icon-btn"
+          data-testid="window-maximize"
+          :aria-label="maximize_label"
+          :aria-pressed="props.maximized"
+          @click="emit('toggle-maximize')"
+        >
+          <AppIcon :icon="maximize_icon" :size="15" />
+        </button>
+      </AppTooltip>
+
+      <AppTooltip :content="t('common.actions.close')" side="bottom">
+        <button
+          type="button"
+          class="iw-icon-btn iw-icon-btn--danger"
           data-testid="studio-close"
-          :aria-label="t('common.close')"
+          :aria-label="t('common.actions.close')"
           @click="emit('close')"
         >
           <AppIcon :icon="X" :size="16" />

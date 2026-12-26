@@ -1,13 +1,24 @@
-import { describe, expect, it } from "vitest";
+import "fake-indexeddb/auto";
+
+import { DATABASE_NAME, dispose_database, open_database } from "@tavern-canvas/storage";
+import { deleteDB } from "idb";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { TavernCanvasSettings } from "@tavern-canvas/contracts";
 
 import {
   DEFAULT_TAVERN_CANVAS_SETTINGS,
+  MAX_HOST_BOOT_POINTER_BYTES,
   MAX_SETTINGS_SERIALIZED_BYTES,
+  SettingsSizeLimitError,
   create_sillytavern_settings,
 } from "./sillytavern_settings.js";
 import type { ExtensionSettingsHost, SettingsScheduler } from "./settings_port.js";
+
+afterEach(async () => {
+  await dispose_database();
+  await deleteDB(DATABASE_NAME);
+});
 
 function settings(overrides: Partial<TavernCanvasSettings> = {}): TavernCanvasSettings {
   return {
@@ -264,6 +275,7 @@ describe("SillyTavern settings adapter", () => {
     const vocabulary_remote = {
       catalog_url: "https://huggingface.co/datasets/owner/name/resolve/main/catalog.json",
       token_saved: true,
+      sources: [],
     };
     first.update_settings({ vocabulary_remote });
 
@@ -293,5 +305,81 @@ describe("SillyTavern settings adapter", () => {
     expect(host.scheduler.pending_count()).toBe(1);
     await host.scheduler.run_pending();
     expect(host.saves.count).toBe(1);
+  });
+
+  it("enforces the 64 KiB write-time guard when writing directly to host settings without IndexedDB", () => {
+    const host = create_host();
+    const adapter = create_sillytavern_settings(host);
+    const prior = adapter.get_settings();
+    const huge_glossary = Array.from({ length: 200 }, (_, index) => ({
+      source: `T${String(index).padStart(4, "0")}_${"a".repeat(25)}`,
+      target: `tag_${String(index).padStart(4, "0")}_${"b".repeat(115)}`,
+    }));
+    const large_sources = Array.from({ length: 20 }, (_, index) => ({
+      id: `source_${String(index)}`,
+      name: `Community Source ${String(index)}`,
+      kind: "custom_csv" as const,
+      url: `https://example.com/${"segment/".repeat(200)}tags_${String(index)}.csv`,
+      enabled: true,
+    }));
+
+    expect(() =>
+      adapter.update_settings({
+        translation: {
+          ...prior.translation,
+          glossary: huge_glossary,
+        },
+        vocabulary_remote: {
+          ...prior.vocabulary_remote,
+          sources: large_sources,
+        },
+      }),
+    ).toThrow(SettingsSizeLimitError);
+    expect(adapter.get_settings()).toBe(prior);
+  });
+
+  it("writes a lightweight < 4 KiB boot pointer to host settings and persists full settings in IndexedDB", async () => {
+    const database = await open_database();
+    const host = create_host({
+      ...settings({
+        locale: "zh-CN",
+        global_concurrency: 3,
+      }),
+      illustration: {
+        ...DEFAULT_TAVERN_CANVAS_SETTINGS.illustration,
+        analysis_guidance: "Preserve lighting details.".repeat(40),
+        custom_prompt_templates: {
+          analysis: "Custom analysis template",
+          wardrobe: "Custom wardrobe template",
+          storyboard: "",
+          slim: "",
+        },
+      },
+    });
+
+    const first = create_sillytavern_settings(host, { database });
+    await first.hydrate();
+    await first.flush();
+
+    const host_pointer_bytes = new TextEncoder().encode(
+      JSON.stringify(host.extension_settings.tavern_canvas),
+    ).byteLength;
+    expect(host_pointer_bytes).toBeLessThan(MAX_HOST_BOOT_POINTER_BYTES);
+    expect(host.extension_settings.tavern_canvas).toMatchObject({
+      storage_backed: true,
+      locale: "zh-CN",
+      global_concurrency: 3,
+    });
+    expect(host.extension_settings.tavern_canvas).not.toHaveProperty("illustration");
+
+    const second = create_sillytavern_settings(host, { database });
+    await second.hydrate();
+    expect(second.get_settings().locale).toBe("zh-CN");
+    expect(second.get_settings().illustration.analysis_guidance).toBe(
+      "Preserve lighting details.".repeat(40),
+    );
+    expect(second.get_settings().illustration.custom_prompt_templates.analysis).toBe(
+      "Custom analysis template",
+    );
   });
 });

@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { Plus, X } from "lucide-vue-next";
+import { Plus, Trash2 } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 
-import AppIcon from "../../components/AppIcon.vue";
+import AppButton from "../../components/AppButton.vue";
+import AppInput from "../../components/AppInput.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
 import IconButton from "../../components/IconButton.vue";
 import StateSurface from "../../components/StateSurface.vue";
+import { SectionCard } from "../../components/layout/index.js";
 import type { PromptReplacementRule } from "../../contracts/ui_capabilities.js";
-import styles from "./prompt_styles.js";
 
 const props = defineProps<{
   readonly rules: readonly PromptReplacementRule[];
@@ -30,7 +31,7 @@ function add_rule(): void {
 
 function update_triggers(rule_id: string, text: string): void {
   const triggers = text
-    .split(",")
+    .split(/[,，]/u)
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
   emit(
@@ -55,75 +56,81 @@ function remove_rule(rule_id: string): void {
 </script>
 
 <template>
-  <div :class="styles.replacement_rules" data-testid="replacement-rules">
-    <div :class="styles.section_header">
-      <span :class="styles.section_title">{{ t("prompt.replacement_rules.title") }}</span>
-      <button
-        type="button"
-        class="tc-interactive"
-        :class="styles.icon_text_button"
+  <SectionCard
+    :title="`${t('prompt.replacement_rules.title')} (${props.rules.length})`"
+    :subtitle="t('prompt.replacement_rules.empty_description')"
+    data-testid="replacement-rules"
+  >
+    <template #header-action>
+      <AppButton
+        :label="t('prompt.replacement_rules.add_action')"
+        :icon="Plus"
+        variant="soft"
+        size="sm"
         data-testid="add-replacement-rule"
         @click="add_rule"
-      >
-        <AppIcon :icon="Plus" :size="14" />
-        {{ t("prompt.replacement_rules.add_action") }}
-      </button>
-    </div>
+      />
+    </template>
 
     <StateSurface
       :status="props.rules.length === 0 ? 'empty' : 'ready'"
       :empty-title="t('prompt.replacement_rules.empty_title')"
       :empty-message="t('prompt.replacement_rules.empty_description')"
+      min-height="80px"
     >
-      <div
-        v-for="rule in props.rules"
-        :key="rule.id"
-        :class="styles.rule_row"
-        data-testid="replacement-rule-row"
-      >
-        <FieldGroup
-          :label="t('prompt.replacement_rules.trigger_label')"
-          :hint="t('prompt.replacement_rules.triggers_hint')"
+      <div class="iw-stack iw-stack--sm">
+        <div
+          v-for="(rule, index) in props.rules"
+          :key="rule.id"
+          class="iw-card iw-card--sunken p-4 gap-3"
+          data-testid="replacement-rule-row"
         >
-          <template #default="{ fieldId }">
-            <input
-              :id="fieldId"
-              type="text"
-              :class="styles.text_input"
-              data-testid="replacement-triggers-input"
-              :value="triggers_text(rule)"
-              :placeholder="t('prompt.replacement_rules.trigger_placeholder')"
-              @change="
-                (event) => update_triggers(rule.id, (event.target as HTMLInputElement).value)
-              "
-            />
-          </template>
-        </FieldGroup>
-        <FieldGroup :label="t('prompt.replacement_rules.replacement_label')">
-          <template #default="{ fieldId }">
-            <input
-              :id="fieldId"
-              type="text"
-              :class="styles.text_input"
-              data-testid="replacement-value-input"
-              :value="rule.replacement"
-              :placeholder="t('prompt.replacement_rules.replacement_placeholder')"
-              @input="
-                (event) => update_replacement(rule.id, (event.target as HTMLInputElement).value)
-              "
-            />
-          </template>
-        </FieldGroup>
-        <span :class="styles.rule_row_action">
-          <IconButton
-            :icon="X"
-            size="sm"
-            :label="t('common.actions.delete')"
-            data-testid="remove-replacement-rule"
-            @click="remove_rule(rule.id)"
-          />
-        </span>
+          <div class="iw-row iw-row--between">
+            <span class="iw-badge">#{{ index + 1 }}</span>
+            <span data-testid="remove-replacement-rule">
+              <IconButton
+                :icon="Trash2"
+                size="sm"
+                destructive
+                :label="t('common.actions.delete')"
+                @click="remove_rule(rule.id)"
+              />
+            </span>
+          </div>
+
+          <div class="iw-grid-2">
+            <FieldGroup
+              :label="t('prompt.replacement_rules.trigger_label')"
+              :hint="t('prompt.replacement_rules.triggers_hint')"
+            >
+              <template #default="{ fieldId }">
+                <AppInput
+                  :id="fieldId"
+                  :model-value="triggers_text(rule)"
+                  :placeholder="t('prompt.replacement_rules.trigger_placeholder')"
+                  size="sm"
+                  data-testid="replacement-triggers-input"
+                  @update:model-value="(val) => update_triggers(rule.id, val)"
+                />
+              </template>
+            </FieldGroup>
+
+            <FieldGroup :label="t('prompt.replacement_rules.replacement_label')">
+              <template #default="{ fieldId }">
+                <AppInput
+                  :id="fieldId"
+                  :model-value="rule.replacement"
+                  :placeholder="t('prompt.replacement_rules.replacement_placeholder')"
+                  size="sm"
+                  class="iw-mono"
+                  data-testid="replacement-value-input"
+                  @update:model-value="(val) => update_replacement(rule.id, val)"
+                />
+              </template>
+            </FieldGroup>
+          </div>
+        </div>
       </div>
     </StateSurface>
-  </div>
+  </SectionCard>
 </template>

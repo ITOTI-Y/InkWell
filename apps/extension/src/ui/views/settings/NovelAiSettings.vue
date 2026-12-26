@@ -7,10 +7,11 @@ import {
   resolve_novelai_model,
   type NovelAiAccountStatus,
   type NovelAiGenerationDefaults,
-  type ResolvedNovelAiModel,
   type Uuid,
 } from "@tavern-canvas/contracts";
-import { computed, onMounted, ref, watch } from "vue";
+import { AlertTriangle, Check, RefreshCw } from "lucide-vue-next";
+import { getActivePinia } from "pinia";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import {
@@ -19,27 +20,45 @@ import {
 } from "../../../modules/novelai/novelai_request_defaults.js";
 import AppButton from "../../components/AppButton.vue";
 import AppCheckbox from "../../components/AppCheckbox.vue";
+import AppIcon from "../../components/AppIcon.vue";
 import AppSelect from "../../components/AppSelect.vue";
+import AppSlider from "../../components/AppSlider.vue";
 import AppSwitch from "../../components/AppSwitch.vue";
 import NumberStepper from "../../components/NumberStepper.vue";
-import ImageSizeField from "./ImageSizeField.vue";
+import SectionCard from "../../components/layout/SectionCard.vue";
 import type {
   AssetRecordSummary,
   ProviderProfileSummary,
 } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { useToastStore } from "../../stores/index.js";
+import ImageSizeField from "./ImageSizeField.vue";
+import { FREE_PIXELS } from "./image_size.js";
 import { ignored_parameter_label, NOISE_SCHEDULE_NAMES, SAMPLER_NAMES } from "./novelai_labels.js";
-import styles from "./settings_styles.js";
 
-const props = defineProps<{
-  readonly profile: ProviderProfileSummary;
-  readonly vibes: readonly AssetRecordSummary[];
-  readonly controller: StudioController;
-}>();
+const props = withDefaults(
+  defineProps<{
+    readonly profile: ProviderProfileSummary;
+    readonly vibes: readonly AssetRecordSummary[];
+    readonly controller: StudioController;
+    readonly embedded?: boolean;
+  }>(),
+  {
+    embedded: false,
+  },
+);
 
 const { t, d } = useI18n();
+const active_pinia = getActivePinia();
+const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
 
-/** A profile can still name a model from another provider or one NovelAI has retired. */
+const QUICK_SIZES = [
+  { width: 832, height: 1216 },
+  { width: 1216, height: 832 },
+  { width: 1024, height: 1024 },
+  { width: 1024, height: 1536 },
+] as const;
+
 const model_id = computed(() => {
   const saved = props.profile.model_id;
   return saved != null && resolve_novelai_model(saved) !== null ? saved : DEFAULT_NOVELAI_MODEL_ID;
@@ -47,7 +66,10 @@ const model_id = computed(() => {
 
 function initial_defaults(): NovelAiGenerationDefaults {
   if (props.profile.novelai_defaults !== null) {
-    return props.profile.novelai_defaults;
+    return {
+      ...props.profile.novelai_defaults,
+      vibe_asset_ids: [...props.profile.novelai_defaults.vibe_asset_ids],
+    };
   }
   const parameters = novelai_default_parameters(model_id.value);
   return {
@@ -70,6 +92,7 @@ watch(
   () => props.profile.id,
   () => {
     draft.value = initial_defaults();
+    save_state.value = "idle";
   },
 );
 
@@ -87,6 +110,10 @@ const ignored = computed(() => {
   const resolved = resolve_novelai_model(model_id.value);
   return resolved === null ? [] : novelai_ignored_parameters(resolved.profile, draft.value);
 });
+
+const opus_free = computed(
+  () => draft.value.width * draft.value.height <= FREE_PIXELS && draft.value.steps <= 28,
+);
 
 const account = ref<NovelAiAccountStatus | null>(null);
 const account_error = ref<string | null>(null);
@@ -109,35 +136,6 @@ async function refresh_account(): Promise<void> {
   }
 }
 
-const models = ref<readonly ResolvedNovelAiModel[]>([]);
-onMounted(async () => {
-  try {
-    models.value = (await props.controller.load_novelai_models()).filter(
-      (model) => model.profile.selectable,
-    );
-  } catch {
-    models.value = [];
-  }
-});
-const model_options = computed(() =>
-  models.value.map((model) => ({
-    value: model.profile.model_id,
-    label: model.profile.display_name,
-  })),
-);
-
-async function set_model(value: string): Promise<void> {
-  await props.controller.save_provider_profile({
-    id: props.profile.id,
-    provider_id: props.profile.provider_id,
-    display_name: props.profile.display_name,
-    model_id: value,
-    workflow_id: props.profile.workflow_id ?? null,
-    base_url: props.profile.base_url ?? null,
-    updated_at: props.profile.updated_at,
-  });
-}
-
 const sampler_options = NovelAiSamplerSchema.options.map((value) => ({
   value,
   label: SAMPLER_NAMES[value],
@@ -146,6 +144,7 @@ const noise_options = NovelAiNoiseScheduleSchema.options.map((value) => ({
   value,
   label: NOISE_SCHEDULE_NAMES[value],
 }));
+
 function set_enum(
   key: "sampler" | "noise_schedule",
   options: readonly string[],
@@ -160,7 +159,7 @@ function set_enum(
 const usable_vibes = computed(() =>
   props.vibes.filter(
     (vibe) =>
-      typeof vibe.payload.image === "string" &&
+      (typeof vibe.payload.image === "string" || typeof vibe.payload.image_sha256 === "string") &&
       (vibe.payload.provider === undefined || vibe.payload.provider === "novelai"),
   ),
 );
@@ -172,190 +171,235 @@ function toggle_vibe(vibe_id: Uuid, selected: boolean): void {
 
 const save_state = ref<"idle" | "saving" | "saved" | "failed">("idle");
 async function save(): Promise<void> {
+  if (validation_error.value !== null || save_state.value === "saving") {
+    return;
+  }
   save_state.value = "saving";
   try {
     await props.controller.save_novelai_defaults(props.profile.id, draft.value);
     save_state.value = "saved";
+    toast_store?.success(t("settings.novelai.saved"));
   } catch {
     save_state.value = "failed";
+    toast_store?.error(t("settings.novelai.save_failed"));
   }
 }
 </script>
 
 <template>
-  <div :class="styles.section" data-testid="novelai-settings">
-    <div :class="styles.section_header">
-      <h2 :class="styles.section_title">
-        {{ t("settings.novelai.title", { name: profile.display_name }) }}
-      </h2>
-    </div>
-
-    <div :class="styles.form_grid">
-      <div :class="styles.actions_row">
+  <component
+    :is="embedded ? 'div' : SectionCard"
+    :title="embedded ? undefined : t('settings.novelai.title', { name: profile.display_name })"
+    class="iw-stack iw-stack--sm"
+    data-testid="novelai-settings"
+  >
+    <div
+      class="flex flex-col gap-2.5 rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-3.5"
+    >
+      <div class="iw-row iw-row--between">
+        <div class="iw-row">
+          <span
+            class="iw-badge iw-badge--pill"
+            :class="opus_free ? 'iw-badge--success' : 'iw-badge--warning'"
+          >
+            {{
+              opus_free ? t("settings.size_sets.free_badge") : t("settings.size_sets.costs_anlas")
+            }}
+          </span>
+          <span
+            v-if="account !== null"
+            class="iw-mono text-[13px] font-semibold text-[var(--iw-text)]"
+            data-testid="novelai-account"
+          >
+            {{
+              t("settings.novelai.account_summary", {
+                tier: account.tier,
+                anlas: account.anlas,
+                expires: d(new Date(account.expires_at), "short_date"),
+              })
+            }}
+          </span>
+        </div>
         <AppButton
           :label="t('settings.novelai.refresh_account')"
+          :icon="RefreshCw"
+          variant="soft"
+          size="xs"
           :pending="account_pending"
-          @click="refresh_account"
+          @click="void refresh_account()"
         />
-        <span v-if="account !== null" :class="styles.status_text" data-testid="novelai-account">
-          {{
-            t("settings.novelai.account_summary", {
-              tier: account.tier,
-              anlas: account.anlas,
-              expires: d(new Date(account.expires_at), "short_date"),
-            })
-          }}
-        </span>
-        <span
-          v-else-if="account_unreachable"
-          :class="styles.status_text"
-          data-testid="novelai-account-unreachable"
+      </div>
+
+      <p v-if="account_unreachable" class="iw-hint m-0" data-testid="novelai-account-unreachable">
+        {{ t("settings.novelai.account_unreachable") }}
+        <a
+          :href="NOVELAI_ACCOUNT_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-[var(--iw-accent-text)] underline"
         >
-          {{ t("settings.novelai.account_unreachable") }}
-          <a :href="NOVELAI_ACCOUNT_URL" target="_blank" rel="noopener noreferrer">
-            {{ t("settings.novelai.account_open_site") }}
-          </a>
-        </span>
-        <span v-else-if="account_error !== null" :class="styles.status_text">
-          {{ account_error }}
-        </span>
-      </div>
-
-      <div :class="styles.row">
-        <span :class="styles.row_label">{{ t("settings.novelai.model_label") }}</span>
-        <AppSelect
-          :model-value="model_id"
-          :options="model_options"
-          :placeholder="model_id"
-          :aria-label="t('settings.novelai.model_label')"
-          @update:model-value="(value) => void set_model(value)"
-        />
-      </div>
-
-      <ImageSizeField
-        :model-value="{ width: draft.width, height: draft.height }"
-        @update:model-value="(size) => patch(size)"
-      />
-      <div :class="styles.field_grid">
-        <div :class="styles.row">
-          <span :class="styles.row_label">{{ t("settings.novelai.steps_label") }}</span>
-          <NumberStepper
-            :model-value="draft.steps"
-            :label="t('settings.novelai.steps_label')"
-            :min="1"
-            :max="50"
-            :increment-label="t('common.actions.increase')"
-            :decrement-label="t('common.actions.decrease')"
-            @update:model-value="(value) => patch({ steps: value })"
-          />
-        </div>
-        <div :class="styles.row">
-          <span :class="styles.row_label">{{ t("settings.novelai.scale_label") }}</span>
-          <NumberStepper
-            :model-value="draft.scale"
-            :label="t('settings.novelai.scale_label')"
-            :min="0"
-            :max="10"
-            :step="0.1"
-            :increment-label="t('common.actions.increase')"
-            :decrement-label="t('common.actions.decrease')"
-            @update:model-value="(value) => patch({ scale: value })"
-          />
-        </div>
-        <div :class="styles.row">
-          <span :class="styles.row_label">{{ t("settings.novelai.cfg_rescale_label") }}</span>
-          <NumberStepper
-            :model-value="draft.cfg_rescale"
-            :label="t('settings.novelai.cfg_rescale_label')"
-            :min="0"
-            :max="1"
-            :step="0.02"
-            :increment-label="t('common.actions.increase')"
-            :decrement-label="t('common.actions.decrease')"
-            @update:model-value="(value) => patch({ cfg_rescale: value })"
-          />
-        </div>
-        <div :class="styles.row">
-          <span :class="styles.row_label">{{ t("settings.novelai.sampler_label") }}</span>
-          <AppSelect
-            :model-value="draft.sampler"
-            :options="sampler_options"
-            :placeholder="t('settings.novelai.sampler_label')"
-            :aria-label="t('settings.novelai.sampler_label')"
-            @update:model-value="
-              (value) => set_enum('sampler', NovelAiSamplerSchema.options, value)
-            "
-          />
-        </div>
-        <div :class="styles.row">
-          <span :class="styles.row_label">{{ t("settings.novelai.noise_schedule_label") }}</span>
-          <AppSelect
-            :model-value="draft.noise_schedule"
-            :options="noise_options"
-            :placeholder="t('settings.novelai.noise_schedule_label')"
-            :aria-label="t('settings.novelai.noise_schedule_label')"
-            @update:model-value="
-              (value) => set_enum('noise_schedule', NovelAiNoiseScheduleSchema.options, value)
-            "
-          />
-        </div>
-      </div>
-      <AppSwitch
-        :model-value="draft.smea"
-        :label="t('settings.novelai.smea_label')"
-        @update:model-value="(value) => patch({ smea: value })"
-      />
-      <AppSwitch
-        :model-value="draft.dyn"
-        :label="t('settings.novelai.dyn_label')"
-        @update:model-value="(value) => patch({ dyn: value })"
-      />
-      <AppSwitch
-        :model-value="draft.variety_plus"
-        :label="t('settings.novelai.variety_label')"
-        @update:model-value="(value) => patch({ variety_plus: value })"
-      />
-
-      <h3 :class="styles.section_title">{{ t("settings.novelai.vibes_title") }}</h3>
-      <p v-if="usable_vibes.length === 0" :class="styles.description">
-        {{ t("settings.novelai.vibes_empty") }}
+          {{ t("settings.novelai.account_open_site") }}
+        </a>
       </p>
-      <AppCheckbox
-        v-for="vibe in usable_vibes"
-        :key="vibe.id"
-        :model-value="draft.vibe_asset_ids.includes(vibe.id)"
-        :label="vibe.display_name"
-        @update:model-value="(value) => toggle_vibe(vibe.id, value)"
-      />
+      <p v-else-if="account_error !== null" class="iw-field-error m-0">{{ account_error }}</p>
+    </div>
 
-      <div v-if="ignored.length > 0" :class="styles.risk_banner" data-testid="novelai-ignored">
-        <p :class="styles.risk_banner_title">{{ t("settings.novelai.ignored_title") }}</p>
-        <p v-for="parameter in ignored" :key="parameter" :class="styles.risk_banner_description">
-          {{ ignored_parameter_label(t, parameter) }}
-        </p>
-      </div>
-      <p v-if="validation_error !== null" :class="styles.status_text" role="alert">
-        {{ validation_error }}
-      </p>
-
-      <div :class="styles.actions_row">
-        <AppButton
-          :label="t('settings.novelai.save')"
-          variant="primary"
-          :pending="save_state === 'saving'"
-          :disabled="validation_error !== null"
-          @click="save"
-        />
-        <span :class="styles.status_text" role="status">
-          {{
-            save_state === "saved"
-              ? t("settings.novelai.saved")
-              : save_state === "failed"
-                ? t("settings.novelai.save_failed")
-                : ""
-          }}
-        </span>
+    <div
+      v-if="ignored.length > 0"
+      class="flex items-start gap-2.5 rounded-lg bg-[var(--iw-warning-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--iw-text)]"
+      data-testid="novelai-ignored"
+    >
+      <AppIcon :icon="AlertTriangle" :size="15" class="mt-0.5 shrink-0 text-[var(--iw-warning)]" />
+      <div class="iw-stack iw-stack--xs">
+        <span class="font-semibold">{{ t("settings.novelai.ignored_title") }}</span>
+        <span>{{ ignored.map((item) => ignored_parameter_label(t, item)).join(" / ") }}</span>
       </div>
     </div>
-  </div>
+
+    <div class="iw-row">
+      <button
+        v-for="size in QUICK_SIZES"
+        :key="`${size.width}x${size.height}`"
+        type="button"
+        class="iw-chip iw-mono"
+        :class="draft.width === size.width && draft.height === size.height && 'is-active'"
+        @click="patch({ width: size.width, height: size.height })"
+      >
+        {{ size.width }}×{{ size.height }}
+      </button>
+    </div>
+
+    <ImageSizeField
+      :model-value="{ width: draft.width, height: draft.height }"
+      @update:model-value="(size) => patch(size)"
+    />
+
+    <div class="iw-grid-2">
+      <div class="iw-field-row">
+        <span class="iw-label">{{ t("settings.novelai.steps_label") }}</span>
+        <NumberStepper
+          :model-value="draft.steps"
+          :label="t('settings.novelai.steps_label')"
+          :min="1"
+          :max="50"
+          :increment-label="t('common.actions.increase')"
+          :decrement-label="t('common.actions.decrease')"
+          @update:model-value="(value) => patch({ steps: value })"
+        />
+      </div>
+      <div class="iw-field">
+        <span class="iw-label">{{ t("settings.novelai.sampler_label") }}</span>
+        <AppSelect
+          :model-value="draft.sampler"
+          :options="sampler_options"
+          :placeholder="t('settings.novelai.sampler_label')"
+          :aria-label="t('settings.novelai.sampler_label')"
+          @update:model-value="(value) => set_enum('sampler', NovelAiSamplerSchema.options, value)"
+        />
+      </div>
+    </div>
+
+    <div class="iw-grid-2">
+      <AppSlider
+        :model-value="draft.scale"
+        :label="t('settings.novelai.scale_label')"
+        :min="0"
+        :max="10"
+        :step="0.1"
+        :decimals="1"
+        @update:model-value="(value) => patch({ scale: value })"
+      />
+      <AppSlider
+        :model-value="draft.cfg_rescale"
+        :label="t('settings.novelai.cfg_rescale_label')"
+        :min="0"
+        :max="1"
+        :step="0.02"
+        :decimals="2"
+        @update:model-value="(value) => patch({ cfg_rescale: value })"
+      />
+    </div>
+
+    <div class="iw-grid-2">
+      <div class="iw-field">
+        <span class="iw-label">{{ t("settings.novelai.noise_schedule_label") }}</span>
+        <AppSelect
+          :model-value="draft.noise_schedule"
+          :options="noise_options"
+          :placeholder="t('settings.novelai.noise_schedule_label')"
+          :aria-label="t('settings.novelai.noise_schedule_label')"
+          @update:model-value="
+            (value) => set_enum('noise_schedule', NovelAiNoiseScheduleSchema.options, value)
+          "
+        />
+      </div>
+      <div class="iw-stack iw-stack--xs justify-center">
+        <AppSwitch
+          :model-value="draft.smea"
+          :label="t('settings.novelai.smea_label')"
+          @update:model-value="(value) => patch({ smea: value })"
+        />
+        <AppSwitch
+          :model-value="draft.dyn"
+          :label="t('settings.novelai.dyn_label')"
+          @update:model-value="(value) => patch({ dyn: value })"
+        />
+        <AppSwitch
+          :model-value="draft.variety_plus"
+          :label="t('settings.novelai.variety_label')"
+          @update:model-value="(value) => patch({ variety_plus: value })"
+        />
+      </div>
+    </div>
+
+    <div class="iw-stack iw-stack--xs">
+      <span class="iw-label">{{ t("settings.novelai.vibes_title") }}</span>
+      <p v-if="usable_vibes.length === 0" class="iw-hint m-0">
+        {{ t("settings.novelai.vibes_empty") }}
+      </p>
+      <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
+        <div
+          v-for="vibe in usable_vibes"
+          :key="vibe.id"
+          class="rounded-lg border px-3 py-2"
+          :class="
+            draft.vibe_asset_ids.includes(vibe.id)
+              ? 'border-[var(--iw-accent)] bg-[var(--iw-accent-soft)]'
+              : 'border-[var(--iw-hairline)] bg-[var(--iw-sunken)]'
+          "
+        >
+          <AppCheckbox
+            :model-value="draft.vibe_asset_ids.includes(vibe.id)"
+            :label="vibe.display_name"
+            @update:model-value="(value) => toggle_vibe(vibe.id, value)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <p v-if="validation_error !== null" class="iw-field-error m-0" role="alert">
+      {{ validation_error }}
+    </p>
+
+    <div class="iw-row iw-row--between pt-2">
+      <span class="iw-hint" role="status">
+        {{
+          save_state === "saved"
+            ? t("settings.novelai.saved")
+            : save_state === "failed"
+              ? t("settings.novelai.save_failed")
+              : ""
+        }}
+      </span>
+      <AppButton
+        :label="t('settings.novelai.save')"
+        :icon="Check"
+        variant="primary"
+        size="sm"
+        :pending="save_state === 'saving'"
+        :disabled="validation_error !== null"
+        @click="void save()"
+      />
+    </div>
+  </component>
 </template>

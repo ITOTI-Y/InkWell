@@ -227,19 +227,23 @@ describe("business repositories", () => {
 });
 
 describe("all business stores", () => {
-  it("exposes repositories for every v1 business store", async () => {
+  it("exposes repositories for unified assets, settings documents, custom vocabulary tags, and all category facades", async () => {
     const database = await open_database();
     const repositories = create_business_repositories(database);
     const names: (keyof BusinessRepositories)[] = [
       "provider_profiles",
+      "assets",
+      "settings_documents",
+      "custom_vocabulary_tags",
       "prompt_presets",
       "comfy_workflows",
       "novelai_vibes",
       "character_profiles",
-      "regex_rules",
       "outfit_profiles",
       "lora_profiles",
       "prompt_tag_presets",
+      "creation_records",
+      "opening_records",
       "vocabulary_packages",
       "vocabulary_shards",
       "image_records",
@@ -252,9 +256,11 @@ describe("all business stores", () => {
     ["comfy_workflows", { payload: { nodes: [] } }],
     ["novelai_vibes", { payload: { vibe: "soft" } }],
     ["character_profiles", { payload: { name: "A" } }],
-    ["regex_rules", { payload: { pattern: "x", replacement: "y" } }],
+    ["outfit_profiles", { payload: { description: "coat" } }],
     ["lora_profiles", { payload: { file_name: "a" } }],
     ["prompt_tag_presets", { payload: { kind: "quality", text: "a" } }],
+    ["creation_records", { payload: { mode: "story" } }],
+    ["opening_records", { payload: { kind: "draft" } }],
     ["vocabulary_packages", { data_version: 1, state: "ready", payload: { entries: 1 } }],
     ["vocabulary_shards", { data_version: 1, kind: "terms", payload: { items: [] } }],
   ] as const)("round-trips %s", async (name, fields) => {
@@ -263,6 +269,100 @@ describe("all business stores", () => {
     const repository = repositories[name];
     await repository.put(NAMESPACE, record as never);
     expect(await repository.get(NAMESPACE, IDS.first)).toEqual(record);
+  });
+
+  it("isolates categories sharing the same UUID in unified assets", async () => {
+    const { repositories } = await make_repositories();
+    await repositories.character_profiles.put(
+      NAMESPACE,
+      business_record(IDS.first, { payload: { role: "hero" } }),
+    );
+    await repositories.outfit_profiles.put(
+      NAMESPACE,
+      business_record(IDS.first, { payload: { role: "armor" } }),
+    );
+
+    expect((await repositories.character_profiles.get(NAMESPACE, IDS.first))?.payload).toEqual({
+      role: "hero",
+    });
+    expect((await repositories.outfit_profiles.get(NAMESPACE, IDS.first))?.payload).toEqual({
+      role: "armor",
+    });
+    expect(await repositories.assets.list(NAMESPACE)).toHaveLength(2);
+    expect(await repositories.assets.list(NAMESPACE, "character")).toHaveLength(1);
+  });
+
+  it("round-trips settings_documents including large payloads and preserves created_at on upsert", async () => {
+    const { repositories } = await make_repositories();
+    const large_glossary = Array.from({ length: 200 }, (_, i) => ({
+      source: `term_${String(i)}`,
+      target: `translated_${"x".repeat(120)}_${String(i)}`,
+    }));
+
+    const created = await repositories.settings_documents.upsert(
+      NAMESPACE,
+      "settings",
+      { credential_storage_mode: "browser_device", glossary: large_glossary },
+      NOW,
+    );
+    expect(created.record_key).toBe(`${NAMESPACE}:settings`);
+
+    const updated = await repositories.settings_documents.upsert(
+      NAMESPACE,
+      "settings",
+      { credential_storage_mode: "host", glossary: large_glossary },
+      LATER,
+    );
+    expect(updated.created_at).toBe(NOW);
+    expect(updated.updated_at).toBe(LATER);
+
+    await repositories.settings_documents.upsert(
+      NAMESPACE,
+      "world_info_slims",
+      { book_a: { "1": "condensed entry" } },
+      LATER,
+    );
+    expect((await repositories.settings_documents.list(NAMESPACE)).map((doc) => doc.key)).toEqual([
+      "settings",
+      "world_info_slims",
+    ]);
+
+    await repositories.settings_documents.delete(NAMESPACE, "world_info_slims");
+    expect(await repositories.settings_documents.get(NAMESPACE, "world_info_slims")).toBeNull();
+  });
+
+  it("round-trips custom_vocabulary_tags keyed by namespace:tag", async () => {
+    const { repositories } = await make_repositories();
+    const custom_tag = {
+      schema_version: 1 as const,
+      namespace: NAMESPACE,
+      tag: "cat_ears",
+      record_key: `${NAMESPACE}:cat_ears`,
+      translation: "猫耳（自定义）",
+      aliases: ["neko_mimi"],
+      category: "general",
+      popularity: 999,
+      created_at: NOW,
+      updated_at: NOW,
+    };
+
+    await repositories.custom_vocabulary_tags.create(NAMESPACE, custom_tag);
+    expect(await repositories.custom_vocabulary_tags.get(NAMESPACE, "cat_ears")).toEqual(
+      custom_tag,
+    );
+    expect(await repositories.custom_vocabulary_tags.list(NAMESPACE)).toEqual([custom_tag]);
+
+    await repositories.custom_vocabulary_tags.update(NAMESPACE, {
+      ...custom_tag,
+      translation: "猫耳覆盖",
+      updated_at: LATER,
+    });
+    expect(
+      (await repositories.custom_vocabulary_tags.get(NAMESPACE, "cat_ears"))?.translation,
+    ).toBe("猫耳覆盖");
+
+    await repositories.custom_vocabulary_tags.delete(NAMESPACE, "cat_ears");
+    expect(await repositories.custom_vocabulary_tags.get(NAMESPACE, "cat_ears")).toBeNull();
   });
 
   it("enforces image record fields and image blob metadata", async () => {

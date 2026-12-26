@@ -1,15 +1,17 @@
 import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
-import type { BootstrapProbeResult } from "../host/index.js";
 import type { StartupStatus } from "../bootstrap/startup_error.js";
+import type { BootstrapProbeResult } from "../host/index.js";
 import { en_messages } from "../i18n/locales/en.js";
 import { zh_cn_messages } from "../i18n/locales/zh_cn.js";
 import AppRoot from "./AppRoot.vue";
 import type { StudioCapabilities } from "./contracts/ui_capabilities.js";
 import { create_unavailable_capabilities } from "./controllers/unavailable_capabilities.js";
+import { useToastStore } from "./stores/index.js";
 
 beforeAll(async () => {
   await Promise.all([
@@ -37,6 +39,7 @@ function mount_app_root(props: {
   probe: BootstrapProbeResult;
   capabilities?: StudioCapabilities;
 }) {
+  const pinia = createPinia();
   const i18n = createI18n({
     legacy: false,
     locale: "en",
@@ -55,16 +58,16 @@ function mount_app_root(props: {
     props: {
       status: props.status,
       probe: props.probe,
-      version: "3.0.0-alpha.1",
+      version: "4.0.0",
       portalTarget: portal_target,
       hostElement: host_element,
       capabilities: props.capabilities ?? create_unavailable_capabilities(),
     },
-    global: { plugins: [i18n] },
+    global: { plugins: [pinia, i18n] },
     attachTo: mount_point,
   });
 
-  return { wrapper, portal_target, host_element };
+  return { wrapper, portal_target, host_element, pinia };
 }
 
 afterEach(() => {
@@ -131,7 +134,7 @@ describe("AppRoot fatal bootstrap error state", () => {
         message: "ignored",
         detail: "TypeError: settings is undefined",
       },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
     });
 
     const screen = wrapper.get('[data-startup-state="failed"]');
@@ -146,14 +149,39 @@ describe("AppRoot fatal bootstrap error state", () => {
 });
 
 describe("AppRoot normal studio state", () => {
-  it("mounts the Studio shell once ready, wired to a live controller", async () => {
+  it("mounts the Studio shell once ready and binds all appearance attributes onto hostElement", async () => {
     mock_matches(false);
-    const { wrapper } = mount_app_root({
+    const capabilities = create_unavailable_capabilities();
+    const snapshot = await capabilities.settings.load();
+    capabilities.settings.load = () =>
+      Promise.resolve({
+        ...snapshot,
+        settings: {
+          ...snapshot.settings,
+          ui: {
+            ...snapshot.settings.ui,
+            color_mode: "dark",
+            mood: "mist",
+            radius: "plush",
+            density: "compact",
+            rail: "flush",
+          },
+        },
+      });
+
+    const { wrapper, host_element } = mount_app_root({
       status: { state: "ready", title: "ignored", message: "ignored" },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
+      capabilities,
     });
 
     await flushPromises();
+    expect(host_element.dataset.colorMode).toBe("dark");
+    expect(host_element.dataset.mood).toBe("mist");
+    expect(host_element.dataset.radius).toBe("plush");
+    expect(host_element.dataset.density).toBe("compact");
+    expect(host_element.dataset.rail).toBe("flush");
+
     await wrapper.get('[data-shadow-role="entry"]').trigger("click");
     await flushPromises();
 
@@ -166,7 +194,7 @@ describe("AppRoot normal studio state", () => {
     mock_matches(false);
     const { wrapper, host_element } = mount_app_root({
       status: { state: "ready", title: "ignored", message: "ignored" },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
     });
     await flushPromises();
 
@@ -198,7 +226,7 @@ describe("AppRoot normal studio state", () => {
       });
     const { wrapper, host_element } = mount_app_root({
       status: { state: "ready", title: "ignored", message: "ignored" },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
       capabilities,
     });
 
@@ -209,31 +237,11 @@ describe("AppRoot normal studio state", () => {
     expect(host_element.dataset.surfaceMode).toBe("studio");
   });
 
-  it("applies the theme chosen in Settings over the system color scheme", async () => {
-    mock_matches(false);
-    const capabilities = create_unavailable_capabilities();
-    const snapshot = await capabilities.settings.load();
-    capabilities.settings.load = () =>
-      Promise.resolve({
-        ...snapshot,
-        settings: { ...snapshot.settings, ui: { ...snapshot.settings.ui, color_mode: "dark" } },
-      });
-    const { host_element } = mount_app_root({
-      status: { state: "ready", title: "ignored", message: "ignored" },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
-      capabilities,
-    });
-
-    await flushPromises();
-
-    expect(host_element.dataset.colorMode).toBe("dark");
-  });
-
   it("reflects the detected system color scheme onto the Shadow Root host element", () => {
     mock_matches(true);
     const { host_element } = mount_app_root({
       status: { state: "ready", title: "ignored", message: "ignored" },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
     });
 
     expect(host_element.dataset.colorMode).toBe("dark");
@@ -243,10 +251,24 @@ describe("AppRoot normal studio state", () => {
     mock_matches(false);
     const { host_element } = mount_app_root({
       status: { state: "ready", title: "ignored", message: "ignored" },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
     });
 
     expect(host_element.dataset.colorMode).toBe("light");
+  });
+
+  it("renders global toasts inside the portal even while the Studio window is closed", async () => {
+    mock_matches(false);
+    const { portal_target, pinia } = mount_app_root({
+      status: { state: "ready", title: "ignored", message: "ignored" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
+    });
+    await flushPromises();
+
+    useToastStore(pinia).success("Chat slot deleted");
+    await nextTick();
+
+    expect(portal_target.textContent).toContain("Chat slot deleted");
   });
 });
 
@@ -258,7 +280,7 @@ describe("AppRoot SillyTavern extensions menu", () => {
     document.body.append(menu);
     const { wrapper } = mount_app_root({
       status: { state: "ready", title: "ignored", message: "ignored" },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
     });
     await flushPromises();
 
@@ -273,21 +295,28 @@ describe("AppRoot SillyTavern extensions menu", () => {
 });
 
 describe("AppRoot portal wiring", () => {
-  it("provides the given portal target to descendant Reka portals, never document.body", async () => {
+  it("provides the given portal target to descendant Ark UI portals, never document.body", async () => {
     mock_matches(false);
     const { wrapper, portal_target } = mount_app_root({
       status: { state: "ready", title: "ignored", message: "ignored" },
-      probe: { ready: true, matrix: {}, helper_version: "4.9.1" },
+      probe: { ready: true, matrix: {}, helper_version: "4.11.1" },
     });
     await flushPromises();
     await wrapper.get('[data-shadow-role="entry"]').trigger("click");
     await flushPromises();
 
-    await wrapper.get('[data-testid="studio-close"]').trigger("focus");
-    await nextTick();
-    await nextTick();
-    await nextTick();
+    vi.useFakeTimers();
+    try {
+      await wrapper.get('[data-testid="studio-close"]').trigger("pointermove", {
+        pointerType: "mouse",
+      });
+      await vi.advanceTimersByTimeAsync(350);
+      await nextTick();
+      await flushPromises();
 
-    expect(portal_target.querySelector('[role="tooltip"]')).not.toBeNull();
+      expect(portal_target.querySelector('[role="tooltip"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

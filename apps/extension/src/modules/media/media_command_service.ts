@@ -34,20 +34,21 @@ import {
 
 export class IndexedDbJobPersistence implements JobPersistencePort {
   readonly #database: StorageDatabase;
-  readonly #namespace: string;
+  readonly #namespace: string | (() => string);
 
-  constructor(database: StorageDatabase, namespace: string) {
+  constructor(database: StorageDatabase, namespace: string | (() => string)) {
     this.#database = database;
     this.#namespace = namespace;
   }
 
   async save(job: GenerationJobSnapshot): Promise<void> {
+    const namespace = typeof this.#namespace === "function" ? this.#namespace() : this.#namespace;
     const repository = create_generation_job_repository(this.#database);
     const record: GenerationJob = {
       schema_version: 1,
       id: job.job_id,
-      namespace: this.#namespace,
-      record_key: `${this.#namespace}:${job.job_id}`,
+      namespace,
+      record_key: `${namespace}:${job.job_id}`,
       created_at: job.created_at,
       updated_at: job.updated_at,
       request_id: job.request_id,
@@ -62,7 +63,7 @@ export class IndexedDbJobPersistence implements JobPersistencePort {
       error: job.error,
       image_ids: [...job.image_ids],
     };
-    await repository.put(this.#namespace, record);
+    await repository.put(namespace, record);
   }
 }
 
@@ -117,6 +118,7 @@ export interface SourceMessageIdentity {
 export interface GeneratedImageBytes {
   readonly bytes: Uint8Array;
   readonly media_type: string;
+  readonly seed?: number;
 }
 
 export interface GeneratedImageStoreDeps {
@@ -126,15 +128,71 @@ export interface GeneratedImageStoreDeps {
   readonly resolve_source_message: (job: GenerationJobSnapshot) => SourceMessageIdentity | null;
 }
 
+function extract_generation_metadata(
+  request: ImageGenerationRequest | undefined,
+  seed: number | undefined,
+): Record<string, unknown> | undefined {
+  if (request === undefined) {
+    return seed === undefined ? undefined : { seed };
+  }
+  const metadata: Record<string, unknown> = {
+    positive_prompt: request.prompt,
+  };
+  if (request.negative_prompt !== undefined && request.negative_prompt.trim().length > 0) {
+    metadata.negative_prompt = request.negative_prompt;
+  }
+  if (
+    "model_id" in request &&
+    typeof request.model_id === "string" &&
+    request.model_id.trim().length > 0
+  ) {
+    metadata.model_id = request.model_id;
+  }
+  const resolved_seed =
+    seed ?? ("seed" in request && typeof request.seed === "number" ? request.seed : undefined);
+  if (resolved_seed !== undefined) {
+    metadata.seed = resolved_seed;
+  }
+  if ("steps" in request && typeof request.steps === "number") {
+    metadata.steps = request.steps;
+  } else if (
+    request.provider_id === "comfyui" &&
+    typeof request.placeholder_values.steps === "number"
+  ) {
+    metadata.steps = Math.round(request.placeholder_values.steps);
+  }
+  if ("cfg_scale" in request && typeof request.cfg_scale === "number") {
+    metadata.cfg_scale = request.cfg_scale;
+  } else if ("scale" in request && typeof request.scale === "number") {
+    metadata.cfg_scale = request.scale;
+  } else if (
+    request.provider_id === "comfyui" &&
+    typeof request.placeholder_values.cfg === "number"
+  ) {
+    metadata.cfg_scale = request.placeholder_values.cfg;
+  }
+  if ("sampler" in request && typeof request.sampler === "string") {
+    metadata.sampler = request.sampler;
+  } else if (
+    request.provider_id === "comfyui" &&
+    typeof request.placeholder_values.sampler_name === "string"
+  ) {
+    metadata.sampler = request.placeholder_values.sampler_name;
+  }
+  return metadata;
+}
+
 export async function persist_generated_images(
   deps: GeneratedImageStoreDeps,
   job: GenerationJobSnapshot,
   outputs: readonly GeneratedImageBytes[],
+  request?: ImageGenerationRequest,
 ): Promise<readonly ReturnType<typeof ImageIdSchema.parse>[]> {
   const source_message = deps.resolve_source_message(job);
   const image_ids: string[] = [];
   for (const output of outputs) {
     const id = deps.ids.next();
+    const generation_metadata = extract_generation_metadata(request, output.seed);
     await deps.store.put_image({
       id,
       bytes: output.bytes,
@@ -144,6 +202,7 @@ export async function persist_generated_images(
         provider_id: job.provider_id,
         source_message,
         generation_parameters: job.arguments,
+        ...(generation_metadata === undefined ? {} : { generation_metadata }),
       },
     });
     image_ids.push(id);
@@ -210,17 +269,20 @@ export class MediaJobExecutor implements JobExecutor {
       throw new JobExecutorFailure({ code: "invalid_request", retryable: false });
     }
 
-    let adapter_outputs: readonly ProviderOutputAsset[];
+    let adapter_result: {
+      readonly outputs: readonly ProviderOutputAsset[];
+      readonly seed?: number;
+    };
     try {
-      adapter_outputs = await this.#execute_adapter(request, control);
+      adapter_result = await this.#execute_adapter(request, control);
     } catch (error) {
       throw provider_failure(error);
     }
-    const outputs = await this.#finish(request, adapter_outputs);
+    const outputs = await this.#finish(request, adapter_result.outputs);
 
     let image_ids: readonly string[];
     try {
-      image_ids = await this.#persist_outputs(job, outputs);
+      image_ids = await this.#persist_outputs(job, outputs, request, adapter_result.seed);
     } catch {
       throw new JobExecutorFailure({ code: "storage_failed", retryable: false });
     }
@@ -230,7 +292,7 @@ export class MediaJobExecutor implements JobExecutor {
   async #execute_adapter(
     request: ImageGenerationRequest,
     control: JobExecutionControl,
-  ): Promise<readonly ProviderOutputAsset[]> {
+  ): Promise<{ readonly outputs: readonly ProviderOutputAsset[]; readonly seed?: number }> {
     const adapter = (await this.#deps.load_adapters())[request.provider_id];
     if (adapter === undefined) {
       throw new JobExecutorFailure({ code: "provider_unavailable", retryable: false });
@@ -246,7 +308,10 @@ export class MediaJobExecutor implements JobExecutor {
     await control.mark_running();
     const submission = await adapter.submit(context, request);
     if (submission.state === "completed") {
-      return submission.output_assets;
+      return {
+        outputs: submission.output_assets,
+        ...(submission.result.seed === undefined ? {} : { seed: submission.result.seed }),
+      };
     }
 
     let poll_after_ms = submission.poll_after_ms ?? DEFAULT_POLL_INTERVAL_MS;
@@ -254,7 +319,10 @@ export class MediaJobExecutor implements JobExecutor {
       await this.#wait(poll_after_ms);
       const result = await adapter.poll(context, submission);
       if (result.state === "completed") {
-        return result.output_assets;
+        return {
+          outputs: result.output_assets,
+          ...(result.result.seed === undefined ? {} : { seed: result.result.seed }),
+        };
       }
       if (result.state === "failed") {
         throw new JobExecutorFailure(result.error);
@@ -275,11 +343,18 @@ export class MediaJobExecutor implements JobExecutor {
   #persist_outputs(
     job: GenerationJobSnapshot,
     outputs: readonly ProviderOutputAsset[],
+    request: ImageGenerationRequest,
+    seed: number | undefined,
   ): Promise<readonly ReturnType<typeof ImageIdSchema.parse>[]> {
     return persist_generated_images(
       this.#deps,
       job,
-      outputs.map((output) => ({ bytes: output.bytes, media_type: output.asset.media_type })),
+      outputs.map((output) => ({
+        bytes: output.bytes,
+        media_type: output.asset.media_type,
+        ...(seed === undefined ? {} : { seed }),
+      })),
+      request,
     );
   }
 }

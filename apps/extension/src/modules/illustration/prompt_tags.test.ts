@@ -5,10 +5,10 @@ import {
 } from "@tavern-canvas/contracts";
 import { describe, expect, it } from "vitest";
 
-import type { AssetRecordSummary } from "../../ui/contracts/ui_capabilities.js";
+import type { AssetRecordView } from "../assets/asset_types.js";
 import { inject_prompt_tags, prompt_tag_presets } from "./prompt_tags.js";
 
-const CUSTOM: AssetRecordSummary = {
+const CUSTOM: AssetRecordView = {
   id: "11111111-1111-4111-8111-111111111111",
   category: "prompt_tag",
   record_key: "primary:11111111-1111-4111-8111-111111111111",

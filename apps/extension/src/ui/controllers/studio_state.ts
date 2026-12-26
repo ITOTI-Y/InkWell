@@ -161,7 +161,7 @@ export function create_initial_state(
       update_command: IDLE_COMMAND_STATE,
     },
     inspector: {
-      collapsed: false,
+      collapsed: true,
       width: inspector_width,
       selected_record: null,
     },
@@ -235,6 +235,9 @@ export function reduce_diagnostics_event(
   state: StudioState,
   event: DiagnosticsDomainEvent,
 ): StatePatch {
+  if (event.type === "snapshot_updated") {
+    return { diagnostics: { ...state.diagnostics, snapshot: event.snapshot } };
+  }
   return {
     diagnostics: { ...state.diagnostics, timeline: [...state.diagnostics.timeline, event.entry] },
   };

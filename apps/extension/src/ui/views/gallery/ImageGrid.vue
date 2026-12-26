@@ -4,31 +4,45 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { use_marquee_selection } from "../../components/use_marquee_selection.js";
 import type { GalleryRecordSummary } from "../../contracts/ui_capabilities.js";
 import { layout_masonry_columns, place_column } from "./image_layout.js";
-import styles from "./gallery_styles.js";
 import GalleryTile from "./GalleryTile.vue";
 
-/** Matches --tc-tile-min and --tc-tile-gap; narrow workspaces always get two columns. */
-const TILE_MIN_PX = 168;
-const TILE_GAP_PX = 10;
+const TILE_MIN_PX = 188;
+const TILE_GAP_PX = 12;
 const NARROW_COLUMNS = 2;
 const NARROW_MAX_PX = 640;
 /** Tiles this far above or below the viewport stay mounted, so a fling scroll rarely shows gaps. */
 const OVERSCAN_PX = 800;
 
-const props = defineProps<{
-  readonly records: readonly GalleryRecordSummary[];
-  readonly selectedIds: ReadonlySet<string>;
-  readonly readImage: (record: GalleryRecordSummary) => Promise<Blob>;
-  readonly thumbnailFailedLabel: string;
-  readonly pinnedLabel: string;
-  readonly selectLabel: string;
-  readonly openLabel: string;
-  readonly ariaLabel: string;
-  readonly widthOverride?: number;
-}>();
+const props = withDefaults(
+  defineProps<{
+    readonly records: readonly GalleryRecordSummary[];
+    readonly selectedIds: ReadonlySet<string>;
+    readonly activeId?: string | null;
+    readonly readImage: (record: GalleryRecordSummary) => Promise<Blob>;
+    readonly thumbnailFailedLabel: string;
+    readonly pinnedLabel: string;
+    readonly detachedLabel?: string;
+    readonly corruptedLabel?: string;
+    readonly corruptedTitle?: string;
+    readonly selectLabel: string;
+    readonly openLabel: string;
+    readonly previewLabel?: string;
+    readonly gridLabel: string;
+    readonly widthOverride?: number | null;
+  }>(),
+  {
+    activeId: null,
+    detachedLabel: "Detached",
+    corruptedLabel: "Corrupted",
+    corruptedTitle: "Corrupted",
+    previewLabel: "Preview",
+    widthOverride: null,
+  },
+);
 
 const emit = defineEmits<{
   open: [record_id: string];
+  preview: [record_id: string];
   "toggle-select": [record_id: string];
   "select-ids": [record_ids: readonly string[], mode: "add" | "replace"];
 }>();
@@ -89,12 +103,13 @@ onUnmounted(() => {
 });
 
 const width = computed(() => props.widthOverride ?? measured_width.value);
+const has_selection = computed(() => props.selectedIds.size > 0);
 
 const column_count = computed(() => {
   if (width.value <= NARROW_MAX_PX) {
     return NARROW_COLUMNS;
   }
-  return Math.max(1, Math.floor((width.value + TILE_GAP_PX) / (TILE_MIN_PX + TILE_GAP_PX)));
+  return Math.max(2, Math.floor((width.value + TILE_GAP_PX) / (TILE_MIN_PX + TILE_GAP_PX)));
 });
 
 const columns = computed(() => {
@@ -120,16 +135,16 @@ const mounted_columns = computed(() => {
 <template>
   <div
     ref="container"
-    :class="styles.masonry"
+    class="relative flex gap-3 max-md:gap-2.5 w-full min-w-0 select-none"
     :style="{ height: `${String(grid_height)}px` }"
     role="list"
-    :aria-label="ariaLabel"
+    :aria-label="gridLabel"
     :data-marquee="marquee.box.value === null ? null : ''"
     @pointerdown="marquee.on_pointerdown"
   >
     <div
       v-if="marquee.box.value !== null"
-      :class="styles.marquee"
+      class="pointer-events-none absolute z-20 rounded-[8px] border border-[var(--iw-accent)] bg-[var(--iw-accent-soft)]"
       aria-hidden="true"
       :style="{
         left: `${String(marquee.box.value.left)}px`,
@@ -141,7 +156,7 @@ const mounted_columns = computed(() => {
     <ul
       v-for="(column, index) in mounted_columns"
       :key="index"
-      :class="styles.masonryColumn"
+      class="relative flex-1 min-w-0 m-0 p-0 list-none"
       role="none"
     >
       <GalleryTile
@@ -151,12 +166,19 @@ const mounted_columns = computed(() => {
         :style="{ top: `${String(tile.top)}px`, height: `${String(tile.height)}px` }"
         :record="tile.item"
         :selected="selectedIds.has(tile.item.id)"
+        :active="activeId === tile.item.id"
+        :has-selection="has_selection"
         :read-image="readImage"
         :thumbnail-failed-label="thumbnailFailedLabel"
         :pinned-label="pinnedLabel"
+        :detached-label="detachedLabel"
+        :corrupted-label="corruptedLabel"
+        :corrupted-title="corruptedTitle"
         :select-label="selectLabel"
         :open-label="openLabel"
+        :preview-label="previewLabel"
         @open="emit('open', tile.item.id)"
+        @preview="emit('preview', tile.item.id)"
         @toggle-select="emit('toggle-select', tile.item.id)"
       />
     </ul>

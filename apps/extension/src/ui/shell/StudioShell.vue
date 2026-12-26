@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, provide, ref } from "vue";
+import { getActivePinia } from "pinia";
+import { computed, defineAsyncComponent, inject, provide, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import ToastViewport, { type ToastItem } from "../components/ToastViewport.vue";
-import { DEFER_DELETION_KEY } from "../contracts/portal_keys.js";
+import ToastHost from "../components/ToastHost.vue";
+import {
+  DEFER_DELETION_KEY,
+  SHELL_INSPECTOR_HOST_KEY,
+  TOAST_HOST_MOUNTED_KEY,
+} from "../contracts/portal_keys.js";
 import type { DeletionSubject, StudioRoute, StudioState } from "../contracts/view_models.js";
-import { DELETION_UNDO_MS, type StudioController } from "../controllers/studio_controller.js";
-import styles from "./shell.module.css";
+import type { StudioController } from "../controllers/studio_controller.js";
+import { useShellStore, useToastStore } from "../stores/index.js";
 import StudioWorkspace from "./StudioWorkspace.vue";
 import TopCommandBar from "./TopCommandBar.vue";
 import { use_shell_viewport, type ShellViewport } from "./use_shell_viewport.js";
@@ -30,18 +35,28 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const viewport = use_shell_viewport(props.viewport);
+const active_pinia = getActivePinia();
+const shell_store = active_pinia !== undefined ? useShellStore(active_pinia) : null;
+const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
+const app_root_hosts_toasts = inject(TOAST_HOST_MOUNTED_KEY, false);
 
-/** The startup skeleton must not be raised by loads the workspace starts itself (the vocabulary catalog): unmounting the routed view discards its local state. */
+provide(SHELL_INSPECTOR_HOST_KEY, true);
+
+/** The startup skeleton must not be raised by on-demand loads such as the vocabulary catalog. */
 const ON_DEMAND_SLICES: ReadonlySet<string> = new Set(["vocabulary"]);
 const is_loading = computed(() =>
   [...props.state.loading].some((capability_id) => !ON_DEMAND_SLICES.has(capability_id)),
 );
 const has_failures = computed(() => props.state.failures.size > 0);
-const inspector_style = computed(() => ({
-  "--tc-inspector-width": `${String(props.state.inspector.width)}px`,
-}));
 
-const mobile_inspector_open = ref(false);
+const mobile_inspector_open = ref(!props.state.inspector.collapsed);
+
+watch(
+  () => props.state.inspector.collapsed,
+  (collapsed) => {
+    mobile_inspector_open.value = !collapsed;
+  },
+);
 
 const context_inspector_available = computed(() => props.state.route === "gallery");
 const desktop_inspector_collapsed = computed(
@@ -73,50 +88,85 @@ function deleted_text(subject: DeletionSubject): string {
     : t("app.deletion.deleted_named", { name: subject.label });
 }
 
-/** Deletion toasts the user closed; the deletion itself still runs. */
+interface ShellToastItem {
+  readonly id: string;
+  readonly title: string;
+  readonly description?: string | undefined;
+  readonly variant?: "info" | "success" | "warning" | "error";
+  readonly duration?: number;
+  readonly action?: { readonly label: string; readonly run: () => void };
+}
+
+/** Fallback toasts when StudioShell is mounted standalone without AppRoot (e.g. unit tests). */
 const closed_toasts = ref<ReadonlySet<string>>(new Set());
 
-const deletion_toasts = computed<readonly ToastItem[]>(() => [
-  ...props.state.pending_deletions
-    .filter((item) => !closed_toasts.value.has(item.id))
-    .map((item) => ({
-      id: item.id,
-      title: deleted_text(item),
-      duration: DELETION_UNDO_MS,
-      action: {
-        label: t("app.deletion.undo"),
-        run: () => {
-          props.controller.undo_deletion(item.id);
+const fallback_toasts = computed<readonly ShellToastItem[]>(() => {
+  const from_store: ShellToastItem[] = (toast_store?.visible_toasts ?? []).map((entry) => ({
+    id: entry.id,
+    title: entry.title,
+    description: entry.description,
+    variant: entry.tone,
+    duration: 0,
+    ...(entry.action === undefined
+      ? {}
+      : {
+          action: {
+            label: entry.action.label,
+            run: () => {
+              void entry.action?.on_click();
+            },
+          },
+        }),
+  }));
+  const seen = new Set(from_store.map((item) => item.id));
+  const from_state: ShellToastItem[] = [
+    ...props.state.pending_deletions
+      .filter((item) => !closed_toasts.value.has(item.id) && !seen.has(item.id))
+      .map((item) => ({
+        id: item.id,
+        title: deleted_text(item),
+        duration: 0,
+        action: {
+          label: t("app.deletion.undo"),
+          run: () => {
+            props.controller.undo_deletion(item.id);
+          },
         },
-      },
-    })),
-  ...(props.state.deletion_failure === null
-    ? []
-    : [
-        {
-          id: "deletion-failure",
-          title: t("app.deletion.failed"),
-          description: props.state.deletion_failure.message,
-          variant: "error" as const,
-        },
-      ]),
-]);
+      })),
+    ...(props.state.deletion_failure === null || seen.has("deletion-failure")
+      ? []
+      : [
+          {
+            id: "deletion-failure",
+            title: t("app.deletion.failed"),
+            description: props.state.deletion_failure.message,
+            variant: "error" as const,
+            duration: 0,
+          },
+        ]),
+  ];
+  return [...from_store, ...from_state];
+});
 
-function close_deletion_toast(id: string): void {
+function close_fallback_toast(id: string): void {
+  toast_store?.dismiss(id);
   if (id === "deletion-failure") {
     props.controller.dismiss_deletion_failure();
     return;
   }
   closed_toasts.value = new Set([...closed_toasts.value, id]);
 }
+
+const active_mood = computed(() => shell_store?.mood ?? "atelier");
+const active_color_mode = computed(() => shell_store?.color_mode ?? props.state.color_mode);
+const is_maximized = computed(() => shell_store?.window_bounds.maximized ?? false);
 </script>
 
 <template>
   <div
-    :class="styles.shell"
+    class="iw-window"
     :data-viewport="viewport"
     :data-inspector-collapsed="viewport === 'desktop' ? desktop_inspector_collapsed : null"
-    :style="inspector_style"
   >
     <TopCommandBar
       :route="props.state.route"
@@ -124,51 +174,65 @@ function close_deletion_toast(id: string): void {
       :show-tabs="viewport === 'desktop'"
       :inspector-collapsed="top_bar_inspector_collapsed"
       :inspector-available="context_inspector_available"
+      :mood="active_mood"
+      :color-mode="active_color_mode"
+      :maximized="is_maximized"
       @select-route="select_route"
       @set-inspector-collapsed="handle_set_inspector_collapsed"
       @clear-failed-tasks="() => void props.controller.dismiss_failed_tasks()"
+      @cycle-mood="() => shell_store?.cycle_mood()"
+      @toggle-theme="() => shell_store?.toggle_color_mode()"
+      @toggle-maximize="() => shell_store?.toggle_maximized()"
       @close="emit('close')"
     />
 
-    <main :class="styles.workspace" data-testid="workspace">
-      <div v-if="has_failures" :class="styles.partial_banner" data-testid="partial-banner">
-        <div>
-          <p>{{ t("app.partial_init.banner_title") }}</p>
-          <p>{{ t("app.partial_init.banner_description") }}</p>
-        </div>
-        <button
-          type="button"
-          class="tc-interactive"
-          :class="styles.icon_button"
-          data-testid="partial-banner-diagnostics"
-          @click="props.controller.set_settings_section('diagnostics')"
+    <div class="flex min-h-0 flex-1 overflow-hidden">
+      <main class="iw-workspace" data-testid="workspace">
+        <div
+          v-if="has_failures"
+          class="iw-card iw-card--tinted mx-4 mt-3 flex-row items-center justify-between gap-3 py-3"
+          data-testid="partial-banner"
         >
-          {{ t("settings.nav.diagnostics") }}
-        </button>
-      </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-iw-text">
+              {{ t("app.partial_init.banner_title") }}
+            </p>
+            <p class="iw-hint">{{ t("app.partial_init.banner_description") }}</p>
+          </div>
+          <button
+            type="button"
+            class="iw-btn iw-btn--soft iw-btn--sm shrink-0"
+            data-testid="partial-banner-diagnostics"
+            @click="props.controller.set_settings_section('diagnostics')"
+          >
+            {{ t("settings.nav.diagnostics") }}
+          </button>
+        </div>
 
-      <div
-        v-if="is_loading"
-        :class="styles.workspace_placeholder"
-        data-testid="workspace-skeleton"
-        role="status"
-        :aria-label="t('status.loading')"
-      >
-        <div :class="[styles.skeleton_block, styles.skeleton_title]" />
-        <div :class="[styles.skeleton_block, styles.skeleton_line]" />
-        <div :class="[styles.skeleton_block, styles.skeleton_line_short]" />
-      </div>
-      <StudioWorkspace v-else :state="props.state" :controller="props.controller" />
-    </main>
+        <div
+          v-if="is_loading"
+          class="iw-stack p-6"
+          data-testid="workspace-skeleton"
+          role="status"
+          :aria-label="t('status.loading')"
+        >
+          <div class="iw-skeleton-block h-7 w-1/3" />
+          <div class="iw-skeleton-block h-4 w-4/5" />
+          <div class="iw-skeleton-block h-4 w-3/5" />
+        </div>
+        <StudioWorkspace v-else :state="props.state" :controller="props.controller" />
+      </main>
 
-    <ContextInspector
-      v-if="
-        viewport === 'desktop' && context_inspector_available && !props.state.inspector.collapsed
-      "
-      :width="props.state.inspector.width"
-      :selection="props.state.inspector.selected_record"
-      @resize="(width) => emit('resize-inspector', width)"
-    />
+      <ContextInspector
+        v-if="
+          viewport === 'desktop' && context_inspector_available && !props.state.inspector.collapsed
+        "
+        :width="props.state.inspector.width"
+        :selection="props.state.inspector.selected_record"
+        @resize="(width) => emit('resize-inspector', width)"
+        @close="handle_set_inspector_collapsed(true)"
+      />
+    </div>
 
     <MobileBottomNav
       v-if="viewport === 'mobile'"
@@ -183,12 +247,13 @@ function close_deletion_toast(id: string): void {
       @update:open="(open) => handle_set_inspector_collapsed(!open)"
     />
 
-    <ToastViewport
-      :toasts="deletion_toasts"
+    <ToastHost
+      v-if="!app_root_hosts_toasts"
+      :toasts="fallback_toasts"
       :viewport-label="t('common.notifications.viewport_label')"
       :announce-label="t('common.notifications.announce_label')"
       :close-label="t('common.actions.close')"
-      @dismiss="close_deletion_toast"
+      @dismiss="close_fallback_toast"
     />
   </div>
 </template>

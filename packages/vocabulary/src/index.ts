@@ -77,6 +77,26 @@ export type {
 } from "./search/vocabulary_shard_payloads.js";
 
 export {
+  CommunityImportFormatSchema,
+  extract_csv_header,
+  normalize_danbooru_category,
+  parse_community_csv,
+  parse_community_jsonl,
+  parse_csv_rows,
+  preview_community_csv,
+} from "./import/community_csv.js";
+export type {
+  CommunityImportFormat,
+  CsvParseOptions,
+  CsvPreviewResult,
+  VocabularyColumnMapping,
+} from "./import/community_csv.js";
+export {
+  COMMUNITY_VOCABULARY_SOURCES,
+  find_community_vocabulary_source,
+} from "./import/community_sources.js";
+export type { CommunityVocabularySourcePreset } from "./import/community_sources.js";
+export {
   IMPORT_SOURCE_ADAPTERS,
   ImportedRecordDraftSchema,
   ImportSourceFormatError,
@@ -98,6 +118,7 @@ export {
   ImportSizeLimitError,
 } from "./import/import_builder.js";
 export type {
+  ExtendedVocabularyImportFormat,
   ImportBatchOutcome,
   ImportBatchRequest,
   ImportBuilderOptions,

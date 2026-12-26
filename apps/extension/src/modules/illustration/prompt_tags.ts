@@ -10,12 +10,12 @@ import {
   type ProviderId,
 } from "@tavern-canvas/contracts";
 
-import type { AssetRecordSummary } from "../../ui/contracts/ui_capabilities.js";
+import type { AssetRecordView } from "../assets/asset_types.js";
 import { join_prompt_parts } from "../prompt/tag_normalizer.js";
 
 /** Saved presets from the library's `prompt_tag` category, in library order. */
 export function custom_prompt_tag_presets(
-  records: readonly AssetRecordSummary[],
+  records: readonly AssetRecordView[],
 ): readonly PromptTagPreset[] {
   return records.flatMap((record) => {
     const { kind, text } = record.payload;
@@ -47,7 +47,7 @@ export function effective_prompt_tags(profile: {
 
 /** Built-in presets first, then the saved ones. */
 export function prompt_tag_presets(
-  records: readonly AssetRecordSummary[],
+  records: readonly AssetRecordView[],
 ): readonly PromptTagPreset[] {
   return [...builtin_prompt_tag_presets(), ...custom_prompt_tag_presets(records)];
 }

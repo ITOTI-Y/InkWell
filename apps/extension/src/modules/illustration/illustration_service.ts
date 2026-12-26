@@ -1,13 +1,10 @@
-import { INLINE_FIELD, INLINE_MACRO, INLINE_STRUCTURE_ID } from "./inline_analysis.js";
 import {
   SwipeIllustrationsSchema,
-  type IllustrationSettings,
   type IllustrationSlot,
   type ImageGenerationRequest,
   type ImageSize,
   type RequestId,
   type SwipeIllustrations,
-  type SlotCharacterPrompt,
   type Wearing,
 } from "@tavern-canvas/contracts";
 import type { GenerationJobSnapshot } from "@tavern-canvas/core";
@@ -20,63 +17,56 @@ import type {
   HostSwipeLocation,
   InlineStructureStatus,
 } from "../../host/index.js";
-import { AnalysisParseError } from "./analysis_error.js";
+import type { CreationScene } from "../creation/creation_record.js";
+import type { CharacterTags } from "../wardrobe/character_from_image.js";
+import type { OutfitTags } from "../wardrobe/outfit_from_image.js";
+import type { PendingWardrobeUpdate, WardrobeService } from "../wardrobe/wardrobe_service.js";
+import { AnalysisParseError, AnalysisStoppedError } from "./analysis_error.js";
+import { history_before, viewer_name } from "./analysis_requests.js";
+import {
+  AnalysisRunner,
+  type AnalysisRunnerSettings,
+  type PromptContextSnapshot,
+  type StripMessagesResult,
+} from "./analysis_runner.js";
+import type { ComfyUiCharacterPromptMode } from "./character_prompts.js";
+import { INLINE_FIELD, INLINE_MACRO, INLINE_STRUCTURE_ID } from "./inline_analysis.js";
+import type { SlotLibrary } from "./library_match.js";
+import { proposal_slots } from "./proposal_slots.js";
+import {
+  SingleImageRunner,
+  with_character_prompts,
+  type SingleImageJobPort,
+} from "./single_image_runner.js";
 import type { SlotEdit } from "./slot_edits.js";
 import {
   insert_markers,
   paragraph_index_of,
+  remove_slot_marker,
   split_paragraphs,
   type Paragraph,
 } from "./slot_markers.js";
-import { type SlotPromptPreset } from "./slot_prompt.js";
-import type { CharacterTags } from "../wardrobe/character_from_image.js";
-import type { OutfitTags } from "../wardrobe/outfit_from_image.js";
-import type { PendingWardrobeUpdate, WardrobeService } from "../wardrobe/wardrobe_service.js";
-import { guidance_lines } from "./user_guidance.js";
-import { type SlotLibrary } from "./library_match.js";
-import { AnalysisStoppedError } from "./analysis_error.js";
-import {
-  history_before,
-  request_analysis,
-  run_wardrobe_request,
-  viewer_name,
-} from "./analysis_requests.js";
-import { proposal_slots } from "./proposal_slots.js";
 import type { StructuredAttemptLog } from "./structured_output.js";
-import type { CreationScene } from "../creation/creation_record.js";
 import type {
   OpeningRequestOptions,
-  OpeningStructuredRequest,
-} from "../../ui/contracts/opening_port.js";
+  SlotGenerationInput,
+  StructuredRequest,
+} from "./structured_types.js";
+import { guidance_lines } from "./user_guidance.js";
 
-export interface SlotPromptContext {
-  readonly preset: SlotPromptPreset | null;
-  readonly library: SlotLibrary;
-}
-
-export interface SlotGenerationInput {
-  readonly positive_prompt: string;
-  readonly negative_prompt: string;
-  readonly character_prompts: readonly SlotCharacterPrompt[];
-  /** Replaces the profile's default canvas, for providers whose requests carry a width and height. */
-  readonly size?: ImageSize;
-}
+export type { SlotGenerationInput } from "./structured_types.js";
+export type SlotPromptContext = PromptContextSnapshot;
+export type IllustrationJobPort = SingleImageJobPort;
 
 function with_size(size: ImageSize | undefined): { readonly size?: ImageSize } {
   return size === undefined ? {} : { size: { width: size.width, height: size.height } };
-}
-
-export interface IllustrationJobPort {
-  subscribe(listener: (job: GenerationJobSnapshot) => void): () => void;
-  mark_attached(job_id: string): Promise<unknown>;
-  mark_orphaned(job_id: string): Promise<unknown>;
 }
 
 export interface IllustrationServiceDeps {
   readonly host: HostAdapter;
   /** Records which mode each structured request used, for the diagnostics timeline. */
   readonly on_attempt?: StructuredAttemptLog;
-  readonly settings: () => IllustrationSettings;
+  readonly settings: () => AnalysisRunnerSettings;
   readonly auto_generation_enabled: () => boolean;
   readonly prompt_context: (chat_id: string | null) => Promise<SlotPromptContext>;
   readonly wardrobe: WardrobeService;
@@ -86,6 +76,8 @@ export interface IllustrationServiceDeps {
   readonly build_edit_request: (edit: SlotEdit) => Promise<ImageGenerationRequest>;
   /** Whether the active provider profile supports quick edits. */
   readonly edits_available: () => boolean;
+  /** Optional ComfyUI character prompt mode reader for active profile. */
+  readonly comfyui_character_prompt_mode?: () => Promise<ComfyUiCharacterPromptMode>;
   /** Reads back the custom analysis API's key; throws when none is stored or the host refuses. */
   readonly resolve_analysis_key: () => Promise<string>;
   /** Queues the request and returns its request id. */
@@ -94,6 +86,9 @@ export interface IllustrationServiceDeps {
   readonly new_slot_id: () => string;
   readonly new_generation_id: () => string;
   readonly wait: (milliseconds: number) => Promise<void>;
+  /** Optional shared standalone runners (created internally when omitted). */
+  readonly analysis_runner?: AnalysisRunner;
+  readonly single_image_runner?: SingleImageRunner;
 }
 
 export type IllustrationEvent =
@@ -125,9 +120,6 @@ interface PendingSlotJob {
   readonly slot_id: string;
 }
 
-/** Scenes the create page plans from one story at most. */
-const STORY_MAX_SCENES = 6;
-
 /** Generation types that produce a fresh assistant reply worth illustrating. */
 const ILLUSTRATED_GENERATION_TYPES: ReadonlySet<string> = new Set([
   "normal",
@@ -135,15 +127,6 @@ const ILLUSTRATED_GENERATION_TYPES: ReadonlySet<string> = new Set([
   "regenerate",
   "continue",
 ]);
-
-/** Loaded on demand: it needs the NovelAI model table, which stays out of the initial bundle. */
-async function with_character_prompts(
-  request: ImageGenerationRequest,
-  prompts: readonly SlotCharacterPrompt[],
-): Promise<ImageGenerationRequest> {
-  const { attach_character_prompts } = await import("./character_prompts.js");
-  return attach_character_prompts(request, prompts);
-}
 
 /**
  * A stable code for failures the UI translates, else the error's own message. The result is
@@ -167,6 +150,8 @@ function error_message(error: unknown): string {
 
 export class IllustrationService {
   readonly #deps: IllustrationServiceDeps;
+  readonly #analysis_runner: AnalysisRunner;
+  readonly #single_image_runner: SingleImageRunner;
   readonly #pending = new Map<string, PendingSlotJob>();
   readonly #listeners = new Set<(event: IllustrationEvent) => void>();
   readonly #analyzing = new Map<string, AbortController>();
@@ -175,6 +160,36 @@ export class IllustrationService {
 
   constructor(deps: IllustrationServiceDeps) {
     this.#deps = deps;
+    this.#analysis_runner =
+      deps.analysis_runner ??
+      new AnalysisRunner({
+        host: deps.host,
+        settings: deps.settings,
+        prompt_context: deps.prompt_context,
+        resolve_analysis_key: deps.resolve_analysis_key,
+        new_slot_id: deps.new_slot_id,
+        new_generation_id: deps.new_generation_id,
+        wait: deps.wait,
+        ...(deps.on_attempt === undefined ? {} : { on_attempt: deps.on_attempt }),
+      });
+    this.#single_image_runner =
+      deps.single_image_runner ??
+      new SingleImageRunner({
+        build_request: deps.build_request,
+        submit: deps.submit,
+        jobs: deps.jobs,
+        ...(deps.comfyui_character_prompt_mode === undefined
+          ? {}
+          : { comfyui_character_prompt_mode: deps.comfyui_character_prompt_mode }),
+      });
+  }
+
+  get analysis_runner(): AnalysisRunner {
+    return this.#analysis_runner;
+  }
+
+  get single_image_runner(): SingleImageRunner {
+    return this.#single_image_runner;
   }
 
   start(): void {
@@ -193,7 +208,6 @@ export class IllustrationService {
           await this.sync_inline_structure();
           return await this.inline_request(generation_type);
         } catch {
-          // Without the request the structure stays empty and the reply gets the inline_missing notice.
           return "";
         }
       }),
@@ -201,10 +215,6 @@ export class IllustrationService {
     void this.sync_inline_structure().catch(() => {});
   }
 
-  /**
-   * Adds Inkwell's structure to the active Advanced Preset preset while inline analysis is on, or
-   * takes it out; it runs again before every generation, so a preset switch is followed.
-   */
   sync_inline_structure(): Promise<InlineStructureStatus> {
     return this.#deps.host.sync_inline_structure(this.#deps.settings().inline_analysis, {
       structure_id: INLINE_STRUCTURE_ID,
@@ -226,7 +236,6 @@ export class IllustrationService {
     };
   }
 
-  /** `null` when the swipe was never analyzed or its chat is not the active one. */
   read(location: HostSwipeLocation): SwipeIllustrations | null {
     const parsed = SwipeIllustrationsSchema.safeParse(this.#deps.host.read_swipe_record(location));
     return parsed.success ? parsed.data : null;
@@ -236,12 +245,10 @@ export class IllustrationService {
     return this.#pending.has(request_id);
   }
 
-  /** The message an image request belongs to, for the gallery's source link. */
   source_of(request_id: string): HostSwipeLocation | null {
     return this.#pending.get(request_id)?.location ?? null;
   }
 
-  /** Reads only this message: it runs on every message render. */
   active_location(message_id: number): Promise<HostSwipeLocation> {
     const chat_id = this.#deps.host.get_active_chat_id();
     const swipe_id = chat_id === null ? null : this.#deps.host.get_active_swipe_id(message_id);
@@ -251,7 +258,6 @@ export class IllustrationService {
     return Promise.resolve({ chat_id, message_id, swipe_id });
   }
 
-  /** Picks paragraphs, writes their slot records and markers; an analyzed swipe is returned as is. */
   async analyze(message_id: number): Promise<SwipeIllustrations> {
     const chat = await this.#deps.host.get_active_chat();
     const message = chat.messages.find((candidate) => candidate.message_id === message_id);
@@ -295,7 +301,6 @@ export class IllustrationService {
     }
   }
 
-  /** Stops a running analysis of the message; the analysis rejects with `AnalysisStoppedError`. */
   cancel_analysis(message_id: number): void {
     for (const [key, controller] of this.#analyzing) {
       if (key.split(":").at(-2) === String(message_id)) {
@@ -304,7 +309,6 @@ export class IllustrationService {
     }
   }
 
-  /** Analyzes the reply and generates every slot still without an image, as automatic illustration does. */
   async illustrate(message_id: number): Promise<void> {
     const record = await this.analyze(message_id);
     if (record.slots.length > 0) {
@@ -355,8 +359,7 @@ export class IllustrationService {
       );
       const parse_proposals = (raw: string) =>
         parse_analysis_output(raw, paragraphs.length, settings.max_images_per_message, sizes);
-      const { proposals, wardrobe_reply } = await request_analysis(
-        this.#deps,
+      const { proposals, wardrobe_reply } = await this.#analysis_runner.request(
         text,
         pending === null
           ? {
@@ -383,7 +386,6 @@ export class IllustrationService {
                 proposals: parse_proposals(raw),
                 wardrobe_reply: wardrobe_reply_of(raw),
               }),
-              // Two calls in one reply: a malformed wardrobe call leaves the pictures usable.
               tools: {
                 tools: [
                   {
@@ -419,6 +421,7 @@ export class IllustrationService {
               },
             },
         signal,
+        { template_key: "analysis" },
       );
       const snapshot =
         pending === null
@@ -432,13 +435,11 @@ export class IllustrationService {
     return record;
   }
 
-  /** Writes a swipe's slot record and the markers after its paragraphs. */
   async #write_record(
     location: HostSwipeLocation,
     text: string,
     record: SwipeIllustrations,
   ): Promise<void> {
-    // The record lands first so the re-render triggered by the text change already finds it.
     await this.#deps.host.write_swipe_record(location, record);
     if (record.slots.length > 0) {
       const marked = insert_markers(
@@ -461,16 +462,11 @@ export class IllustrationService {
     return message.swipes[location.swipe_id]?.content ?? "";
   }
 
-  /** The paragraph of this message a piece of its rendered text belongs to, or `null`. */
   async paragraph_index_of(message_id: number, rendered: string): Promise<number | null> {
     const location = await this.active_location(message_id);
     return paragraph_index_of(split_paragraphs(await this.#swipe_text(location)), rendered);
   }
 
-  /**
-   * Illustrates one paragraph right away: its existing slot, or a new one whose prompts come from
-   * an analysis of that paragraph alone.
-   */
   async illustrate_paragraph(message_id: number, paragraph: number): Promise<string> {
     const location = await this.active_location(message_id);
     const existing = this.read(location)?.slots.find((slot) => slot.paragraph === paragraph);
@@ -482,7 +478,6 @@ export class IllustrationService {
     return slot.slot_id;
   }
 
-  /** The reply's paragraphs that have no slot yet, for the user to pick from. */
   async open_paragraphs(location: HostSwipeLocation): Promise<readonly Paragraph[]> {
     const taken = new Set(this.read(location)?.slots.map((slot) => slot.paragraph) ?? []);
     return split_paragraphs(await this.#swipe_text(location)).filter(
@@ -490,10 +485,6 @@ export class IllustrationService {
     );
   }
 
-  /**
-   * Adds slots for the paragraphs the user picked, with prompts from the analysis model. A paragraph
-   * the model leaves out still gets a slot, with prompts for the user to write.
-   */
   async add_paragraphs(
     location: HostSwipeLocation,
     chosen: readonly number[],
@@ -516,8 +507,7 @@ export class IllustrationService {
     const { analysis_json_schema, parse_analysis_output } = await import("./analysis.js");
     const { active_sizes } = await import("./size_choice.js");
     const sizes = active_sizes(settings, location.chat_id);
-    const proposals = await request_analysis(
-      this.#deps,
+    const proposals = await this.#analysis_runner.request(
       text,
       {
         user_input: build_chosen_paragraphs_input(
@@ -533,6 +523,7 @@ export class IllustrationService {
         parse: (raw) => parse_analysis_output(raw, paragraphs.length, paragraphs.length, sizes),
       },
       new AbortController().signal,
+      { template_key: "analysis" },
     );
     const by_paragraph = new Map(proposals.map((proposal) => [proposal.paragraph, proposal]));
     const slots = proposal_slots(
@@ -567,7 +558,62 @@ export class IllustrationService {
     return slots;
   }
 
-  /** The request a slot would submit, so its cost can be shown before confirming. */
+  /**
+   * Removes one slot from the swipe record and strips its marker from the message text.
+   * Returns the removed slot so callers can offer an Undo action via `restore_slot`.
+   */
+  async remove_slot(
+    location: HostSwipeLocation,
+    slot_id: string,
+  ): Promise<IllustrationSlot | null> {
+    const previous = this.read(location);
+    const removed = previous?.slots.find((slot) => slot.slot_id === slot_id) ?? null;
+    if (previous === null || removed === null) {
+      return null;
+    }
+    const text = await this.#swipe_text(location);
+    const next_record: SwipeIllustrations = {
+      ...previous,
+      slots: previous.slots.filter((slot) => slot.slot_id !== slot_id),
+    };
+    await this.#deps.host.write_swipe_record(location, next_record);
+    const stripped = remove_slot_marker(text, slot_id);
+    if (stripped !== text) {
+      const replaced = await this.#deps.host.replace_message_text(
+        location.message_id,
+        text,
+        stripped,
+      );
+      if (!replaced) {
+        await this.#deps.host.write_swipe_record(location, previous);
+        throw new MessageChangedError(location.message_id);
+      }
+    }
+    this.#emit({ type: "slots_changed", location });
+    return removed;
+  }
+
+  /** Re-inserts a previously removed slot and its paragraph marker, for Undo Toast recovery. */
+  async restore_slot(location: HostSwipeLocation, slot: IllustrationSlot): Promise<void> {
+    const text = await this.#swipe_text(location);
+    const previous = this.read(location);
+    const existing = previous?.slots ?? [];
+    if (existing.some((candidate) => candidate.slot_id === slot.slot_id)) {
+      return;
+    }
+    const next_slots = [...existing, slot].sort((left, right) => left.paragraph - right.paragraph);
+    await this.#deps.host.write_swipe_record(location, {
+      schema_version: 2,
+      slots: next_slots,
+    });
+    const marked = insert_markers(text, [{ paragraph: slot.paragraph, slot_id: slot.slot_id }]);
+    if (!(await this.#deps.host.replace_message_text(location.message_id, text, marked))) {
+      await this.#deps.host.write_swipe_record(location, previous);
+      throw new MessageChangedError(location.message_id);
+    }
+    this.#emit({ type: "slots_changed", location });
+  }
+
   preview_request(
     location: HostSwipeLocation,
     slot_id: string,
@@ -575,7 +621,7 @@ export class IllustrationService {
   ): Promise<ImageGenerationRequest> {
     const slot = this.#require_slot(location, slot_id);
     const source = prompt ?? slot;
-    return this.#build_slot_request({
+    return this.#single_image_runner.build_slot_request({
       positive_prompt: source.positive_prompt,
       negative_prompt: source.negative_prompt,
       character_prompts: source.character_prompts,
@@ -583,247 +629,54 @@ export class IllustrationService {
     });
   }
 
-  async #build_slot_request(input: SlotGenerationInput): Promise<ImageGenerationRequest> {
-    return with_character_prompts(await this.#deps.build_request(input), input.character_prompts);
+  generate_image(input: SlotGenerationInput): Promise<string> {
+    return this.#single_image_runner.generate_image(input);
   }
 
-  /**
-   * Generates one image outside any chat slot, such as a character's reference image, through the
-   * active provider profile; resolves with the gallery image id once the job finishes.
-   */
-  async generate_image(input: SlotGenerationInput): Promise<string> {
-    const request = await this.#build_slot_request(input);
-    const finished = new Map<string, GenerationJobSnapshot>();
-    let request_id: string | null = null;
-    let settle: ((job: GenerationJobSnapshot) => void) | null = null;
-    const stop = this.#deps.jobs.subscribe((job) => {
-      if (job.state !== "completed" && job.state !== "failed" && job.state !== "cancelled") {
-        return;
-      }
-      if (job.request_id === request_id) {
-        settle?.(job);
-      } else {
-        finished.set(job.request_id, job);
-      }
-    });
-    try {
-      const submitted = await this.#deps.submit(request);
-      request_id = submitted;
-      const job =
-        finished.get(submitted) ??
-        (await new Promise<GenerationJobSnapshot>((resolve) => {
-          settle = resolve;
-        }));
-      const image_id = job.state === "completed" ? job.image_ids.at(-1) : undefined;
-      if (image_id === undefined) {
-        throw new Error(job.state === "cancelled" ? "cancelled" : (job.error?.code ?? "failed"));
-      }
-      await this.#deps.jobs.mark_attached(job.job_id);
-      return image_id;
-    } finally {
-      stop();
-    }
+  plan_story(
+    story: string,
+    worldbooks: readonly string[],
+    max_scenes?: number,
+  ): Promise<CreationScene[]> {
+    return this.#analysis_runner.plan_story(story, worldbooks, max_scenes);
   }
 
-  /**
-   * Plans the pictures for a story typed on the create page. It sends no chat history and, of world
-   * info, only the chosen books.
-   */
-  async plan_story(story: string, worldbooks: readonly string[]): Promise<CreationScene[]> {
-    const planning = await import("../creation/creation_planning.js");
-    const paragraphs = split_paragraphs(story);
-    const context = await this.#deps.prompt_context(null);
-    const settings = this.#deps.settings();
-    const { active_sizes } = await import("./size_choice.js");
-    const sizes = active_sizes(settings, null);
-    const plans = await request_analysis(
-      this.#deps,
-      story,
-      {
-        user_input: planning.build_scene_input(
-          "story",
-          paragraphs,
-          STORY_MAX_SCENES,
-          context,
-          settings.analysis_guidance,
-          null,
-          false,
-          sizes,
-        ),
-        history: [],
-        json_schema: planning.scene_json_schema(sizes),
-        parse: (raw) =>
-          planning.parse_scene_output(raw, paragraphs.length, STORY_MAX_SCENES, false, sizes),
-      },
-      new AbortController().signal,
-      {
-        world_info:
-          worldbooks.length === 0
-            ? { mode: "off" }
-            : { mode: "worldbook", worldbooks: [...worldbooks] },
-      },
-    );
-    return planning.scenes_from_plans(paragraphs, plans, context, [], this.#deps.new_slot_id);
-  }
-
-  /**
-   * One structured request for the opening page, with that draft's connection, preset and world
-   * books in place of the analysis settings'.
-   */
   request_opening<T>(
-    request: OpeningStructuredRequest<T>,
+    request: StructuredRequest<T>,
     options: OpeningRequestOptions,
     signal: AbortSignal,
   ): Promise<T> {
-    const base = this.#deps.settings();
-    const { connection } = options;
-    const settings: IllustrationSettings = {
-      ...base,
-      preset_source: "sillytavern",
-      preset_name: options.preset_name,
-      analysis_reasoning: "preset",
-      connection:
-        connection.kind === "analysis"
-          ? base.connection
-          : connection.kind === "current"
-            ? { kind: "current" }
-            : { kind: "proxy_preset", proxy_preset: connection.proxy_preset, model: null },
-    };
-    const { worldbooks } = options;
-    return request_analysis(
-      { ...this.#deps, settings: () => settings },
-      options.text,
-      { ...request, history: [] },
-      signal,
-      {
-        world_info:
-          worldbooks.length === 0
-            ? { mode: "off" }
-            : { mode: "worldbook", worldbooks: [...worldbooks] },
-      },
-    );
+    return this.#analysis_runner.request_opening(request, options, signal);
   }
 
-  /** One request with the analysis connection and `preamble` as its preset, without world info or chat. */
   request_lean<T>(
-    request: OpeningStructuredRequest<T>,
+    request: StructuredRequest<T>,
     preamble: readonly HostPreambleMessage[],
     signal: AbortSignal,
   ): Promise<T> {
-    return request_analysis(this.#deps, "", { ...request, history: [] }, signal, {
-      world_info: { mode: "off" },
-      preamble,
-    });
+    return this.#analysis_runner.request_lean(request, preamble, signal);
   }
 
-  /** The open chat's messages as the strip range picker lists them, each with its active swipe. */
-  async strip_messages(): Promise<{
-    readonly chat_id: string;
-    readonly messages: readonly {
-      readonly message_id: number;
-      readonly name: string;
-      readonly is_user: boolean;
-      readonly text: string;
-    }[];
-  }> {
-    const chat = await this.#deps.host.get_active_chat();
-    return {
-      chat_id: chat.chat_id,
-      messages: chat.messages
-        .filter((message) => !message.is_hidden && message.role !== "system")
-        .map((message) => ({
-          message_id: message.message_id,
-          name: message.name,
-          is_user: message.role === "user",
-          text:
-            message.swipes.find((swipe) => swipe.swipe_id === message.active_swipe_id)?.content ??
-            "",
-        })),
-    };
+  strip_messages(): Promise<StripMessagesResult> {
+    return this.#analysis_runner.strip_messages();
   }
 
-  /**
-   * Plans at most `max_panels` comic-strip panels for the messages `from` through `to` of the open
-   * chat. The messages are the whole story, so no further chat history is sent; world info follows
-   * the analysis settings.
-   */
-  async plan_strip(from: number, to: number, max_panels: number): Promise<CreationScene[]> {
-    const planning = await import("../creation/creation_planning.js");
-    const { chat_id, messages } = await this.strip_messages();
-    const chosen = messages.filter(
-      (message) => message.message_id >= from && message.message_id <= to,
+  plan_strip(from: number, to: number, max_panels: number): Promise<CreationScene[]> {
+    return this.#analysis_runner.plan_strip(from, to, max_panels, (location) =>
+      this.#wardrobe_snapshot(location),
     );
-    const paragraphs = planning.strip_paragraphs(chosen);
-    const text = paragraphs.map((paragraph) => paragraph.text).join("\n");
-    const settings = this.#deps.settings();
-    const context = await this.#deps.prompt_context(chat_id);
-    const { active_sizes } = await import("./size_choice.js");
-    const sizes = active_sizes(settings, chat_id);
-    const last = chosen.at(-1);
-    const snapshot =
-      last === undefined
-        ? []
-        : await this.#wardrobe_snapshot(await this.active_location(last.message_id));
-    const plans = await request_analysis(
-      this.#deps,
-      text,
-      {
-        user_input: planning.build_scene_input(
-          "strip",
-          paragraphs,
-          max_panels,
-          context,
-          settings.analysis_guidance,
-          messages.find((message) => message.is_user)?.name ?? null,
-          settings.strip.symbol_bubbles,
-          sizes,
-        ),
-        history: [],
-        json_schema: planning.scene_json_schema(sizes),
-        parse: (raw) =>
-          planning.parse_scene_output(
-            raw,
-            paragraphs.length,
-            max_panels,
-            settings.strip.symbol_bubbles,
-            sizes,
-          ),
-      },
-      new AbortController().signal,
-    );
-    return planning.scenes_from_plans(paragraphs, plans, context, snapshot, this.#deps.new_slot_id);
   }
 
-  /**
-   * The clothing in an image as outfit tags, read by the wardrobe model, which must accept images.
-   * `image` is a data URL.
-   */
-  async read_outfit(image: string): Promise<OutfitTags> {
-    const { OUTFIT_FROM_IMAGE_INPUT, OUTFIT_FROM_IMAGE_JSON_SCHEMA, parse_outfit_from_image } =
-      await import("../wardrobe/outfit_from_image.js");
-    const raw = await run_wardrobe_request(
-      this.#deps,
-      OUTFIT_FROM_IMAGE_INPUT,
-      OUTFIT_FROM_IMAGE_JSON_SCHEMA,
+  read_outfit(image: string, signal?: AbortSignal): Promise<OutfitTags> {
+    return this.#analysis_runner.read_outfit(image, signal);
+  }
+
+  read_character(image: string, signal?: AbortSignal): Promise<CharacterTags> {
+    return this.#analysis_runner.read_character(
       image,
+      (tags) => this.#deps.wardrobe.check_character(tags),
+      signal,
     );
-    return parse_outfit_from_image(raw);
-  }
-
-  /** The subject, appearance and clothing in an image, read by the wardrobe model like `read_outfit`. */
-  async read_character(image: string): Promise<CharacterTags> {
-    const {
-      CHARACTER_FROM_IMAGE_INPUT,
-      CHARACTER_FROM_IMAGE_JSON_SCHEMA,
-      parse_character_from_image,
-    } = await import("../wardrobe/character_from_image.js");
-    const raw = await run_wardrobe_request(
-      this.#deps,
-      CHARACTER_FROM_IMAGE_INPUT,
-      CHARACTER_FROM_IMAGE_JSON_SCHEMA,
-      image,
-    );
-    return this.#deps.wardrobe.check_character(parse_character_from_image(raw));
   }
 
   async generate(
@@ -841,12 +694,11 @@ export class IllustrationService {
     await this.#submit_for_slot(
       location,
       slot_id,
-      () => this.#build_slot_request(input),
+      () => this.#single_image_runner.build_slot_request(input),
       (current) => ({
         ...current,
         positive_prompt: input.positive_prompt,
         negative_prompt: input.negative_prompt,
-        // Plain copies: a caller may pass reactive objects, which structuredClone rejects.
         character_prompts: input.character_prompts.map((character) => ({
           name: character.name,
           prompt: character.prompt,
@@ -863,17 +715,14 @@ export class IllustrationService {
     return this.#deps.edits_available();
   }
 
-  /** The request a quick edit would submit; an inpaint edit stores its mask, so it is never previewed. */
   preview_edit(
     edit: Exclude<SlotEdit, { readonly kind: "inpaint" }>,
   ): Promise<ImageGenerationRequest> {
     return this.#deps.build_edit_request(edit);
   }
 
-  /** Queues a quick edit whose result is added to the same slot. */
   async edit(location: HostSwipeLocation, slot_id: string, edit: SlotEdit): Promise<void> {
     const slot = this.#require_slot(location, slot_id);
-    // Edits that redraw content keep each character's own prompt, as the original image had.
     const characters =
       edit.kind === "img2img" || edit.kind === "inpaint" ? slot.character_prompts : [];
     await this.#submit_for_slot(location, slot_id, async () =>
@@ -905,7 +754,6 @@ export class IllustrationService {
     }));
   }
 
-  /** Generates every slot that has no image yet and nothing in flight. */
   async generate_missing(location: HostSwipeLocation): Promise<void> {
     const record = this.read(location);
     for (const slot of record?.slots ?? []) {
@@ -983,17 +831,12 @@ export class IllustrationService {
         await this.#deps.jobs.mark_attached(job.job_id);
       }
     } catch {
-      // The swipe left the active chat or lost its slot; the images stay in the gallery.
       if (finished_ok) {
         await this.#deps.jobs.mark_orphaned(job.job_id);
       }
     }
   }
 
-  /**
-   * What the story model reads this turn when inline analysis is on: the illustration request and
-   * the wardrobe request, as the injected Advanced Preset module expands them. Empty otherwise.
-   */
   async inline_request(generation_type: string): Promise<string> {
     const settings = this.#deps.settings();
     if (!settings.inline_analysis || !ILLUSTRATED_GENERATION_TYPES.has(generation_type)) {
@@ -1024,11 +867,6 @@ export class IllustrationService {
     );
   }
 
-  /**
-   * Builds the slots and wardrobe snapshot of a reply from the structure it carried. A reply
-   * without a usable structure gets no illustrations and an `inline_missing` notice; its wardrobe
-   * is still updated.
-   */
   async #illustrate_inline(location: HostSwipeLocation): Promise<SwipeIllustrations | null> {
     const text = await this.#swipe_text(location);
     const paragraphs = split_paragraphs(text);
@@ -1086,7 +924,6 @@ export class IllustrationService {
     void this.active_location(event.message_id)
       .then(async (location) => {
         if (generation_type === "swipe") {
-          // A new swipe starts with a copy of the previous swipe's extra, records included.
           await this.#deps.host.write_swipe_record(location, null);
           await this.#deps.host.write_swipe_wardrobe(location, null);
         }
@@ -1097,23 +934,15 @@ export class IllustrationService {
           }
           return;
         }
-        // With automatic illustration on, the analysis request carries the wardrobe update.
         if (this.#deps.auto_generation_enabled()) {
           await this.illustrate(event.message_id);
         } else {
           await this.#wardrobe_snapshot(location);
         }
       })
-      .catch(() => {
-        // Surfaced to the chat UI through the analysis_failed and wardrobe_failed events.
-      });
+      .catch(() => {});
   }
 
-  /**
-   * The reply's wardrobe snapshot, running the wardrobe update when the reply has none. A failed
-   * update is reported and the reply falls back to what it inherits.
-   */
-  /** Applies the wardrobe half of a combined reply; a missing or unreadable half is reported. */
   async #apply_wardrobe(
     location: HostSwipeLocation,
     pending: PendingWardrobeUpdate,
@@ -1143,7 +972,6 @@ export class IllustrationService {
     }
   }
 
-  /** The library this chat sees and the reply's wardrobe snapshot, for correcting outfits. */
   async wardrobe_view(location: HostSwipeLocation): Promise<{
     readonly library: SlotLibrary;
     readonly snapshot: readonly Wearing[];
@@ -1155,7 +983,6 @@ export class IllustrationService {
     return { library: context.library, snapshot };
   }
 
-  /** Records a corrected outfit on this reply; later replies inherit it. */
   set_wearing(location: HostSwipeLocation, wearing: Wearing): Promise<void> {
     return this.#deps.wardrobe.set_wearing(location, wearing);
   }

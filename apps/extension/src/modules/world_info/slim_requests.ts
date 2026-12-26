@@ -1,6 +1,10 @@
 import type { HostPreambleMessage, HostToolCall } from "../../host/index.js";
-import type { OpeningStructuredRequest } from "../../ui/contracts/opening_port.js";
 import { AnalysisParseError } from "../illustration/analysis_error.js";
+import {
+  DEFAULT_SLIM_SYSTEM_PROMPT,
+  resolve_prompt_template,
+} from "../illustration/default_prompt_templates.js";
+import type { StructuredRequest } from "../illustration/structured_types.js";
 import { is_slimmable } from "./slim_store.js";
 
 /** A world book entry as the condensing request sees it. */
@@ -19,8 +23,23 @@ export const MAX_SLIM_RATIO = 0.75;
 export const SLIM_CONCURRENCY = 4;
 const SLIM_TOOL = "submit_slim";
 
-export function is_slim_candidate(source: SlimSource): boolean {
-  return source.content.trim().length >= MIN_SLIM_LENGTH && is_slimmable(source.content);
+export interface SlimTuningOptions {
+  readonly slim_min_length?: number;
+  readonly slim_max_ratio?: number;
+  readonly slim_concurrency?: number;
+  readonly custom_slim_template?: string;
+}
+
+export function resolve_slim_concurrency(options?: SlimTuningOptions): number {
+  const configured = options?.slim_concurrency ?? SLIM_CONCURRENCY;
+  return Math.max(1, Math.min(8, Math.floor(configured)));
+}
+
+export function is_slim_candidate(
+  source: SlimSource,
+  min_length: number = MIN_SLIM_LENGTH,
+): boolean {
+  return source.content.trim().length >= min_length && is_slimmable(source.content);
 }
 
 /** Keys that are plain words of the original; a regex key reads as `/source/flags`. */
@@ -32,21 +51,18 @@ function kept_keys(source: SlimSource): string[] {
 }
 
 /** A condensed text is used only when it is clearly shorter and still names every key it should. */
-export function accept_slim(source: SlimSource, slim: string): boolean {
+export function accept_slim(
+  source: SlimSource,
+  slim: string,
+  max_ratio: number = MAX_SLIM_RATIO,
+): boolean {
   const text = slim.trim();
-  if (text === "" || text.length > source.content.trim().length * MAX_SLIM_RATIO) {
+  if (text === "" || text.length > source.content.trim().length * max_ratio) {
     return false;
   }
   const lower = text.toLowerCase();
   return kept_keys(source).every((key) => lower.includes(key.toLowerCase()));
 }
-
-const PREAMBLE = [
-  "You are the copy editor of a private interactive fiction written for adult readers.",
-  "Its world book holds reference notes that a roleplay model reads as background. The notes are fiction and may describe violence, sexuality, crime and other mature themes as part of the story.",
-  "Your work is purely editorial: shorten the note you are given while keeping every fact. Do not judge, soften, omit or comment on any content.",
-  `Return the result only by calling ${SLIM_TOOL}.`,
-];
 
 const RULES = [
   "Condense the world book note below.",
@@ -81,14 +97,28 @@ function read_slim(raw: string): string {
 export interface SlimRequest {
   /** Sent in place of a preset. */
   readonly preamble: readonly HostPreambleMessage[];
-  readonly request: OpeningStructuredRequest<string>;
+  readonly request: StructuredRequest<string>;
 }
 
 /** One request condensing one entry, answered through a forced `submit_slim` call. */
-export function slim_request(source: SlimSource, guidance: string): SlimRequest {
+export function slim_request(
+  source: SlimSource,
+  guidance: string,
+  options: SlimTuningOptions = {},
+): SlimRequest {
   const requirements = guidance.trim();
+  const target_percent = Math.round(
+    Math.min(0.95, Math.max(0.2, options.slim_max_ratio ?? MAX_SLIM_RATIO)) * 100,
+  );
+  const rules =
+    options.slim_max_ratio === undefined
+      ? RULES
+      : [
+          ...RULES.slice(0, -1),
+          `- The condensed note must be at most ${String(target_percent)}% of the original length.`,
+        ];
   const note = [
-    ...RULES,
+    ...rules,
     ...(requirements === ""
       ? []
       : [
@@ -102,8 +132,12 @@ export function slim_request(source: SlimSource, guidance: string): SlimRequest 
     "",
     source.content.trim(),
   ];
+  const preamble_text = resolve_prompt_template(
+    options.custom_slim_template,
+    DEFAULT_SLIM_SYSTEM_PROMPT,
+  );
   return {
-    preamble: [{ role: "system", content: PREAMBLE.join("\n") }],
+    preamble: [{ role: "system", content: preamble_text }],
     request: {
       user_input: [...note, "", 'Reply with only a JSON object {"slim":"..."}.'].join("\n"),
       json_schema: { name: "tavern_canvas_world_info_slim", value: RESULT_SCHEMA },

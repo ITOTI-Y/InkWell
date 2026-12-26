@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 
@@ -14,7 +15,7 @@ const DEV_ORIGIN = `http://localhost:${String(DEV_PORT)}`;
  */
 export default defineConfig({
   root: import.meta.dirname,
-  plugins: [vue()],
+  plugins: [vue(), tailwindcss()],
   define: {
     __TAVERN_CANVAS_VERSION__: JSON.stringify(package_metadata.version),
   },

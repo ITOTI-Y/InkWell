@@ -4,6 +4,7 @@ import {
   DESKTOP_LARGE,
   goto_studio,
   navigate_to_route,
+  open_library_tab,
   open_settings_section,
 } from "./studio_harness_utils.js";
 
@@ -16,8 +17,10 @@ test.describe("Studio workflow: gallery preview", () => {
   test("opens a preview that offers the image's source message", async ({ page }) => {
     await goto_studio(page, { viewport: DESKTOP_LARGE, scenario: "full" });
     await navigate_to_route(page, "gallery", "en");
-    await page.locator(`button[aria-label="Open preview: ${SQUARE_GALLERY_RECORD_ID}"]`).click();
-    await expect(page.locator('[role="dialog"][data-state="open"]')).toBeVisible();
+    const tile = page.locator(`button[aria-label="Open preview: ${SQUARE_GALLERY_RECORD_ID}"]`);
+    await tile.hover();
+    await page.locator(`button[aria-label="Enlarge: ${SQUARE_GALLERY_RECORD_ID}"]`).click();
+    await expect(page.locator('[data-testid="gallery-preview-dialog"]')).toBeVisible();
     await expect(page.getByRole("button", { name: "Go to source message" })).toBeEnabled();
   });
 });
@@ -25,7 +28,7 @@ test.describe("Studio workflow: gallery preview", () => {
 test.describe("Studio workflow: preset save", () => {
   test("edits and saves an existing prompt preset", async ({ page }) => {
     await goto_studio(page, { viewport: DESKTOP_LARGE, scenario: "full" });
-    await open_settings_section(page, "Prompt presets");
+    await open_library_tab(page, "Prompt presets");
     await page.locator('[data-testid="preset-select"]').first().click();
     await expect(page.locator('[data-testid="preset-name-input"]')).toBeVisible();
     await page.locator('[data-testid="preset-name-input"]').fill("Mock preset: Portrait (edited)");
@@ -76,8 +79,8 @@ test.describe("Studio workflow: batch gallery actions", () => {
     await page.locator(`button[aria-label="Select image: ${DETAILED_GALLERY_RECORD_ID}"]`).click();
     await expect(page.getByText("2 images selected", { exact: false })).toBeVisible();
     await page.getByRole("button", { name: "Delete selected" }).click();
-    await page.locator('button[aria-label="Delete"]').click();
     await expect(page.getByText("2 images selected", { exact: false })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
   });
 });
 

@@ -9,7 +9,14 @@ import {
 
 import type { StoredVocabularyPackage, VocabularyPackageStore } from "../package_store.js";
 import {
+  parse_community_csv,
+  parse_community_jsonl,
+  type CommunityImportFormat,
+  type VocabularyColumnMapping,
+} from "./community_csv.js";
+import {
   IMPORT_SOURCE_ADAPTERS,
+  type ImportBatchParseResult,
   type ImportedRecordDraft,
   type MalformedImportRecord,
 } from "./import_source.js";
@@ -20,10 +27,13 @@ import {
   type EncodedShard,
 } from "./shard_builder.js";
 
-// Same limit as VocabularyImportSourceRequestSchema.payload, in UTF-16 code units.
-export const DEFAULT_MAX_BATCH_PAYLOAD_LENGTH = 8_388_608;
-export const DEFAULT_MAX_TOTAL_RECORDS = 200_000;
+// Raised to 32 MiB per batch and 500k records to accommodate full community Danbooru CSV/JSONL tables
+// while preserving path-traversal and decompression-bomb guards on stored shards.
+export const DEFAULT_MAX_BATCH_PAYLOAD_LENGTH = 33_554_432;
+export const DEFAULT_MAX_TOTAL_RECORDS = 500_000;
 const MAX_ALIASES_PER_RECORD = 32;
+
+export type ExtendedVocabularyImportFormat = VocabularyImportFormat | CommunityImportFormat;
 
 export class ImportSizeLimitError extends Error {
   constructor(message: string) {
@@ -47,10 +57,13 @@ export class ImportBuilderError extends Error {
 }
 
 export interface ImportBatchRequest {
-  readonly format: VocabularyImportFormat;
+  readonly format: ExtendedVocabularyImportFormat;
   readonly batch_index: number;
   readonly batch_count: number;
   readonly payload: string;
+  readonly column_mapping?: VocabularyColumnMapping;
+  /** Header row captured from batch 0 when streaming multi-batch CSV payloads. */
+  readonly header_columns?: readonly string[];
 }
 
 export interface ImportBatchOutcome {
@@ -186,6 +199,25 @@ class ImportAccumulation {
   }
 }
 
+function parse_import_batch(request: ImportBatchRequest): ImportBatchParseResult {
+  switch (request.format) {
+    case "tavern_canvas_jsonl":
+    case "legacy_v2":
+      return IMPORT_SOURCE_ADAPTERS[request.format].parse_batch(request.payload);
+    case "community_jsonl":
+      return parse_community_jsonl(request.payload, request.column_mapping);
+    case "community_csv":
+    case "deepghs_site_tags_csv":
+    case "amenorira_zh_csv":
+    case "tagcomplete_csv":
+      return parse_community_csv(request.payload, {
+        preset_hint: request.format,
+        ...(request.column_mapping === undefined ? {} : { column_mapping: request.column_mapping }),
+        ...(request.header_columns === undefined ? {} : { header_columns: request.header_columns }),
+      });
+  }
+}
+
 export class ImportBuilder {
   readonly #store: VocabularyPackageStore;
   readonly #package_id: string;
@@ -249,7 +281,7 @@ export class ImportBuilder {
       );
     }
 
-    const parsed = IMPORT_SOURCE_ADAPTERS[request.format].parse_batch(request.payload);
+    const parsed = parse_import_batch(request);
     for (const draft of parsed.records) {
       this.#accumulation.add(draft);
     }

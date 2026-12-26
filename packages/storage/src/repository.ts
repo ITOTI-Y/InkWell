@@ -2,13 +2,14 @@ import type { IDBPDatabase, IDBPObjectStore, IDBPTransaction } from "idb";
 import { z } from "zod";
 
 import {
-  assert_safe_provider_payload,
   type DBSchema,
+  type JsonValue,
   type NamespacedRecord,
-  type NamespacedStoreName,
   type StoreName,
+  type UuidNamespacedStoreName,
   NamespaceSchema,
   parse_json_value,
+  parse_safe_provider_payload,
   RECORD_SCHEMAS,
   UuidSchema,
   validate_record_key,
@@ -56,18 +57,6 @@ export type RepositoryInput<TRecord extends NamespacedRecord> = Omit<
 
 type NamespacedSchema = z.ZodType<NamespacedRecord>;
 
-function clone_boundary<T>(value: T): T {
-  try {
-    return globalThis.structuredClone(value);
-  } catch (error) {
-    throw new RepositoryValidationError(
-      `Value cannot cross the structured-clone boundary: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
-  }
-}
-
 function is_constraint_error(error: unknown): boolean {
   return error instanceof Error && error.name === "ConstraintError";
 }
@@ -78,9 +67,50 @@ function assert_write_transaction(transaction: StorageTransaction): void {
   }
 }
 
+function assert_plain_record(value: unknown, message: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new RepositoryValidationError(message);
+  }
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    throw new RepositoryValidationError(message);
+  }
+  return value as Record<string, unknown>;
+}
+
+function extract_and_validate_payload(
+  source: Record<string, unknown>,
+  rejects_provider_secrets: boolean,
+  empty_message: string,
+): { readonly has_payload: boolean; readonly payload: JsonValue | undefined } {
+  if (!Object.hasOwn(source, "payload")) {
+    return { has_payload: false, payload: undefined };
+  }
+  if (source.payload === undefined) {
+    throw new RepositoryValidationError(empty_message);
+  }
+  try {
+    const validated = rejects_provider_secrets
+      ? parse_safe_provider_payload(source.payload)
+      : parse_json_value(source.payload);
+    return { has_payload: true, payload: validated };
+  } catch (error) {
+    throw new RepositoryValidationError(error instanceof Error ? error.message : empty_message);
+  }
+}
+
+function strip_payload(source: Record<string, unknown>): Record<string, unknown> {
+  const envelope: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (key !== "payload") {
+      envelope[key] = value;
+    }
+  }
+  return envelope;
+}
+
 export class IndexedDbRepository<
-  TStoreName extends NamespacedStoreName,
-  TRecord extends NamespacedRecord,
+  TStoreName extends UuidNamespacedStoreName,
+  TRecord extends DBSchema[TStoreName]["value"] & NamespacedRecord,
 > implements Repository<TRecord> {
   private readonly schema: NamespacedSchema;
   private readonly rejects_provider_secrets: boolean;
@@ -171,6 +201,7 @@ export class IndexedDbRepository<
       await this.store(active_transaction).delete(record_key);
     });
   }
+
   private store(
     transaction: StorageTransaction | StorageWriteTransaction,
   ): IDBPObjectStore<DBSchema, ArrayLike<StoreName>, TStoreName, "readwrite"> {
@@ -178,6 +209,7 @@ export class IndexedDbRepository<
       transaction as unknown as IDBPTransaction<DBSchema, StoreName[], "readwrite">
     ).objectStore(this.store_name);
   }
+
   private record_key(namespace: string, id: string): string {
     const valid_namespace = NamespaceSchema.parse(namespace);
     const valid_id = UuidSchema.parse(id);
@@ -186,77 +218,49 @@ export class IndexedDbRepository<
 
   private prepare_record(namespace: string, record: TRecord): TRecord {
     const valid_namespace = NamespaceSchema.parse(namespace);
-    const candidate = clone_boundary(record) as unknown as Record<string, unknown>;
-    if (candidate.namespace !== undefined && candidate.namespace !== valid_namespace) {
+    const source = assert_plain_record(record, "Record must be a plain object");
+    if (source.namespace !== undefined && source.namespace !== valid_namespace) {
       throw new RepositoryValidationError("Record namespace does not match the method namespace");
     }
-    if (typeof candidate.id !== "string") {
+    if (typeof source.id !== "string") {
       throw new RepositoryValidationError("Record id must be a UUID");
     }
-    const valid_id = UuidSchema.safeParse(candidate.id);
+    const valid_id = UuidSchema.safeParse(source.id);
     if (!valid_id.success) {
       throw new RepositoryValidationError("Record id must be a UUID", valid_id.error.issues);
     }
     const record_key = `${valid_namespace}:${valid_id.data}`;
-    if (candidate.record_key !== undefined && candidate.record_key !== record_key) {
+    if (source.record_key !== undefined && source.record_key !== record_key) {
       throw new RepositoryValidationError("Record key does not match namespace and id");
     }
-    candidate.namespace = valid_namespace;
-    candidate.record_key = record_key;
-    if (Object.hasOwn(candidate, "payload") && candidate.payload === undefined) {
-      throw new RepositoryValidationError("Payload must be serializable JSON");
-    }
-    if (candidate.payload !== undefined) {
-      try {
-        candidate.payload = parse_json_value(candidate.payload);
-      } catch (error) {
-        throw new RepositoryValidationError(
-          error instanceof Error ? error.message : "Payload must be serializable JSON",
-        );
-      }
-      if (this.rejects_provider_secrets) {
-        try {
-          assert_safe_provider_payload(candidate.payload);
-        } catch (error) {
-          throw new RepositoryValidationError(
-            error instanceof Error ? error.message : "Provider payload contains a secret",
-          );
-        }
-      }
-    }
-    const parsed = this.schema.safeParse(candidate);
+    const { has_payload, payload } = extract_and_validate_payload(
+      source,
+      this.rejects_provider_secrets,
+      "Payload must be serializable JSON",
+    );
+    const envelope = strip_payload(source);
+    envelope.namespace = valid_namespace;
+    envelope.record_key = record_key;
+    const parsed = this.schema.safeParse(envelope);
     if (!parsed.success) {
       throw new RepositoryValidationError("Record failed schema validation", parsed.error.issues);
     }
     validate_record_key(parsed.data.namespace, parsed.data.id, parsed.data.record_key);
-    return clone_boundary(parsed.data) as TRecord;
+    if (has_payload && payload !== undefined) {
+      return { ...parsed.data, payload } as TRecord;
+    }
+    return parsed.data as TRecord;
   }
 
   private validate_loaded(raw: unknown): TRecord {
-    const candidate = clone_boundary(raw);
-    if (
-      typeof candidate === "object" &&
-      candidate !== null &&
-      Object.hasOwn(candidate, "payload") &&
-      (candidate as { payload?: unknown }).payload === undefined
-    ) {
-      throw new RepositoryValidationError("Stored payload must be serializable JSON");
-    }
-    if (
-      typeof candidate === "object" &&
-      candidate !== null &&
-      "payload" in candidate &&
-      candidate.payload !== undefined
-    ) {
-      try {
-        parse_json_value(candidate.payload);
-      } catch (error) {
-        throw new RepositoryValidationError(
-          error instanceof Error ? error.message : "Stored payload must be serializable JSON",
-        );
-      }
-    }
-    const parsed = this.schema.safeParse(candidate);
+    const source = assert_plain_record(raw, "Stored record must be a plain object");
+    const { has_payload, payload } = extract_and_validate_payload(
+      source,
+      this.rejects_provider_secrets,
+      "Stored payload must be serializable JSON",
+    );
+    const envelope = has_payload ? strip_payload(source) : source;
+    const parsed = this.schema.safeParse(envelope);
     if (!parsed.success) {
       throw new RepositoryValidationError(
         "Stored record failed schema validation",
@@ -265,15 +269,15 @@ export class IndexedDbRepository<
     }
     try {
       validate_record_key(parsed.data.namespace, parsed.data.id, parsed.data.record_key);
-      if (this.rejects_provider_secrets && parsed.data.payload !== undefined) {
-        assert_safe_provider_payload(parsed.data.payload);
-      }
     } catch (error) {
       throw new RepositoryValidationError(
         error instanceof Error ? error.message : "Stored record failed derived-key validation",
       );
     }
-    return clone_boundary(parsed.data) as TRecord;
+    if (has_payload && payload !== undefined) {
+      return { ...parsed.data, payload } as TRecord;
+    }
+    return parsed.data as TRecord;
   }
 
   private async run_read<T>(

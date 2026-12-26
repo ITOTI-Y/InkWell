@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { deleteDB } from "idb";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DATABASE_NAME } from "../database_schema.js";
 import { dispose_database, open_database } from "../open_database.js";
@@ -13,9 +13,9 @@ import {
 } from "../repositories/business_repositories.js";
 import { job_record } from "../archive/archive_test_fixtures.js";
 import { GenerationJobRepository } from "../repositories/job_repository.js";
-import { type ImageRecordFields } from "./image_schema.js";
 import {
   delete_image_record,
+  detach_image_from_message,
   GalleryImageRecordRepository,
   ImageCorruptionError,
   ImageMediaTypeError,
@@ -23,7 +23,9 @@ import {
   put_image_thumbnail,
   read_image_bytes,
   read_image_thumbnail,
+  update_image_metadata,
   type PutImageRecordInput,
+  type PutImageRecordMetadata,
 } from "./image_store.js";
 
 const NAMESPACE = "primary";
@@ -43,7 +45,7 @@ function jpeg_bytes(...extra: number[]): Uint8Array {
   return Uint8Array.from([0xff, 0xd8, 0xff, ...extra]);
 }
 
-function base_metadata(): Omit<ImageRecordFields, "media_type" | "quarantined"> {
+function base_metadata(): PutImageRecordMetadata {
   return {
     provider_id: "sd_webui",
     source_message: { chat_id: "chat-1", message_id: "msg-1", swipe_id: 0 },
@@ -97,15 +99,95 @@ describe("image_store content addressing", () => {
     expect(await records.list(NAMESPACE)).toHaveLength(2);
   });
 
-  it("hashes raw blob bytes and re-verifies them after read", async () => {
+  it("hashes raw blob bytes and re-verifies them in a readonly transaction on read", async () => {
     const database = await open_database();
     const bytes = png_bytes(9, 9, 9);
 
     const record = await put_image(database, NAMESPACE, put_input({ bytes }));
     expect(record.sha256).toBe(bytesToHex(sha256(bytes)));
 
+    const tx_spy = vi.spyOn(database, "transaction");
     const read_bytes = await read_image_bytes(database, record.sha256);
     expect(read_bytes).toEqual(bytes);
+    expect(tx_spy).toHaveBeenCalledTimes(1);
+    expect(tx_spy).toHaveBeenCalledWith("image_blobs", "readonly");
+    tx_spy.mockRestore();
+  });
+
+  it("persists note, tags, and generation_metadata via update_image_metadata and separates detach from corruption", async () => {
+    const database = await open_database();
+    const record = await put_image(database, NAMESPACE, put_input());
+    expect(record.detached_from_message).toBe(false);
+    expect(record.corrupted).toBe(false);
+    expect(record.quarantined).toBe(false);
+
+    const updated = await update_image_metadata(
+      database,
+      NAMESPACE,
+      IDS.first,
+      {
+        note: "Key illustration",
+        tags: ["portrait", "night", "portrait"],
+        positive_prompt: "1girl, moonlit garden",
+        negative_prompt: "lowres",
+        model_id: "nai-diffusion-4-5-full",
+        seed: 12345,
+        steps: 28,
+        cfg_scale: 5.5,
+        sampler: "k_euler_ancestral",
+      },
+      LATER,
+    );
+    expect(updated.note).toBe("Key illustration");
+    expect(updated.tags).toEqual(["portrait", "night"]);
+    expect(updated.generation_metadata).toEqual({
+      positive_prompt: "1girl, moonlit garden",
+      negative_prompt: "lowres",
+      model_id: "nai-diffusion-4-5-full",
+      seed: 12345,
+      steps: 28,
+      cfg_scale: 5.5,
+      sampler: "k_euler_ancestral",
+    });
+
+    // Partial update merges generation_metadata without erasing existing fields.
+    const second_update = await update_image_metadata(
+      database,
+      NAMESPACE,
+      IDS.first,
+      { note: "Updated note", steps: 32 },
+      LATER,
+    );
+    expect(second_update.note).toBe("Updated note");
+    expect(second_update.tags).toEqual(["portrait", "night"]);
+    expect(second_update.generation_metadata?.positive_prompt).toBe("1girl, moonlit garden");
+    expect(second_update.generation_metadata?.steps).toBe(32);
+
+    // Detaching sets detached_from_message without marking corrupted.
+    const detached = await detach_image_from_message(database, NAMESPACE, IDS.first, LATER);
+    expect(detached.source_message).toBeNull();
+    expect(detached.detached_from_message).toBe(true);
+    expect(detached.corrupted).toBe(false);
+    expect(detached.quarantined).toBe(false);
+  });
+
+  it("reads legacy v12 rows that only carry quarantined cleanly", async () => {
+    const database = await open_database();
+    const bytes = png_bytes(2, 4, 6);
+    const stored = await put_image(database, NAMESPACE, put_input({ bytes }));
+
+    // Simulate a legacy v12 record without detached_from_message or corrupted columns.
+    const legacy_row: Record<string, unknown> = { ...stored, quarantined: true };
+    Reflect.deleteProperty(legacy_row, "detached_from_message");
+    Reflect.deleteProperty(legacy_row, "corrupted");
+    await database.put("image_records", legacy_row as never);
+
+    const records = new GalleryImageRecordRepository(database);
+    const loaded = await records.get(NAMESPACE, IDS.first);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.quarantined).toBe(true);
+    expect(loaded?.detached_from_message).toBe(false);
+    expect(loaded?.corrupted).toBe(false);
   });
 
   it("updates metadata without duplicating or touching the blob store", async () => {
@@ -198,7 +280,10 @@ describe("image_store content addressing", () => {
     expect((caught as ImageCorruptionError).code).toBe("image_hash_mismatch");
 
     const records = new GalleryImageRecordRepository(database);
-    expect((await records.get(NAMESPACE, IDS.first))?.quarantined).toBe(true);
+    const corrupted_row = await records.get(NAMESPACE, IDS.first);
+    expect(corrupted_row?.corrupted).toBe(true);
+    expect(corrupted_row?.quarantined).toBe(true);
+    expect(corrupted_row?.detached_from_message).toBe(false);
   });
 
   it("quarantines the gallery row without crashing when a migrated (base-shape) row shares the same corrupted sha256", async () => {

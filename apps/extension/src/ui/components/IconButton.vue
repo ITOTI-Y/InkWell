@@ -4,7 +4,6 @@ import { computed } from "vue";
 
 import AppIcon from "./AppIcon.vue";
 import AppTooltip from "./AppTooltip.vue";
-import styles from "./components_styles.js";
 
 const props = withDefaults(
   defineProps<{
@@ -12,7 +11,7 @@ const props = withDefaults(
     readonly label: string;
     readonly tooltip?: string | undefined;
     readonly size?: "sm" | "md" | "lg";
-    /** `null` renders a plain command button, a boolean a toggle; Vue would cast an absent Boolean prop to `false`. */
+    /** `null` renders a plain command button, a boolean a toggle. */
     readonly pressed?: boolean | null;
     readonly disabled?: boolean;
     readonly destructive?: boolean;
@@ -31,9 +30,9 @@ const emit = defineEmits<{
 }>();
 
 const SIZE_CLASSES = {
-  sm: styles.iconButtonSm,
-  md: styles.iconButtonMd,
-  lg: styles.iconButtonLg,
+  sm: "iw-icon-btn--sm",
+  md: "iw-icon-btn--md",
+  lg: "iw-icon-btn--lg",
 } as const;
 
 const ICON_PIXEL_SIZES = { sm: 16, md: 18, lg: 22 } as const;
@@ -53,13 +52,8 @@ function handle_click(event: MouseEvent): void {
   <AppTooltip :content="tooltip ?? label">
     <button
       type="button"
-      class="tc-interactive"
-      :class="[
-        styles.iconButton,
-        size_class,
-        destructive && styles.iconButtonDestructive,
-        pressed === true && styles.iconButtonPressed,
-      ]"
+      class="iw-icon-btn"
+      :class="[size_class, destructive && 'iw-icon-btn--danger', pressed === true && 'is-active']"
       :aria-label="label"
       :aria-pressed="pressed === null ? undefined : pressed"
       :disabled="disabled"

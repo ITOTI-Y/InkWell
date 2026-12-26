@@ -1,4 +1,13 @@
-import type { TavernCanvasSettings, Uuid, VocabularyCatalogEntry } from "@tavern-canvas/contracts";
+import type {
+  TavernCanvasSettings,
+  UiDensity,
+  UiMood,
+  UiRadius,
+  UiRail,
+  Uuid,
+  VocabularyCatalogEntry,
+  WindowBounds,
+} from "@tavern-canvas/contracts";
 import type { BrowserSecretVaultStatus } from "../../storage/browser_secret_vault.js";
 
 import type {
@@ -7,9 +16,9 @@ import type {
   DiagnosticsSnapshot,
   GalleryRecordSummary,
   GenerationJobSummary,
-  ProviderProfileSummary,
   PromptPresetDraft,
   PromptPresetSummary,
+  ProviderProfileSummary,
   SupportBundle,
   TaskTimelineEntry,
 } from "./ui_capabilities.js";
@@ -27,6 +36,36 @@ export type CommandState<TResult> =
   | { readonly status: "error"; readonly failure: UiFailure };
 
 export const IDLE_COMMAND_STATE: CommandState<never> = { status: "idle" };
+
+export type StudioMood = UiMood;
+export type StudioRadius = UiRadius;
+export type StudioDensity = UiDensity;
+export type StudioRailMode = UiRail;
+export type StudioWindowBounds = WindowBounds;
+
+export const STUDIO_MOODS: readonly StudioMood[] = ["atelier", "mist", "sage"];
+
+/** The 8 consolidated Library tabs exposed in `AssetsView`. */
+export type LibraryCategory =
+  | "character"
+  | "outfit"
+  | "lora"
+  | "vibe"
+  | "workflow"
+  | "prompt_preset"
+  | "prompt_tag"
+  | "vocabulary";
+
+export const LIBRARY_CATEGORIES: readonly LibraryCategory[] = [
+  "character",
+  "outfit",
+  "lora",
+  "vibe",
+  "workflow",
+  "prompt_preset",
+  "prompt_tag",
+  "vocabulary",
+];
 
 export interface GenerationViewModel {
   readonly profiles: readonly ProviderProfileSummary[];
@@ -85,8 +124,45 @@ export interface TaskStripItemViewModel {
   readonly error: string | null;
 }
 
-export type SettingsSection =
-  "illustration" | "providers" | "translation" | "prompts" | "general" | "diagnostics";
+/** Four consolidated Settings sections; `"prompts"` moved into Library and `"diagnostics"` into General. */
+export type SettingsSection = "illustration" | "providers" | "translation" | "general";
+
+export type LegacySettingsSection = SettingsSection | "prompts" | "diagnostics";
+
+export interface NormalizedSectionTarget {
+  readonly route: StudioRoute;
+  readonly settings_section: SettingsSection;
+  readonly settings_anchor: string | null;
+  readonly library_category: LibraryCategory | null;
+}
+
+/** Maps both current and legacy settings sections onto the consolidated v4 navigation structure. */
+export function normalize_settings_section(
+  section: LegacySettingsSection,
+): NormalizedSectionTarget {
+  if (section === "prompts") {
+    return {
+      route: "library",
+      settings_section: "illustration",
+      settings_anchor: null,
+      library_category: "prompt_preset",
+    };
+  }
+  if (section === "diagnostics") {
+    return {
+      route: "settings",
+      settings_section: "general",
+      settings_anchor: "diagnostics",
+      library_category: null,
+    };
+  }
+  return {
+    route: "settings",
+    settings_section: section,
+    settings_anchor: null,
+    library_category: null,
+  };
+}
 
 /** What a deletion removes: one item by the name the user gave it, or a number of unnamed items. */
 export interface DeletionSubject {

@@ -88,6 +88,7 @@ export const PUBLIC_TAVERN_HELPER_MEMBERS: ReadonlySet<string> = new Set([
   "getChatMessages",
   "setChatMessages",
   "generate",
+  "generateRaw",
   "stopGenerationById",
   "getWorldbookNames",
   "getWorldbook",

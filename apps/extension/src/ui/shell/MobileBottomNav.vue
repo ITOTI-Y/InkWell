@@ -5,7 +5,6 @@ import { useI18n } from "vue-i18n";
 import AppIcon from "../components/AppIcon.vue";
 import type { StudioRoute } from "../contracts/view_models.js";
 import { route_label, STUDIO_ROUTES } from "./route_nav.js";
-import styles from "./shell.module.css";
 
 const props = defineProps<{
   route: StudioRoute;
@@ -23,19 +22,21 @@ const items = computed(() =>
 </script>
 
 <template>
-  <nav :class="styles.bottom_nav" data-testid="studio-bottom-nav">
+  <nav class="iw-mobile-nav" data-testid="studio-bottom-nav" :aria-label="t('app.name')">
     <button
       v-for="item in items"
       :key="item.route"
       type="button"
-      class="tc-interactive"
-      :class="styles.bottom_nav_item"
+      class="iw-mobile-nav-item"
+      :class="item.route === props.route && 'is-active'"
       :data-selected="item.route === props.route"
       :aria-current="item.route === props.route ? 'page' : undefined"
       @click="emit('select', item.route)"
     >
-      <AppIcon :icon="item.icon" :size="20" />
-      <span :class="styles.bottom_nav_item_label">{{ item.label }}</span>
+      <span class="iw-mobile-nav-pill" aria-hidden="true">
+        <AppIcon :icon="item.icon" :size="19" />
+      </span>
+      <span class="max-w-full truncate">{{ item.label }}</span>
     </button>
   </nav>
 </template>

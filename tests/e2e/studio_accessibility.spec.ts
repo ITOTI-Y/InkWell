@@ -5,16 +5,15 @@ import {
   goto_studio,
   MOBILE_LARGE,
   navigate_to_route,
+  open_library_tab,
   open_settings_section,
   TAB_COUNT,
 } from "./studio_harness_utils.js";
 
-const SQUARE_GALLERY_RECORD_ID = `00000000-0000-4000-8000-${String(202).padStart(12, "0")}`;
-
 async function open_bulk_delete_confirm(page: Page): Promise<Locator> {
-  await navigate_to_route(page, "gallery", "en");
-  await page.locator(`button[aria-label="Select image: ${SQUARE_GALLERY_RECORD_ID}"]`).click();
-  const trigger = page.getByRole("button", { name: "Delete selected" });
+  await open_library_tab(page, "Prompt presets");
+  await page.locator('[data-testid="preset-bulk-checkbox"]').first().click();
+  const trigger = page.locator('[data-testid="bulk-delete-action"]');
   await trigger.focus();
   await trigger.press("Enter");
   await expect(page.locator('[role="alertdialog"]')).toBeVisible();

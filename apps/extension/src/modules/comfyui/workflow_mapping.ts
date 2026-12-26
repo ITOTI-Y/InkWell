@@ -387,6 +387,7 @@ export const ComfyUiDefaultsSchema = z.strictObject({
   text_encoder: z.string().trim().min(1).max(512).optional(),
   vae: z.string().trim().min(1).max(512).optional(),
   loras: z.array(ComfyUiLoraSchema).max(MAX_COMFYUI_LORAS).optional(),
+  character_prompt_mode: z.enum(["sentence", "tags"]).optional(),
 });
 export type ComfyUiDefaults = z.infer<typeof ComfyUiDefaultsSchema>;
 

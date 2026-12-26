@@ -133,6 +133,36 @@ export function create_prompt_presets_capability(
       events.emit({ type: "preset_upserted", preset: summary });
       return summary;
     },
+    async duplicate(preset_id, display_name) {
+      const namespace = deps.namespace();
+      const source = await deps.repository.get(namespace, preset_id);
+      if (source === null) {
+        throw capability_unavailable_error(`Prompt preset ${preset_id} no longer exists`);
+      }
+      const source_payload = read_payload(source);
+      const source_name = read_string(source_payload, "display_name", source.id);
+      const id = deps.new_id();
+      const now = deps.now();
+      const record: PromptPreset = {
+        schema_version: 1,
+        id,
+        namespace,
+        record_key: `${namespace}:${id}`,
+        created_at: now,
+        updated_at: now,
+        payload: to_json_value({
+          ...source_payload,
+          display_name:
+            display_name !== undefined && display_name.trim().length > 0
+              ? display_name.trim()
+              : `${source_name} (Copy)`,
+        }),
+      };
+      await deps.repository.put(namespace, record);
+      const summary = to_summary(record);
+      events.emit({ type: "preset_upserted", preset: summary });
+      return summary;
+    },
     remove: remove_one,
     async bulk_remove(preset_ids) {
       for (const preset_id of preset_ids) {

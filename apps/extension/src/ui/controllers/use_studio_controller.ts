@@ -1,3 +1,4 @@
+import { getActivePinia } from "pinia";
 import { markRaw, onScopeDispose, shallowRef, type ShallowRef } from "vue";
 
 import type { StudioState } from "../contracts/view_models.js";
@@ -12,9 +13,15 @@ export interface UseStudioControllerResult {
   readonly state: Readonly<ShallowRef<Readonly<StudioState>>>;
 }
 
-/** Vue adapter over the Studio controller. `markRaw` keeps Vue from proxying it: its private class fields fail brand checks through a Proxy. */
+/** Vue adapter over the Pinia-backed Studio controller shim. */
 export function use_studio_controller(options: StudioControllerOptions): UseStudioControllerResult {
-  const controller = markRaw(create_studio_controller(options));
+  const active_pinia = options.pinia ?? getActivePinia() ?? undefined;
+  const controller = markRaw(
+    create_studio_controller({
+      ...options,
+      ...(active_pinia === undefined ? {} : { pinia: active_pinia }),
+    }),
+  );
   const state = shallowRef<Readonly<StudioState>>(controller.state);
 
   const unsubscribe = controller.on_change(() => {

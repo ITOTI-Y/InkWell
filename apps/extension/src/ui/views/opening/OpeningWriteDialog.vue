@@ -15,18 +15,26 @@ import AppButton from "../../components/AppButton.vue";
 import AppCheckbox from "../../components/AppCheckbox.vue";
 import AppDialog from "../../components/AppDialog.vue";
 import AppSelect from "../../components/AppSelect.vue";
+import AppSwitch from "../../components/AppSwitch.vue";
+import FieldGroup from "../../components/FieldGroup.vue";
+import NumberStepper from "../../components/NumberStepper.vue";
 import SegmentedControl from "../../components/SegmentedControl.vue";
 import { reason, type OpeningLists } from "./opening_section.js";
-import styles from "./opening_styles.js";
 
-const props = defineProps<{
-  readonly host: OpeningHost;
-  readonly entries: readonly OpeningEntry[];
-  readonly defaultName: string;
-  readonly lists: OpeningLists;
-  /** The draft's last write to each book, by book name. */
-  readonly written: Readonly<Record<string, readonly WrittenEntry[]>>;
-}>();
+const props = withDefaults(
+  defineProps<{
+    readonly host: OpeningHost;
+    readonly entries: readonly OpeningEntry[];
+    readonly defaultName: string;
+    readonly defaultDepth?: number;
+    readonly lists: OpeningLists;
+    /** The draft's last write to each book, by book name. */
+    readonly written: Readonly<Record<string, readonly WrittenEntry[]>>;
+  }>(),
+  {
+    defaultDepth: 4,
+  },
+);
 
 const open = defineModel<boolean>("open", { required: true });
 
@@ -55,11 +63,13 @@ const book_options = computed(() =>
 );
 
 const position = ref<WritePlacement["position"]>("after_character_definition");
+const depth = ref<number>(props.defaultDepth);
 const constant_no_recursion = ref(true);
+
 const position_options = computed(() => [
   { value: "after_character_definition", label: t("opening.write.position_after") },
   { value: "before_character_definition", label: t("opening.write.position_before") },
-  { value: "at_depth", label: t("opening.write.position_depth") },
+  { value: "at_depth", label: t("opening.write.position_at_depth") },
 ]);
 
 const previous = computed<readonly WrittenEntry[]>(() =>
@@ -102,6 +112,7 @@ watch(open, (value) => {
   }
   error.value = null;
   new_name.value = props.defaultName;
+  depth.value = Math.min(99, Math.max(0, Math.round(props.defaultDepth)));
   book.value = props.lists.chat_book ?? props.lists.books[0];
   mode.value = props.lists.chat_book === null ? "new" : "existing";
   void load_book();
@@ -149,6 +160,15 @@ function status_label(row: WriteRow): string {
   }
 }
 
+function status_badge_class(status: WriteRow["status"]): string {
+  if (status === "new") return "iw-badge--success";
+  if (status === "changed" || status === "book_edited") return "iw-badge--warning";
+  if (status === "conflict" || status === "book_deleted" || status === "removed") {
+    return "iw-badge--error";
+  }
+  return "";
+}
+
 async function write(): Promise<void> {
   const name = target.value;
   if (name === "" || name_taken.value) {
@@ -161,9 +181,10 @@ async function write(): Promise<void> {
       await props.host.create_worldbook(name);
     }
     const base = mode.value === "new" ? [] : existing.value;
+    const clamped_depth = Math.min(99, Math.max(0, Math.round(depth.value)));
     const placement: WritePlacement = {
       position: position.value,
-      depth: 4,
+      depth: clamped_depth,
       constant_no_recursion: constant_no_recursion.value,
     };
     await props.host.save_entries(name, write_changes(rows.value, chosen.value, base, placement));
@@ -193,31 +214,49 @@ async function write(): Promise<void> {
     :description="t('opening.write.description')"
     :close-label="t('common.actions.close')"
   >
-    <div :class="styles.work_inner">
-      <SegmentedControl
-        v-model="mode"
-        :class="styles.compact"
-        :options="mode_options"
-        :label="t('opening.write.mode_label')"
-      />
-      <input
+    <div class="iw-stack iw-stack--sm">
+      <div class="iw-row iw-row--between">
+        <SegmentedControl
+          v-model="mode"
+          :options="mode_options"
+          :label="t('opening.write.mode_label')"
+        />
+        <span class="iw-badge iw-badge--accent iw-badge--pill">
+          {{ t("opening.write.confirm", { n: chosen_count }) }}
+        </span>
+      </div>
+
+      <FieldGroup
         v-if="mode === 'new'"
-        v-model="new_name"
-        :class="styles.input"
-        maxlength="120"
-        :aria-label="t('opening.write.name_label')"
-      />
-      <AppSelect
-        v-else
-        v-model="book"
-        :options="book_options"
-        :placeholder="t('opening.write.book_placeholder')"
-        :aria-label="t('opening.write.book_label')"
-      />
-      <p v-if="name_taken" :class="styles.error">{{ t("opening.write.name_taken") }}</p>
-      <p v-if="loading" :class="styles.hint" role="status">{{ t("opening.write.loading") }}</p>
-      <div v-else :class="styles.write_list">
-        <div v-for="row in rows" :key="row.key" :class="styles.write_row" :data-status="row.status">
+        :label="t('opening.write.name_label')"
+        :error="name_taken ? t('opening.write.name_taken') : null"
+      >
+        <template #default="{ fieldId }">
+          <input :id="fieldId" v-model="new_name" class="iw-input" maxlength="120" />
+        </template>
+      </FieldGroup>
+
+      <FieldGroup v-else :label="t('opening.write.book_label')">
+        <template #default="{ fieldId }">
+          <AppSelect
+            :id="fieldId"
+            v-model="book"
+            :options="book_options"
+            :placeholder="t('opening.write.book_placeholder')"
+            :aria-label="t('opening.write.book_label')"
+          />
+        </template>
+      </FieldGroup>
+
+      <p v-if="loading" class="iw-hint m-0" role="status">{{ t("opening.write.loading") }}</p>
+
+      <div v-else class="iw-stack iw-stack--xs max-h-[240px] overflow-y-auto">
+        <div
+          v-for="row in rows"
+          :key="row.key"
+          class="flex items-start gap-2.5 p-3 rounded-[12px] bg-[var(--iw-sunken)] border border-[var(--iw-hairline)]"
+          :data-status="row.status"
+        >
           <AppCheckbox
             :model-value="row.status !== 'same' && chosen.has(row.key)"
             :label="row_name(row)"
@@ -225,10 +264,12 @@ async function write(): Promise<void> {
             :disabled="row.status === 'same'"
             @update:model-value="(value) => toggle(row.key, value)"
           />
-          <span :class="styles.pill" :data-tone="row.status">{{ status_label(row) }}</span>
-          <span>
-            <strong>{{ row_name(row) }}</strong>
-            <span
+          <span class="iw-badge shrink-0" :class="status_badge_class(row.status)">
+            {{ status_label(row) }}
+          </span>
+          <div class="min-w-0 flex-1 text-[13px]">
+            <strong class="font-medium text-[var(--iw-text)]">{{ row_name(row) }}</strong>
+            <div
               v-if="
                 row.entry !== null &&
                 row.existing !== null &&
@@ -236,46 +277,79 @@ async function write(): Promise<void> {
                   row.status === 'conflict' ||
                   row.status === 'book_edited')
               "
-              :class="styles.diff"
+              class="mt-1 flex flex-col gap-1 text-xs"
             >
-              <del>{{ row.existing.content }}</del>
-              <ins>{{ row.entry.content }}</ins>
-            </span>
-          </span>
+              <del class="text-[var(--iw-error)] opacity-80 line-clamp-2">
+                {{ row.existing.content }}
+              </del>
+              <ins class="text-[var(--iw-success)] no-underline line-clamp-2">
+                {{ row.entry.content }}
+              </ins>
+            </div>
+          </div>
         </div>
       </div>
-      <div :class="styles.row">
-        <AppSelect
-          v-model="position"
-          :options="position_options"
-          :placeholder="t('opening.write.position_label')"
-          :aria-label="t('opening.write.position_label')"
-        />
-        <AppCheckbox
+
+      <div class="iw-card iw-card--tinted !p-4 iw-stack iw-stack--sm">
+        <div class="iw-grid-2">
+          <FieldGroup :label="t('opening.write.position_label')">
+            <template #default="{ fieldId }">
+              <AppSelect
+                :id="fieldId"
+                v-model="position"
+                :options="position_options"
+                :placeholder="t('opening.write.position_label')"
+                :aria-label="t('opening.write.position_label')"
+              />
+            </template>
+          </FieldGroup>
+
+          <FieldGroup :label="t('opening.write.depth_label')" :hint="t('opening.write.depth_hint')">
+            <template #default="{ fieldId }">
+              <NumberStepper
+                :id="fieldId"
+                :model-value="depth"
+                :label="t('opening.write.depth_label')"
+                :increment-label="t('common.actions.increase')"
+                :decrement-label="t('common.actions.decrease')"
+                :min="0"
+                :max="99"
+                :disabled="position !== 'at_depth'"
+                data-testid="opening-write-depth"
+                @update:model-value="depth = $event ?? 4"
+              />
+            </template>
+          </FieldGroup>
+        </div>
+
+        <AppSwitch
           v-model="constant_no_recursion"
           :label="t('opening.write.constant_no_recursion')"
         />
+
+        <p class="iw-hint m-0">{{ t("opening.write.placement_hint") }}</p>
       </div>
-      <p :class="styles.hint">{{ t("opening.write.placement_hint") }}</p>
-      <p :class="styles.hint">
+
+      <p class="iw-hint m-0">
         {{
           chat_name === null
             ? t("opening.write.no_chat")
             : t("opening.write.bind_note", { book: target, chat: chat_name })
         }}
       </p>
-      <p v-if="error !== null" :class="styles.error" role="alert">{{ error }}</p>
-      <div :class="styles.row">
-        <span :class="styles.spacer" />
-        <AppButton :label="t('common.actions.cancel')" variant="ghost" @click="open = false" />
-        <AppButton
-          :label="t('opening.write.confirm', { n: chosen_count })"
-          variant="primary"
-          :pending="writing"
-          :disabled="chosen_count === 0 || target === '' || name_taken || loading"
-          @click="write"
-        />
-      </div>
+
+      <p v-if="error !== null" class="iw-field-error m-0" role="alert">{{ error }}</p>
     </div>
+
+    <template #footer>
+      <AppButton :label="t('common.actions.cancel')" variant="ghost" @click="open = false" />
+      <AppButton
+        :label="t('opening.write.confirm', { n: chosen_count })"
+        variant="primary"
+        :pending="writing"
+        :disabled="chosen_count === 0 || target === '' || name_taken || loading"
+        @click="() => void write()"
+      />
+    </template>
   </AppDialog>
 </template>

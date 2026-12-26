@@ -1,10 +1,14 @@
 import type { TranslationSettings, VocabularySearchResult } from "@tavern-canvas/contracts";
 
 import type { DeepLTarget, HostAdapter } from "../../host/index.js";
-import type { VocabularyCapability } from "../../ui/contracts/ui_capabilities.js";
 import { read_prompt_in_chinese, translate_prompt_to_tags } from "./prompt_translation.js";
 
 const MAX_SUGGESTIONS = 10;
+
+export interface VocabularyLookupPort {
+  lookup(query: string): Promise<{ readonly results: readonly VocabularySearchResult[] } | null>;
+  prepare(): Promise<void>;
+}
 
 export interface TagSuggestion {
   readonly tag: string;
@@ -20,12 +24,14 @@ export interface PromptTranslator {
   suggest(query: string): Promise<readonly TagSuggestion[] | null>;
   /** Starts preparing the vocabulary, which takes about a minute the first time. */
   prepare(): Promise<void>;
+  /** Drops cached vocabulary answers after an import or custom-tag update. */
+  clear_cache?(): void;
 }
 
 export interface PromptTranslatorDeps {
   readonly host: HostAdapter;
   readonly settings: () => TranslationSettings;
-  readonly vocabulary: VocabularyCapability;
+  readonly vocabulary: VocabularyLookupPort;
 }
 
 /** Character tags carry "name-series-original"; the name alone is what a reader needs. */
@@ -105,5 +111,8 @@ export function create_prompt_translator(deps: PromptTranslatorDeps): PromptTran
           }));
     },
     prepare: () => deps.vocabulary.prepare(),
+    clear_cache() {
+      answers.clear();
+    },
   };
 }

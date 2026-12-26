@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ImagePlus } from "lucide-vue-next";
+import { ImagePlus, Pencil } from "lucide-vue-next";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -16,6 +16,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** The paragraph could not be matched or analysed; the message's dialog takes over. */
   fallback: [message_id: number];
+  /** Opens the confirmation dialog focused on the paragraph's prompt. */
+  "edit-prompt": [message_id: number, slot_id: string | null];
 }>();
 
 interface ParagraphTarget {
@@ -28,9 +30,9 @@ interface Position {
   readonly left: number;
 }
 
-const BUTTON_SIZE_PX = 28;
+const BAR_MIN_LEFT_PX = 180;
 const GAP_PX = 8;
-const HIDE_DELAY_MS = 300;
+const HIDE_DELAY_MS = 320;
 
 const { t } = useI18n();
 const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -41,12 +43,11 @@ const selected = shallowRef<ParagraphTarget | null>(null);
 const selection_position = ref<Position | null>(null);
 const busy = shallowRef<ParagraphTarget | null>(null);
 const busy_position = ref<Position | null>(null);
-const hover_button = ref<HTMLElement | null>(null);
+const hover_bar = ref<HTMLElement | null>(null);
 let hide_timer: ReturnType<typeof setTimeout> | null = null;
 
 /** The block of an assistant reply's text that holds `node`, skipping Inkwell's own cards. */
 function paragraph_of(node: Node | null): ParagraphTarget | null {
-  // The welcome screen shows replies that belong to no chat, so they cannot be illustrated.
   if (props.host.get_active_chat_id() === null) {
     return null;
   }
@@ -79,11 +80,12 @@ function paragraph_of(node: Node | null): ParagraphTarget | null {
   return { paragraph: block, message_id };
 }
 
-function clamp_left(left: number): number {
-  return Math.min(Math.max(GAP_PX, left), window.innerWidth - BUTTON_SIZE_PX - GAP_PX);
+function clamp_right_anchor(right: number): number {
+  const max_left = Math.max(BAR_MIN_LEFT_PX, window.innerWidth - GAP_PX);
+  return Math.min(Math.max(BAR_MIN_LEFT_PX, right), max_left);
 }
 
-/** Beside the paragraph's right edge; on touch, after its last line, where the tap landed. */
+/** Anchored at the paragraph's top-right edge so it never clips off narrow viewports. */
 function hover_position_of(paragraph: HTMLElement): Position {
   if (touch) {
     const range = paragraph.ownerDocument.createRange();
@@ -92,13 +94,16 @@ function hover_position_of(paragraph: HTMLElement): Position {
     const last = lines[lines.length - 1];
     if (last !== undefined) {
       return {
-        top: last.top + (last.height - BUTTON_SIZE_PX) / 2,
-        left: clamp_left(last.right + GAP_PX / 2),
+        top: Math.max(GAP_PX, last.bottom + 4),
+        left: clamp_right_anchor(last.right),
       };
     }
   }
   const rect = paragraph.getBoundingClientRect();
-  return { top: rect.top, left: clamp_left(rect.right + GAP_PX) };
+  return {
+    top: Math.max(GAP_PX, rect.top - 4),
+    left: clamp_right_anchor(rect.right),
+  };
 }
 
 function set_hovered(target: ParagraphTarget | null): void {
@@ -119,7 +124,7 @@ function on_pointer_over(event: PointerEvent): void {
   if (touch || busy.value !== null) {
     return;
   }
-  if (event.target instanceof Node && hover_button.value?.contains(event.target)) {
+  if (event.target instanceof Node && hover_bar.value?.contains(event.target)) {
     cancel_hide();
     return;
   }
@@ -137,9 +142,9 @@ function on_pointer_over(event: PointerEvent): void {
   }
 }
 
-/** Touch has no hover: a tap on a paragraph shows its button, a tap elsewhere hides it. */
+/** Touch has no hover: a tap on a paragraph shows its bar, a tap elsewhere hides it. */
 function on_click(event: MouseEvent): void {
-  if (!touch || (event.target instanceof Node && hover_button.value?.contains(event.target))) {
+  if (!touch || (event.target instanceof Node && hover_bar.value?.contains(event.target))) {
     return;
   }
   set_hovered(paragraph_of(event.target as Node | null));
@@ -163,7 +168,7 @@ function on_selection_change(): void {
   selection_position.value = { top: rect.top, left: rect.left + rect.width / 2 };
 }
 
-/** Fixed buttons follow their paragraph while the chat scrolls. */
+/** Fixed bars follow their paragraph while the chat scrolls. */
 function reposition(): void {
   if (hovered.value !== null) {
     hover_position.value = hover_position_of(hovered.value.paragraph);
@@ -176,11 +181,15 @@ function reposition(): void {
   }
 }
 
-async function illustrate(target: ParagraphTarget): Promise<void> {
+function clear_triggers(): void {
   set_hovered(null);
   selected.value = null;
   selection_position.value = null;
   document.getSelection()?.removeAllRanges();
+}
+
+async function illustrate(target: ParagraphTarget): Promise<void> {
+  clear_triggers();
   busy.value = target;
   busy_position.value = hover_position_of(target.paragraph);
   try {
@@ -193,6 +202,31 @@ async function illustrate(target: ParagraphTarget): Promise<void> {
       return;
     }
     await props.service.illustrate_paragraph(target.message_id, index);
+  } catch {
+    emit("fallback", target.message_id);
+  } finally {
+    busy.value = null;
+    busy_position.value = null;
+  }
+}
+
+async function edit_prompt(target: ParagraphTarget): Promise<void> {
+  clear_triggers();
+  busy.value = target;
+  busy_position.value = hover_position_of(target.paragraph);
+  try {
+    const index = await props.service.paragraph_index_of(
+      target.message_id,
+      target.paragraph.textContent,
+    );
+    if (index === null) {
+      emit("fallback", target.message_id);
+      return;
+    }
+    const location = await props.service.active_location(target.message_id);
+    const existing = props.service.read(location)?.slots.find((slot) => slot.paragraph === index);
+    const slot = existing ?? (await props.service.add_paragraphs(location, [index]))[0];
+    emit("edit-prompt", target.message_id, slot?.slot_id ?? null);
   } catch {
     emit("fallback", target.message_id);
   } finally {
@@ -247,38 +281,74 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <button
+    <div
       v-if="hovered !== null && hover_style !== undefined"
-      ref="hover_button"
-      type="button"
-      :class="styles.paragraph_action"
-      :style="hover_style"
+      ref="hover_bar"
+      :class="styles.paragraph_bar"
+      data-kind="hover"
+      role="toolbar"
       :aria-label="t('chat.paragraph.illustrate')"
-      :title="t('chat.paragraph.illustrate')"
-      data-testid="paragraph-illustrate"
-      @click="illustrate(hovered)"
+      :style="hover_style"
     >
-      <AppIcon :icon="ImagePlus" :size="16" />
-    </button>
-    <button
+      <button
+        type="button"
+        :class="[styles.para_btn, styles.para_btn_primary]"
+        :aria-label="t('chat.paragraph.illustrate')"
+        :title="t('chat.paragraph.illustrate')"
+        data-testid="paragraph-illustrate"
+        @click="illustrate(hovered)"
+      >
+        <AppIcon :icon="ImagePlus" :size="14" />
+        <span>{{ t("chat.paragraph.illustrate") }}</span>
+      </button>
+      <button
+        type="button"
+        :class="styles.para_btn"
+        :aria-label="t('chat.slot.edit')"
+        :title="t('chat.slot.edit')"
+        data-testid="paragraph-edit-prompt"
+        @click="edit_prompt(hovered)"
+      >
+        <AppIcon :icon="Pencil" :size="14" />
+        <span>{{ t("chat.slot.edit") }}</span>
+      </button>
+    </div>
+
+    <div
       v-if="selected !== null && selection_style !== undefined"
-      type="button"
-      :class="styles.paragraph_action"
+      :class="styles.paragraph_bar"
       data-kind="selection"
+      role="toolbar"
+      :aria-label="t('chat.paragraph.illustrate')"
       :style="selection_style"
-      data-testid="selection-illustrate"
-      @mousedown.prevent
-      @click="illustrate(selected)"
     >
-      <AppIcon :icon="ImagePlus" :size="16" />
-      {{ t("chat.paragraph.illustrate") }}
-    </button>
+      <button
+        type="button"
+        :class="[styles.para_btn, styles.para_btn_primary]"
+        data-testid="selection-illustrate"
+        @mousedown.prevent
+        @click="illustrate(selected)"
+      >
+        <AppIcon :icon="ImagePlus" :size="14" />
+        <span>{{ t("chat.paragraph.illustrate") }}</span>
+      </button>
+      <button
+        type="button"
+        :class="styles.para_btn"
+        data-testid="selection-edit-prompt"
+        @mousedown.prevent
+        @click="edit_prompt(selected)"
+      >
+        <AppIcon :icon="Pencil" :size="14" />
+        <span>{{ t("chat.slot.edit") }}</span>
+      </button>
+    </div>
+
     <span
       v-if="busy !== null && busy_style !== undefined"
-      :class="styles.paragraph_action"
-      data-kind="status"
-      :style="busy_style"
+      :class="styles.paragraph_status"
       role="status"
+      :style="busy_style"
     >
       {{ t("chat.paragraph.analyzing") }}
     </span>

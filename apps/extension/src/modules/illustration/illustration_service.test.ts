@@ -51,6 +51,16 @@ const SETTINGS: IllustrationSettings = {
   analysis_reasoning: "preset",
   skip_thought: true,
   inline_analysis: false,
+  story_max_scenes: 6,
+  opening_default_depth: 2,
+  analysis_timeout_ms: 90_000,
+  analysis_retry_attempts: 3,
+  analysis_retry_delay_ms: 1_500,
+  reference_vibe_strength: 0.6,
+  reference_img2img_strength: 0.65,
+  reference_composition_prompt: "",
+  outfit_preview_composition_prompt: "",
+  custom_prompt_templates: { analysis: "", wardrobe: "", storyboard: "", slim: "" },
 };
 
 class MemoryHost {
@@ -928,5 +938,24 @@ describe("IllustrationService size sets", () => {
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({ size: { width: 1344, height: 768 } }),
     );
+  });
+
+  it("removes and restores a single illustration slot cleanly for undo", async () => {
+    const host = new MemoryHost();
+    const { service } = create_service(host);
+
+    await service.analyze(3);
+    expect(service.read(LOCATION)?.slots).toHaveLength(1);
+    const slot_id = service.read(LOCATION)?.slots[0]?.slot_id;
+    expect(slot_id).toBeDefined();
+
+    const removed = await service.remove_slot(LOCATION, slot_id as string);
+    expect(removed?.slot_id).toBe(slot_id);
+    expect(service.read(LOCATION)?.slots).toHaveLength(0);
+    expect(host.text).not.toContain(`<!--tc-image:${String(slot_id)}-->`);
+
+    await service.restore_slot(LOCATION, removed as NonNullable<typeof removed>);
+    expect(service.read(LOCATION)?.slots).toHaveLength(1);
+    expect(host.text).toContain(`<!--tc-image:${String(slot_id)}-->`);
   });
 });

@@ -6,8 +6,11 @@ tags for each; Inkwell turns them into image prompts, generates the images with 
 configure, and shows each image under its paragraph. The images are stored in the browser next to
 the message that produced them.
 
-The extension is a Vue application mounted in a Shadow Root. Its Studio has two views, Settings and
-Gallery.
+The extension is a Vue application mounted in a Shadow Root. Its Studio has five top-level views:
+**Opening**, **Create**, **Library**, **Gallery**, and **Settings** (with Diagnostics embedded in
+**Settings > General**). On desktop it opens as a resizable, maximizable floating window with
+persisted bounds; on mobile it switches to a full-bleed shell with bottom navigation and a slide-up
+inspector sheet.
 
 ## Requirements
 
@@ -112,16 +115,18 @@ to image, inpainting, 2x upscaling and the Director tools.
 
 ## The Library
 
-**Settings > Library** holds what prompts reuse across requests.
+**Library** holds reusable assets, prompt rules, quality/UC presets, and vocabulary resources:
 
-| Tab           | Content                                                                        |
-| ------------- | ------------------------------------------------------------------------------ |
-| Vocabulary    | Tag packages for tag search and Chinese-to-tag translation                     |
-| Characters    | Aliases, appearance tags by slot, excluded traits, default outfit, reference   |
-| Outfits       | Outfit tags by slot, optionally linked to a character                          |
-| LoRA          | LoRA file name, weight and trigger words, linked to a character                |
-| Vibe transfer | NovelAI vibe transfer images, chosen per NovelAI profile under Image providers |
-| Workflow      | ComfyUI API-format workflow JSON and the node inputs Inkwell writes to         |
+| Tab            | Content                                                                        |
+| -------------- | ------------------------------------------------------------------------------ |
+| Characters     | Aliases, appearance tags by slot, excluded traits, default outfit, reference   |
+| Outfits        | Outfit tags by slot, optionally linked to a character                          |
+| LoRA           | LoRA file name, weight and trigger words, linked to a character                |
+| Vibe transfer  | NovelAI vibe transfer images, chosen per NovelAI profile under Image providers |
+| Workflow       | ComfyUI API-format workflow JSON and the node inputs Inkwell writes to         |
+| Prompt presets | Fixed positive/negative prompts, replacement rules, and regex rewrite rules    |
+| Quality & UC   | Reusable custom quality tag and undesired content (UC) presets                 |
+| Vocabulary     | Community Danbooru CSV/JSONL sources, tag packages, and custom tag entries     |
 
 A character's appearance is split into nine slots: character tag, age, body, skin, hair, eyes,
 makeup, expression and other features. The character tag holds the Danbooru tag of a character from
@@ -197,15 +202,15 @@ control. The browser enforces CORS on these calls, so start SD WebUI with
 `--api --cors-allow-origins=http://tauri.localhost` and ComfyUI with `--enable-cors-header`; in
 standard SillyTavern, allow the origin SillyTavern is served from instead.
 
-A ComfyUI profile renders one workflow from **Assets > Workflow**. Inkwell writes the prompt,
+A ComfyUI profile renders one workflow from **Library > Workflow**. Inkwell writes the prompt,
 negative prompt, seed, canvas size and image count into the node inputs the workflow maps, and the
 profile's steps, CFG, sampler, scheduler, diffusion model, text encoder and VAE replace the
 workflow's own when set; the file and sampler names are chosen from what the server lists. The
 profile's LoRAs and those of the characters in the picture are loaded by `LoraLoaderModelOnly`
 nodes Inkwell chains in front of the model input the workflow maps, so a workflow takes any number
-of LoRAs without holding a LoRA node. Each character in the picture is written into the prompt as
-a sentence on a line of its own that starts with the character's place in the picture, such as
-`On the far left is a girl with red hair, squatting.`
+of LoRAs without holding a LoRA node. Each workflow chooses its character prompt mode between
+natural-language sentences (such as `On the far left is a girl with red hair, squatting.`) and
+comma-separated Danbooru tags.
 
 ComfyUI reads emphasis as `(tag:1.2)`, while Inkwell's prompts and quality tags use NovelAI's
 `{tag}`, `[tag]` and `1.5::tag::`. The repository's `custom_nodes/comfyui_nai_prompt` folder holds a
@@ -266,8 +271,9 @@ every provider, so the tags never appear in the prompt boxes. A change made in a
 the active profile and applies to every later image, automatic illustration included.
 
 A NovelAI profile starts with its model's Standard quality tags and Heavy UC; other providers start
-with both switched off. Your own presets are managed under **Settings > Prompt presets**. A NovelAI
-model that fixes its own UC preset keeps it, and no UC is injected there.
+with both switched off. Your own quality and UC presets are managed under **Library > Quality & UC**,
+and prompt replacement and regex presets under **Library > Prompt presets**. A NovelAI model that
+fixes its own UC preset keeps it, and no UC is injected there.
 
 ## TauriTavern
 
@@ -279,21 +285,26 @@ TauriTavern has no `/proxy` route; NovelAI generation and the account lookup wor
 
 ## Your data stays local
 
-Generated images, prompts, presets, library entries, vocabulary packages, and job records live in
-the browser, in an IndexedDB database named `tavern_canvas_v3`. Image bytes are stored content
-addressed by SHA-256 in that same database. Settings live in the host's extension settings under
-the key `tavern_canvas`. Provider payloads are checked for credential shaped keys and rejected if
-any are found.
+Generated images, prompts, presets, library assets, vocabulary packages, custom vocabulary tags,
+full settings documents, world-info slim caches, and job records live in the browser, in an
+IndexedDB database named `tavern_canvas_v3`. Image bytes and character reference images are stored
+content addressed by SHA-256 in that same database. The host's extension settings key `tavern_canvas`
+keeps only a lightweight (< 4 KiB) boot pointer so full configurations never hit SillyTavern's
+settings payload cap. Provider payloads are checked for credential shaped keys and rejected if any
+are found.
 
 There is no telemetry and no analytics. The only requests the extension makes are to the provider
-endpoints you configure, plus the vocabulary catalog if you open the vocabulary tab; see [docs/vocabulary-packages.md](docs/vocabulary-packages.md). The
-support bundle in Diagnostics is generated locally, redacts settings, and is downloaded as a file.
+endpoints you configure, plus the vocabulary catalog or community Danbooru sources you trigger from
+the vocabulary panel; see [docs/vocabulary-packages.md](docs/vocabulary-packages.md). The support
+bundle in **Settings > General** (Diagnostics) is generated locally, redacts settings, and is
+downloaded as a file.
 
 ## Backups
 
-**Settings > General** exports a ZIP archive containing a manifest, checksums, one JSONL file per
-record store, and content addressed image assets. Credentials, logs, and support bundles are
-excluded. The archive covers the active namespace only.
+**Settings > General** exports a ZIP archive containing a manifest, checksums, JSONL files for all
+record stores (including full settings documents, custom vocabulary tags, and world-info slim
+caches), and content addressed image assets. Credentials, logs, and support bundles are excluded.
+The archive covers the active namespace only.
 
 Importing an archive merges its records into the active namespace and never deletes existing data;
 a record with the same id as an archived one is replaced by the archived version. Every record and

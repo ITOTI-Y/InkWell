@@ -61,6 +61,7 @@ function create_globals(overrides: { readonly with_settings?: boolean } = {}): o
       getChatMessages: vi.fn(() => []),
       setChatMessages: vi.fn(),
       generate: vi.fn(),
+      generateRaw: vi.fn(),
       stopGenerationById: vi.fn(),
       getWorldbookNames: vi.fn(() => []),
       getWorldbook: vi.fn(() => Promise.resolve([])),
@@ -476,6 +477,81 @@ describe("compose_studio_capabilities", () => {
     expect((await assets.load()).character).toMatchObject([
       { display_name: "Seraphina", payload: { appearance: "pink hair" } },
     ]);
+    await composition.dispose();
+  });
+
+  it("wires dynamic can_edit reactivity, diagnostics.refresh, preset duplication, standalone runners, and worldbook slims", async () => {
+    let usage = 1024;
+    const composition = await compose({
+      estimate_storage: () => Promise.resolve({ usage, quota: 4096 }),
+    });
+
+    expect(composition.analysis_runner).not.toBeNull();
+    expect(composition.single_image_runner).not.toBeNull();
+    expect(composition.slims).not.toBeNull();
+    expect(composition.illustrations?.can_edit()).toBe(false);
+
+    const sd_id = "11111111-1111-4111-8111-111111111111";
+    const nai_id = "22222222-2222-4222-8222-222222222222";
+    await composition.capabilities.profiles.save({
+      id: sd_id,
+      provider_id: "sd_webui",
+      display_name: "SD",
+      model_id: "checkpoint_a.safetensors",
+      workflow_id: null,
+      base_url: "http://127.0.0.1:7860",
+      updated_at: "2026-10-28T00:00:00.000Z",
+    });
+    await composition.capabilities.profiles.save({
+      id: nai_id,
+      provider_id: "novelai",
+      display_name: "NAI",
+      model_id: "nai-diffusion-4-5-full",
+      workflow_id: null,
+      base_url: null,
+      updated_at: "2026-10-28T00:00:00.000Z",
+    });
+
+    await composition.capabilities.settings.update({ active_provider_profile_id: nai_id });
+    expect(composition.illustrations?.can_edit()).toBe(true);
+
+    await composition.capabilities.settings.update({ active_provider_profile_id: sd_id });
+    expect(composition.illustrations?.can_edit()).toBe(false);
+
+    const preset = await composition.capabilities.prompt_presets.save_draft({
+      id: null,
+      display_name: "Base Style",
+      group: "styles",
+      fixed_positive_prompt: "masterpiece",
+      fixed_negative_prompt: "lowres",
+      replacement_rules: [],
+      regex_rules: [],
+    });
+    const cloned_preset = await composition.capabilities.prompt_presets.duplicate(preset.id);
+    expect(cloned_preset.id).not.toBe(preset.id);
+    expect(cloned_preset.display_name).toBe("Base Style (Copy)");
+
+    const diag_events: number[] = [];
+    const unsubscribe_diag = composition.capabilities.diagnostics.subscribe((event) => {
+      if (event.type === "snapshot_updated" && event.snapshot.storage_usage_bytes !== null) {
+        diag_events.push(event.snapshot.storage_usage_bytes);
+      }
+    });
+    usage = 2048;
+    const refreshed = await composition.capabilities.diagnostics.refresh();
+    expect(refreshed.storage_usage_bytes).toBe(2048);
+    expect(diag_events).toContain(2048);
+    unsubscribe_diag();
+
+    await composition.capabilities.settings.save_world_info_slims?.("LoreBook", [
+      { uid: 5, hash: "h1", slim: "condensed lore" },
+    ]);
+    expect(await composition.capabilities.settings.load_world_info_slims?.()).toEqual({
+      LoreBook: { "5": { hash: "h1", slim: "condensed lore" } },
+    });
+    await composition.capabilities.settings.remove_world_info_slim?.("LoreBook", 5);
+    expect(await composition.capabilities.settings.load_world_info_slims?.()).toEqual({});
+
     await composition.dispose();
   });
 });

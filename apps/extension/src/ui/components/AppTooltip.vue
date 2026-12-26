@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import {
-  TooltipArrow,
   TooltipContent,
-  TooltipPortal,
-  TooltipProvider,
+  TooltipPositioner,
   TooltipRoot,
   TooltipTrigger,
-} from "reka-ui";
-import { computed, inject } from "vue";
+} from "@ark-ui/vue/tooltip";
+import { inject } from "vue";
 
 import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
-import styles from "./components_styles.js";
 
 withDefaults(
   defineProps<{
@@ -27,21 +24,26 @@ withDefaults(
 );
 
 const portal_target = inject(PORTAL_TARGET_KEY, undefined);
-const portal_props = computed(() => (portal_target ? { to: portal_target } : {}));
 </script>
 
 <template>
-  <TooltipProvider :disable-hoverable-content="false">
-    <TooltipRoot :delay-duration="delayDuration" :disabled="disabled">
-      <TooltipTrigger as-child>
-        <slot />
-      </TooltipTrigger>
-      <TooltipPortal v-bind="portal_props">
-        <TooltipContent :side="side" :side-offset="6" :class="styles.tooltipContent">
+  <TooltipRoot
+    :open-delay="delayDuration"
+    :close-delay="100"
+    :disabled="disabled"
+    :positioning="{ placement: side, gutter: 6 }"
+    lazy-mount
+    unmount-on-exit
+  >
+    <TooltipTrigger as-child>
+      <slot />
+    </TooltipTrigger>
+    <Teleport :to="portal_target" :disabled="!portal_target">
+      <TooltipPositioner class="iw-tooltip-positioner">
+        <TooltipContent class="iw-tooltip-content">
           {{ content }}
-          <TooltipArrow :class="styles.tooltipArrow" :width="8" :height="5" />
         </TooltipContent>
-      </TooltipPortal>
-    </TooltipRoot>
-  </TooltipProvider>
+      </TooltipPositioner>
+    </Teleport>
+  </TooltipRoot>
 </template>

@@ -54,6 +54,23 @@ async function seed_and_export(database: IDBPDatabase<DBSchema>): Promise<Seeded
     NAMESPACE,
     business_record(IDS.fifth, { provider_id: "sd_webui" }),
   );
+  await repositories.settings_documents.upsert(
+    NAMESPACE,
+    "settings",
+    { locale: "zh-CN", slim_cache: true },
+    "2026-08-05T00:00:00.000Z",
+  );
+  await repositories.custom_vocabulary_tags.create(NAMESPACE, {
+    schema_version: 1,
+    namespace: NAMESPACE,
+    tag: "moonlight",
+    record_key: `${NAMESPACE}:moonlight`,
+    translation: "月光",
+    aliases: [],
+    popularity: 42,
+    created_at: "2026-08-05T00:00:00.000Z",
+    updated_at: "2026-08-05T00:00:00.000Z",
+  });
   await repositories.generation_jobs.create(NAMESPACE, job_record(IDS.fourth, [IDS.first]));
 
   const blob = await export_archive({
@@ -113,6 +130,10 @@ describe("import_archive", () => {
     expect(image_records.map((record) => record.sha256)).toEqual([seeded.sha256]);
     const jobs = await repositories.generation_jobs.list(OTHER);
     expect(jobs[0]?.image_ids).toEqual([seeded.image_id]);
+    const settings_doc = await repositories.settings_documents.get(OTHER, "settings");
+    expect(settings_doc?.payload).toEqual({ locale: "zh-CN", slim_cache: true });
+    const custom_tag = await repositories.custom_vocabulary_tags.get(OTHER, "moonlight");
+    expect(custom_tag?.translation).toBe("月光");
 
     expect((await repositories.image_blobs.get(seeded.sha256))?.ref_count).toBe(2);
     expect(await repositories.provider_profiles.list(NAMESPACE)).toHaveLength(1);
@@ -179,8 +200,55 @@ describe("import_archive", () => {
     const repositories = create_business_repositories(database);
     const staging_namespace = error.namespace ?? "";
     expect(await repositories.provider_profiles.list(staging_namespace)).toHaveLength(0);
+    expect(await repositories.assets.list(staging_namespace)).toHaveLength(0);
+    expect(await repositories.settings_documents.list(staging_namespace)).toHaveLength(0);
+    expect(await repositories.custom_vocabulary_tags.list(staging_namespace)).toHaveLength(0);
     expect(await repositories.image_records.list(staging_namespace)).toHaveLength(0);
     expect((await repositories.image_blobs.get(seeded.sha256))?.ref_count).toBe(1);
+  });
+
+  it("cleans up all staging records and newly created image_blobs ref counts when a late validation check fails", async () => {
+    const database = await open_test_database();
+    const seeded = await seed_and_export(database);
+    await reset_test_database();
+    const fresh_database = await open_test_database();
+
+    // Tamper manifest asset_count while keeping checksums valid so failure happens AFTER staging & blob writes.
+    const manifest = await read_json_entry<Record<string, unknown>>(seeded.blob, "manifest.json");
+    const forged_manifest_bytes = new TextEncoder().encode(
+      JSON.stringify({ ...manifest, asset_count: 99 }),
+    );
+    const checksums = await read_json_entry<
+      Record<string, { sha256: string; byte_length: number }>
+    >(seeded.blob, "checksums.json");
+    const patched_checksums_bytes = new TextEncoder().encode(
+      JSON.stringify({
+        ...checksums,
+        "manifest.json": {
+          sha256: compute_sha256_hex(forged_manifest_bytes),
+          byte_length: forged_manifest_bytes.byteLength,
+        },
+      }),
+    );
+    const tampered = await rebuild_archive(seeded.blob, {
+      replace: {
+        "manifest.json": forged_manifest_bytes,
+        "checksums.json": patched_checksums_bytes,
+      },
+    });
+
+    const error = await expect_import_error(fresh_database, tampered);
+    expect(error.reason).toBe("count_mismatch");
+
+    const repos = create_business_repositories(fresh_database);
+    const staging_namespace = error.namespace ?? "";
+    expect(await repos.provider_profiles.list(staging_namespace)).toHaveLength(0);
+    expect(await repos.assets.list(staging_namespace)).toHaveLength(0);
+    expect(await repos.settings_documents.list(staging_namespace)).toHaveLength(0);
+    expect(await repos.custom_vocabulary_tags.list(staging_namespace)).toHaveLength(0);
+    expect(await repos.image_records.list(staging_namespace)).toHaveLength(0);
+    expect(await repos.generation_jobs.list(staging_namespace)).toHaveLength(0);
+    expect(await repos.image_blobs.list()).toHaveLength(0);
   });
 
   it("rejects an archive missing a file declared in checksums.json", async () => {
@@ -369,5 +437,57 @@ describe("import_archive", () => {
     expect(staged_blob?.blob).toBeInstanceOf(Blob);
     expect((staged_blob?.blob as Blob).type).toBe("image/png");
     expect(result.asset_count).toBe(1);
+  });
+
+  it("imports legacy v3 archives carrying regex_rules without settings_documents or custom_vocabulary_tags", async () => {
+    const database = await open_test_database();
+    const seeded = await seed_and_export(database);
+
+    const manifest = await read_json_entry<{
+      record_counts: Record<string, number>;
+      [key: string]: unknown;
+    }>(seeded.blob, "manifest.json");
+    const checksums = await read_json_entry<
+      Record<string, { sha256: string; byte_length: number }>
+    >(seeded.blob, "checksums.json");
+
+    const legacy_record_counts = { ...manifest.record_counts, regex_rules: 0 };
+    Reflect.deleteProperty(legacy_record_counts, "settings_documents");
+    Reflect.deleteProperty(legacy_record_counts, "custom_vocabulary_tags");
+    const legacy_manifest_bytes = new TextEncoder().encode(
+      JSON.stringify({ ...manifest, record_counts: legacy_record_counts }),
+    );
+    const empty_bytes = new Uint8Array();
+    const legacy_checksums: Record<string, { sha256: string; byte_length: number }> = {
+      ...checksums,
+      "records/regex_rules.jsonl": {
+        sha256: compute_sha256_hex(empty_bytes),
+        byte_length: 0,
+      },
+      "manifest.json": {
+        sha256: compute_sha256_hex(legacy_manifest_bytes),
+        byte_length: legacy_manifest_bytes.byteLength,
+      },
+    };
+    Reflect.deleteProperty(legacy_checksums, "records/settings_documents.jsonl");
+    Reflect.deleteProperty(legacy_checksums, "records/custom_vocabulary_tags.jsonl");
+
+    const legacy_archive = await rebuild_archive(seeded.blob, {
+      exclude: ["records/settings_documents.jsonl", "records/custom_vocabulary_tags.jsonl"],
+      add: {
+        "records/regex_rules.jsonl": empty_bytes,
+      },
+      replace: {
+        "manifest.json": legacy_manifest_bytes,
+        "checksums.json": new TextEncoder().encode(JSON.stringify(legacy_checksums)),
+      },
+    });
+
+    const result = await import_archive({ database, archive: legacy_archive, namespace: OTHER });
+    expect(result.asset_count).toBe(1);
+    const repos = create_business_repositories(database);
+    expect(await repos.provider_profiles.list(OTHER)).toHaveLength(1);
+    expect(await repos.settings_documents.list(OTHER)).toHaveLength(0);
+    expect(await repos.custom_vocabulary_tags.list(OTHER)).toHaveLength(0);
   });
 });

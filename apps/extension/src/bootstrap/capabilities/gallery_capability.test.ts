@@ -7,10 +7,12 @@ import {
   GalleryImageRecordRepository,
   open_database,
   put_image,
+  type GalleryImageRecord,
 } from "@tavern-canvas/storage";
 import { deleteDB } from "idb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DomainEventEmitter } from "./_records.js";
 import { create_gallery_capability } from "./gallery_capability.js";
 
 const NAMESPACE = "primary";
@@ -87,5 +89,79 @@ describe("gallery read_thumbnail", () => {
     await gallery.read_thumbnail(IMAGE_ID);
 
     expect((await gallery.load())[0]).toMatchObject({ width: 832, height: 1216 });
+  });
+
+  it("detaches from message without marking corrupted, imports images, updates metadata, and forwards external upserts", async () => {
+    const database = await open_database();
+    const repository = new GalleryImageRecordRepository(database);
+    const external_upserts = new DomainEventEmitter<GalleryImageRecord>();
+    const on_storage_mutated = vi.fn();
+    const gallery = create_gallery_capability({
+      database,
+      repository,
+      namespace: () => NAMESPACE,
+      now: () => "2026-10-28T00:00:00.000Z",
+      reveal_message: null,
+      make_thumbnail: () => Promise.resolve(Uint8Array.from([5, 5])),
+      external_upserts,
+      on_storage_mutated,
+    });
+
+    const events: string[] = [];
+    const unsubscribe = gallery.subscribe((event) => {
+      events.push(event.type);
+    });
+
+    const imported = await gallery.import_image({
+      bytes: SIZED_PNG,
+      media_type: "image/png",
+      note: "kept from disk",
+      tags: ["scenery", "sunset"],
+      positive_prompt: "sunset harbor",
+    });
+    expect(imported).toMatchObject({
+      width: 832,
+      height: 1216,
+      note: "kept from disk",
+      tags: ["scenery", "sunset"],
+      positive_prompt: "sunset harbor",
+      corrupted: false,
+      detached_from_message: false,
+    });
+    expect(events).toContain("record_upserted");
+
+    const updated = await gallery.update_metadata(imported.id, {
+      note: "Edited note",
+      tags: ["scenery"],
+      model_id: "nai-diffusion-4-5-full",
+    });
+    expect(updated).toMatchObject({
+      note: "Edited note",
+      tags: ["scenery"],
+      model_id: "nai-diffusion-4-5-full",
+    });
+
+    const stored_with_source = await put_image(database, NAMESPACE, {
+      id: IMAGE_ID,
+      bytes: SIZED_PNG,
+      claimed_media_type: "image/png",
+      created_at: "2026-10-28T00:00:00.000Z",
+      metadata: {
+        provider_id: "novelai",
+        source_message: { chat_id: "c1", message_id: "12", swipe_id: 0 },
+        generation_parameters: { generation_anchor: "a".repeat(64), scene_description: "harbor" },
+      },
+    });
+    external_upserts.emit(stored_with_source);
+
+    await gallery.detach_from_message(IMAGE_ID);
+    const after_detach = (await gallery.load()).find((item) => item.id === IMAGE_ID);
+    expect(after_detach).toMatchObject({
+      source_message_id: null,
+      detached_from_message: true,
+      corrupted: false,
+    });
+    expect(on_storage_mutated).toHaveBeenCalled();
+    unsubscribe();
   });
 });

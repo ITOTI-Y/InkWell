@@ -38,12 +38,16 @@ class FakeImportBuilder {
   }
 }
 
-vi.mock("@tavern-canvas/vocabulary", () => ({
-  ImportBuilder: FakeImportBuilder,
-  VocabularyPackageStore: class {
-    readonly mock = true;
-  },
-}));
+vi.mock("@tavern-canvas/vocabulary", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@tavern-canvas/vocabulary")>();
+  return {
+    ...actual,
+    ImportBuilder: FakeImportBuilder,
+    VocabularyPackageStore: class {
+      readonly mock = true;
+    },
+  };
+});
 
 function deferred<T>(): {
   promise: Promise<T>;
@@ -92,6 +96,7 @@ function create_capability(
   secrets: SecretDestinationPort | null,
   database: StorageDatabase | null = null,
   browser_secret_vault: BrowserSecretVaultPort | null = null,
+  on_vocabulary_imported?: () => void,
 ) {
   const extension_settings: Record<string, unknown> = {};
   const settings = create_sillytavern_settings({
@@ -113,6 +118,7 @@ function create_capability(
       browser_secret_vault,
       host_secrets: secrets,
       list_worldbooks: null,
+      ...(on_vocabulary_imported === undefined ? {} : { on_vocabulary_imported }),
     }),
   };
 }
@@ -173,6 +179,21 @@ describe("vocabulary import operation lifecycle", () => {
     await expect(pending_import).rejects.toMatchObject({
       code: "vocabulary_import_cancelled",
     });
+  });
+
+  it("notifies on_vocabulary_imported immediately after a local import completes", async () => {
+    const on_vocabulary_imported = vi.fn();
+    const { capability } = create_capability(
+      null,
+      {} as StorageDatabase,
+      null,
+      on_vocabulary_imported,
+    );
+
+    await capability.import_vocabulary_package(
+      new Blob([VALID_IMPORT_TEXT], { type: "application/jsonl" }),
+    );
+    expect(on_vocabulary_imported).toHaveBeenCalledOnce();
   });
 });
 

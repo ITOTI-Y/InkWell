@@ -54,6 +54,23 @@ describe("export_archive", () => {
       NAMESPACE,
       business_record(IDS.fourth, { payload: { description: "夜间" } }),
     );
+    await repositories.settings_documents.upsert(
+      NAMESPACE,
+      "settings",
+      { locale: "zh-CN", glossary: [{ source: "月", target: "moon" }] },
+      "2026-08-06T00:00:00.000Z",
+    );
+    await repositories.custom_vocabulary_tags.create(NAMESPACE, {
+      schema_version: 1,
+      namespace: NAMESPACE,
+      tag: "cat_ears",
+      record_key: `${NAMESPACE}:cat_ears`,
+      translation: "猫耳",
+      aliases: [],
+      popularity: 100,
+      created_at: "2026-08-06T00:00:00.000Z",
+      updated_at: "2026-08-06T00:00:00.000Z",
+    });
 
     const blob = await export_archive({
       database,
@@ -73,12 +90,13 @@ describe("export_archive", () => {
       "records/comfy_workflows.jsonl",
       "records/novelai_vibes.jsonl",
       "records/character_profiles.jsonl",
-      "records/regex_rules.jsonl",
       "records/outfit_profiles.jsonl",
       "records/lora_profiles.jsonl",
       "records/prompt_tag_presets.jsonl",
       "records/creation_records.jsonl",
       "records/opening_records.jsonl",
+      "records/settings_documents.jsonl",
+      "records/custom_vocabulary_tags.jsonl",
       "records/image_records.jsonl",
       "records/generation_jobs.jsonl",
       `assets/${sorted_first}.png`,
@@ -110,6 +128,8 @@ describe("export_archive", () => {
     expect(manifest.record_counts.provider_profiles).toBe(2);
     expect(manifest.record_counts.image_records).toBe(3);
     expect(manifest.record_counts.outfit_profiles).toBe(1);
+    expect(manifest.record_counts.settings_documents).toBe(1);
+    expect(manifest.record_counts.custom_vocabulary_tags).toBe(1);
     expect(manifest.asset_count).toBe(2);
 
     const outfit_profiles_text = await read_entry_text(entries, "records/outfit_profiles.jsonl");
@@ -156,12 +176,13 @@ describe("export_archive", () => {
         "records/comfy_workflows.jsonl",
         "records/novelai_vibes.jsonl",
         "records/character_profiles.jsonl",
-        "records/regex_rules.jsonl",
         "records/outfit_profiles.jsonl",
         "records/lora_profiles.jsonl",
         "records/prompt_tag_presets.jsonl",
         "records/creation_records.jsonl",
         "records/opening_records.jsonl",
+        "records/settings_documents.jsonl",
+        "records/custom_vocabulary_tags.jsonl",
         "records/image_records.jsonl",
         "records/generation_jobs.jsonl",
       ].sort(),

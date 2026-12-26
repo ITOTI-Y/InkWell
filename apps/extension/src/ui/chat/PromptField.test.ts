@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe("PromptField", () => {
-  it("suggests tags with their Chinese names and completes the one chosen with Tab", async () => {
+  it("renders CodeMirror 6 in Source mode and switches cleanly to Tag Chips mode with autocomplete", async () => {
     vi.useFakeTimers();
     const suggest = vi.fn(() =>
       Promise.resolve([
@@ -42,52 +42,73 @@ describe("PromptField", () => {
       ]),
     );
     const wrapper = mount_field({ suggest });
-    const textarea = wrapper.get("textarea");
 
-    textarea.element.value = "girl, kisa";
-    textarea.element.setSelectionRange(10, 10);
-    await textarea.trigger("input");
+    // Source mode uses real CodeMirror 6 instead of a raw textarea.
+    expect(wrapper.find("textarea").exists()).toBe(false);
+    expect(wrapper.find(".cm-content").text()).toContain("girl");
+
+    // Switch to Tag Chips mode and complete a Danbooru suggestion with Tab.
+    const chips_tab = wrapper.findAll('[role="tab"]').find((tab) => tab.text().trim() === "Tags");
+    await chips_tab?.trigger("click");
+    await flushPromises();
+
+    const input = wrapper.get("input.iw-cm-chip-input");
+    await input.setValue("kisa");
     await vi.advanceTimersByTimeAsync(200);
     await flushPromises();
 
     expect(suggest).toHaveBeenCalledWith("kisa");
-    expect(wrapper.findAll('[role="option"]').map((option) => option.text())).toEqual([
-      "kisaki (blue archive)木崎",
-      "kisaragi (kancolle)如月",
+    const options = [...document.querySelectorAll('[role="option"]')];
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringContaining("kisaki (blue archive)"),
+      expect.stringContaining("kisaragi (kancolle)"),
     ]);
-    await textarea.trigger("keydown", { key: "ArrowDown" });
-    await textarea.trigger("keydown", { key: "ArrowDown" });
-    await textarea.trigger("keydown", { key: "Tab" });
+
+    await input.trigger("keydown", { key: "ArrowDown" });
+    await input.trigger("keydown", { key: "Tab" });
     await flushPromises();
 
-    expect(wrapper.props("modelValue")).toBe("girl, kisaragi (kancolle), ");
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    expect(wrapper.props("modelValue")).toBe("girl, kisaragi (kancolle)");
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    wrapper.unmount();
   });
 
-  it("says the vocabulary is still being prepared instead of suggesting nothing", async () => {
+  it("says the vocabulary is still being prepared when suggest returns null", async () => {
     vi.useFakeTimers();
     const wrapper = mount_field({ suggest: () => Promise.resolve(null) });
-    const textarea = wrapper.get("textarea");
 
-    textarea.element.value = "kisa";
-    textarea.element.setSelectionRange(4, 4);
-    await textarea.trigger("input");
+    const chips_tab = wrapper.findAll('[role="tab"]').find((tab) => tab.text().trim() === "Tags");
+    await chips_tab?.trigger("click");
+    await flushPromises();
+
+    const input = wrapper.get("input.iw-cm-chip-input");
+    await input.setValue("kisa");
     await vi.advanceTimersByTimeAsync(200);
     await flushPromises();
 
-    expect(wrapper.text()).toContain("The vocabulary takes about a minute to prepare");
+    expect(wrapper.find('[data-testid="vocabulary-preparing"]').text()).toContain(
+      "The vocabulary takes about a minute to prepare",
+    );
+    wrapper.unmount();
   });
 
-  it("shows this field's own Chinese reading while the toggle is on", async () => {
+  it("supports Translate to English tags and Read in Chinese toggles", async () => {
+    const to_tags = vi.fn((prompt: string) => Promise.resolve(`${prompt}, smile`));
     const read_in_chinese = vi.fn(() => Promise.resolve("女孩"));
-    const wrapper = mount_field({ read_in_chinese });
+    const wrapper = mount_field({ to_tags, read_in_chinese });
 
-    await wrapper.get('button[aria-label="Read in Chinese"]').trigger("click");
+    await wrapper.get('[data-testid="read-in-chinese"]').trigger("click");
     await flushPromises();
     expect(read_in_chinese).toHaveBeenCalledWith("girl");
     expect(wrapper.text()).toContain("女孩");
 
-    await wrapper.get('button[aria-label="Read in Chinese"]').trigger("click");
+    await wrapper.get('[data-testid="read-in-chinese"]').trigger("click");
     expect(wrapper.text()).not.toContain("女孩");
+
+    await wrapper.get('[data-testid="translate-to-tags"]').trigger("click");
+    await flushPromises();
+    expect(to_tags).toHaveBeenCalledWith("girl");
+    expect(wrapper.props("modelValue")).toBe("girl, smile");
+    wrapper.unmount();
   });
 });

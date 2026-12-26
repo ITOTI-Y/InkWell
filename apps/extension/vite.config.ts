@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 
+import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 
@@ -9,7 +10,7 @@ export default defineConfig(({ mode }) => ({
   // The extension is served from a subdirectory of the host, so emitted URLs such as the Worker's
   // must resolve against the importing chunk instead of the site root.
   base: "./",
-  plugins: [vue()],
+  plugins: [vue(), tailwindcss()],
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
     __TAVERN_CANVAS_VERSION__: JSON.stringify(package_metadata.version),

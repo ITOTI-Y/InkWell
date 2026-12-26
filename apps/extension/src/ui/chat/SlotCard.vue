@@ -1,7 +1,20 @@
 <script setup lang="ts">
 import type { IllustrationSlot, Uuid } from "@tavern-canvas/contracts";
-import { ChevronLeft, ChevronRight, Ellipsis, Pencil, RefreshCw } from "lucide-vue-next";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import {
+  AlertCircle,
+  Brush,
+  ChevronLeft,
+  ChevronRight,
+  Ellipsis,
+  Layers,
+  Maximize2,
+  Pencil,
+  RefreshCw,
+  Trash2,
+  Wand2,
+  ZoomIn,
+} from "lucide-vue-next";
+import { computed, onBeforeUnmount, ref, watch, type Component } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "../components/AppIcon.vue";
@@ -22,6 +35,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   generate: [];
   edit: [];
+  "analyze-again": [];
+  delete: [];
   select: [image_id: Uuid];
   preview: [image_id: Uuid];
   "quick-edit": [kind: QuickEditKind, image_id: Uuid];
@@ -37,6 +52,18 @@ const active_index = computed(() =>
     : props.entry.image_ids.indexOf(props.entry.active_image_id),
 );
 const interrupted = computed(() => !props.pending && props.entry.pending_request_ids.length > 0);
+const has_error = computed(
+  () => !props.pending && (load_failed.value || props.entry.last_error !== null),
+);
+const error_message = computed(() => {
+  if (load_failed.value) {
+    return t("chat.slot.image_missing");
+  }
+  if (props.entry.last_error !== null) {
+    return t("chat.slot.failed", { reason: slot_error_label(t, props.entry.last_error) });
+  }
+  return null;
+});
 
 watch(
   () => props.entry.active_image_id,
@@ -60,11 +87,15 @@ watch(
   { immediate: true },
 );
 
-const QUICK_EDITS: readonly { readonly kind: QuickEditKind; readonly label: () => string }[] = [
-  { kind: "img2img", label: () => t("chat.quick_edit.img2img") },
-  { kind: "inpaint", label: () => t("chat.quick_edit.inpaint") },
-  { kind: "upscale", label: () => t("chat.quick_edit.upscale") },
-  { kind: "augment", label: () => t("chat.quick_edit.director") },
+const QUICK_EDITS: readonly {
+  readonly kind: QuickEditKind;
+  readonly icon: Component;
+  readonly label: () => string;
+}[] = [
+  { kind: "inpaint", icon: Brush, label: () => t("chat.quick_edit.inpaint") },
+  { kind: "img2img", icon: Layers, label: () => t("chat.quick_edit.img2img") },
+  { kind: "upscale", icon: ZoomIn, label: () => t("chat.quick_edit.upscale") },
+  { kind: "augment", icon: Wand2, label: () => t("chat.quick_edit.director") },
 ];
 
 const menu_open = ref(false);
@@ -105,25 +136,113 @@ function step(offset: number): void {
 <template>
   <figure :class="styles.slot" data-tc-slot-card>
     <div :class="styles.frame">
-      <img
-        v-if="image_url !== null && entry.active_image_id !== null"
-        :class="styles.image"
-        :src="image_url"
-        :alt="entry.scene"
-        @click="emit('preview', entry.active_image_id)"
-      />
-      <div v-else :class="styles.placeholder">
-        <span v-if="pending" :class="styles.skeleton" aria-hidden="true" />
-        <span v-if="pending" :class="styles.status">{{ t("chat.slot.generating") }}</span>
-        <span v-else-if="load_failed" :class="[styles.status, styles.error]">{{
-          t("chat.slot.image_missing")
-        }}</span>
-        <span v-else-if="entry.last_error !== null" :class="[styles.status, styles.error]">
-          {{ t("chat.slot.failed", { reason: slot_error_label(t, entry.last_error) }) }}
+      <template v-if="image_url !== null && entry.active_image_id !== null">
+        <img
+          :class="styles.image"
+          :src="image_url"
+          :alt="entry.scene"
+          @click="emit('preview', entry.active_image_id)"
+        />
+        <span :class="styles.zoom_hint" aria-hidden="true">{{ t("common.actions.enlarge") }}</span>
+      </template>
+
+      <div
+        v-else-if="pending"
+        :class="styles.state_stage"
+        role="status"
+        aria-live="polite"
+        data-testid="slot-generating"
+      >
+        <span :class="styles.orbital" aria-hidden="true" />
+        <span :class="styles.state_title">{{ t("chat.slot.generating") }}</span>
+      </div>
+
+      <div
+        v-else-if="has_error"
+        :class="[styles.state_stage, styles.state_stage_error]"
+        role="alert"
+        data-testid="slot-error"
+      >
+        <span :class="styles.error_icon" aria-hidden="true">
+          <AppIcon :icon="AlertCircle" :size="18" />
         </span>
-        <span v-else-if="interrupted" :class="styles.status">{{ t("chat.slot.interrupted") }}</span>
+        <span :class="[styles.state_title, styles.error_text]">{{ error_message }}</span>
+        <div :class="styles.state_actions">
+          <button
+            type="button"
+            :class="[styles.button, styles.button_primary]"
+            data-testid="slot-retry"
+            @click="emit('generate')"
+          >
+            <AppIcon :icon="RefreshCw" :size="14" />
+            <span>{{ t("chat.slot.regenerate") }}</span>
+          </button>
+          <button
+            type="button"
+            :class="[styles.button, styles.button_subtle]"
+            data-testid="slot-analyze-again"
+            @click="emit('analyze-again')"
+          >
+            <span>{{ t("chat.dialog.retry") }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div v-else-if="interrupted" :class="styles.state_stage" role="status">
+        <span :class="styles.error_icon" aria-hidden="true">
+          <AppIcon :icon="AlertCircle" :size="18" />
+        </span>
+        <span :class="styles.state_title">{{ t("chat.slot.interrupted") }}</span>
+        <div :class="styles.state_actions">
+          <button
+            type="button"
+            :class="[styles.button, styles.button_primary]"
+            @click="emit('generate')"
+          >
+            <AppIcon :icon="RefreshCw" :size="14" />
+            <span>{{ t("chat.slot.generate") }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div v-else :class="styles.state_stage">
+        <div :class="styles.state_actions">
+          <button
+            type="button"
+            :class="[styles.button, styles.button_primary]"
+            @click="emit('generate')"
+          >
+            <AppIcon :icon="RefreshCw" :size="14" />
+            <span>{{ t("chat.slot.generate") }}</span>
+          </button>
+          <button
+            type="button"
+            :class="[styles.button, styles.button_subtle]"
+            @click="emit('edit')"
+          >
+            <AppIcon :icon="Pencil" :size="14" />
+            <span>{{ t("chat.slot.edit") }}</span>
+          </button>
+        </div>
       </div>
     </div>
+
+    <div
+      v-if="image_url !== null && !pending && entry.last_error !== null"
+      :class="styles.error_banner"
+      role="alert"
+    >
+      <span>{{ t("chat.slot.failed", { reason: slot_error_label(t, entry.last_error) }) }}</span>
+      <button
+        type="button"
+        :class="[styles.button, styles.button_subtle]"
+        @click="emit('generate')"
+      >
+        <AppIcon :icon="RefreshCw" :size="13" />
+        <span>{{ t("chat.slot.regenerate") }}</span>
+      </button>
+    </div>
+
     <figcaption :class="styles.toolbar">
       <span v-if="entry.image_ids.length > 1" :class="styles.pager">
         <button
@@ -133,7 +252,7 @@ function step(offset: number): void {
           :aria-label="t('chat.slot.previous')"
           @click="step(-1)"
         >
-          <AppIcon :icon="ChevronLeft" :size="16" />
+          <AppIcon :icon="ChevronLeft" :size="15" />
         </button>
         <span :class="styles.counter">{{ active_index + 1 }} / {{ entry.image_ids.length }}</span>
         <button
@@ -143,20 +262,37 @@ function step(offset: number): void {
           :aria-label="t('chat.slot.next')"
           @click="step(1)"
         >
-          <AppIcon :icon="ChevronRight" :size="16" />
+          <AppIcon :icon="ChevronRight" :size="15" />
         </button>
       </span>
+
       <span :class="styles.scene" :title="entry.scene">{{ entry.scene }}</span>
+
+      <span v-if="pending && image_url !== null" :class="styles.status_badge" role="status">
+        <span :class="styles.status_dot" aria-hidden="true" />
+        <span>{{ t("chat.slot.generating") }}</span>
+      </span>
+
       <span :class="styles.actions">
         <button type="button" :class="styles.button" :disabled="pending" @click="emit('generate')">
-          <AppIcon :icon="RefreshCw" :size="16" />
+          <AppIcon :icon="RefreshCw" :size="14" />
           <span :class="styles.button_label">{{
             entry.image_ids.length === 0 ? t("chat.slot.generate") : t("chat.slot.regenerate")
           }}</span>
         </button>
         <button type="button" :class="styles.button" @click="emit('edit')">
-          <AppIcon :icon="Pencil" :size="16" />
+          <AppIcon :icon="Pencil" :size="14" />
           <span :class="styles.button_label">{{ t("chat.slot.edit") }}</span>
+        </button>
+        <button
+          v-if="entry.active_image_id !== null"
+          type="button"
+          :class="[styles.button, styles.icon_button]"
+          :aria-label="t('common.actions.enlarge')"
+          :title="t('common.actions.enlarge')"
+          @click="emit('preview', entry.active_image_id)"
+        >
+          <AppIcon :icon="Maximize2" :size="14" />
         </button>
         <span v-if="canEdit && entry.active_image_id !== null" ref="menu_root" :class="styles.more">
           <button
@@ -168,7 +304,7 @@ function step(offset: number): void {
             @click="menu_open = !menu_open"
             @keydown.esc="menu_open = false"
           >
-            <AppIcon :icon="Ellipsis" :size="16" />
+            <AppIcon :icon="Ellipsis" :size="15" />
           </button>
           <span v-if="menu_open" role="menu" :class="styles.menu" @keydown.esc="menu_open = false">
             <button
@@ -180,10 +316,21 @@ function step(offset: number): void {
               :disabled="pending"
               @click="quick_edit(kind.kind)"
             >
-              {{ kind.label() }}
+              <AppIcon :icon="kind.icon" :size="14" />
+              <span>{{ kind.label() }}</span>
             </button>
           </span>
         </span>
+        <button
+          type="button"
+          :class="[styles.button, styles.icon_button, styles.button_danger]"
+          :aria-label="t('chat.slot.delete')"
+          :title="t('chat.slot.delete')"
+          data-testid="slot-delete"
+          @click="emit('delete')"
+        >
+          <AppIcon :icon="Trash2" :size="14" />
+        </button>
       </span>
     </figcaption>
   </figure>

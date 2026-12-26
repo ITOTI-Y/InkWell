@@ -51,6 +51,24 @@ export const SdWebuiLoraTokenSchema = z.strictObject({
   weight: z.number().min(-2).max(2),
 });
 
+export const SdWebUiDefaultsSchema = z.strictObject({
+  width: ProviderDimensionSchema.default(1024),
+  height: ProviderDimensionSchema.default(1024),
+  sampler: ProviderIdentifierSchema.default("DPM++ 2M"),
+  scheduler: ProviderIdentifierSchema.default("Automatic"),
+  steps: z.number().int().min(1).max(150).default(28),
+  cfg_scale: z.number().min(0).max(30).default(7),
+  vae_id: ProviderIdentifierSchema.optional(),
+  denoise_strength: z.number().min(0).max(1).default(0.7),
+  hires_fix: SdWebuiHiresFixSchema.optional(),
+  adetailer: z.array(SdWebuiAdetailerSchema).max(4).optional(),
+  lora_tokens: z.array(SdWebuiLoraTokenSchema).max(16).optional(),
+});
+export type SdWebUiDefaults = z.infer<typeof SdWebUiDefaultsSchema>;
+
+export const SdWebuiDefaultsSchema = SdWebUiDefaultsSchema;
+export type SdWebuiDefaults = SdWebUiDefaults;
+
 export const SdWebuiRequestSchema = z
   .strictObject({
     provider_id: z.literal("sd_webui"),

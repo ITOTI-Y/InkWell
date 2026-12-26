@@ -71,7 +71,7 @@ export const VocabularyImportSourceRequestSchema = z.strictObject({
   format: VocabularyImportFormatSchema,
   batch_index: z.number().int().nonnegative(),
   batch_count: z.number().int().positive(),
-  payload: z.string().min(1).max(8_388_608),
+  payload: z.string().min(1).max(33_554_432),
 });
 export type VocabularyImportSourceRequest = z.infer<typeof VocabularyImportSourceRequestSchema>;
 

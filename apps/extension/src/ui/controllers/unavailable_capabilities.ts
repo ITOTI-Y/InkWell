@@ -1,5 +1,8 @@
-import { DEFAULT_STRIP_SETTINGS } from "@tavern-canvas/contracts";
-import type { TavernCanvasSettings } from "@tavern-canvas/contracts";
+import {
+  DEFAULT_CUSTOM_PROMPT_TEMPLATES,
+  DEFAULT_STRIP_SETTINGS,
+  type TavernCanvasSettings,
+} from "@tavern-canvas/contracts";
 
 import type {
   AssetCategory,
@@ -59,7 +62,7 @@ const EMPTY_SETTINGS: TavernCanvasSettings = {
   active_provider_profile_id: null,
   global_concurrency: 1,
   auto_generation_enabled: false,
-  vocabulary_remote: { catalog_url: "", token_saved: false },
+  vocabulary_remote: { catalog_url: "", token_saved: false, sources: [] },
   illustration: {
     preset_source: "builtin",
     preset_name: "in_use",
@@ -79,14 +82,36 @@ const EMPTY_SETTINGS: TavernCanvasSettings = {
     analysis_reasoning: "preset",
     skip_thought: true,
     inline_analysis: false,
+    story_max_scenes: 6,
+    opening_default_depth: 4,
+    analysis_timeout_ms: 180_000,
+    analysis_retry_attempts: 3,
+    analysis_retry_delay_ms: 2_000,
+    reference_vibe_strength: 0.6,
+    reference_img2img_strength: 0.7,
+    reference_composition_prompt: "",
+    outfit_preview_composition_prompt: "",
+    custom_prompt_templates: { ...DEFAULT_CUSTOM_PROMPT_TEMPLATES },
   },
-  world_info_overrides: { no_recursion_books: [], slim_books: [], slim_guidance: "" },
+  world_info_overrides: {
+    no_recursion_books: [],
+    slim_books: [],
+    slim_guidance: "",
+    slim_min_length: 300,
+    slim_max_ratio: 0.75,
+    slim_concurrency: 4,
+  },
   translation: { deepl_endpoint: "free", glossary: [] },
   ui: {
     color_mode: "system",
-    inspector_width: 320,
-    inspector_collapsed: false,
+    mood: "atelier",
+    radius: "soft",
+    density: "comfortable",
+    rail: "floating",
+    inspector_width: 364,
+    inspector_collapsed: true,
     optional_entry_enabled: false,
+    window_bounds: null,
   },
 };
 
@@ -104,14 +129,19 @@ export function create_unavailable_capabilities(): StudioCapabilities {
     load: () => Promise.resolve([]),
     subscribe: no_subscription,
     save: unavailable_command,
+    duplicate: unavailable_command,
     remove: unavailable_command,
     test_connection: unavailable_command,
+    list_provider_models: unavailable_command,
     inspect_comfyui: unavailable_command,
     list_comfyui_workflows: unavailable_command,
     read_comfyui_workflow: unavailable_command,
     set_credential: unavailable_command,
     clear_credential: unavailable_command,
     save_novelai_defaults: unavailable_command,
+    save_sd_webui_defaults: unavailable_command,
+    save_openai_defaults: unavailable_command,
+    save_google_defaults: unavailable_command,
     save_prompt_tags: unavailable_command,
   };
 
@@ -127,6 +157,7 @@ export function create_unavailable_capabilities(): StudioCapabilities {
     subscribe: no_subscription,
     load_draft: unavailable_command,
     save_draft: unavailable_command,
+    duplicate: unavailable_command,
     remove: unavailable_command,
     bulk_remove: unavailable_command,
     test_regex: unavailable_command,
@@ -134,9 +165,12 @@ export function create_unavailable_capabilities(): StudioCapabilities {
 
   const assets: AssetsCapability = {
     load: () => Promise.resolve(EMPTY_ASSET_RECORDS),
+    load_category: () => Promise.resolve([]),
     subscribe: no_subscription,
     save: unavailable_command,
+    duplicate: unavailable_command,
     remove: unavailable_command,
+    bulk_remove: unavailable_command,
     reorder: unavailable_command,
   };
 
@@ -150,6 +184,8 @@ export function create_unavailable_capabilities(): StudioCapabilities {
     delete_record: unavailable_command,
     reveal_source: unavailable_command,
     bulk_delete: unavailable_command,
+    import_image: unavailable_command,
+    update_metadata: unavailable_command,
   };
 
   const vocabulary: VocabularyCapability = {
@@ -161,10 +197,16 @@ export function create_unavailable_capabilities(): StudioCapabilities {
     next_page: unavailable_command,
     install: unavailable_command,
     cancel_install: () => {},
+    list_custom_tags: () => Promise.resolve([]),
+    upsert_custom_tag: unavailable_command,
+    delete_custom_tag: unavailable_command,
+    sync_community_source: unavailable_command,
+    import_csv_or_jsonl: unavailable_command,
   };
 
   const diagnostics: DiagnosticsCapability = {
     load: () => Promise.resolve(EMPTY_DIAGNOSTICS_SNAPSHOT),
+    refresh: () => Promise.resolve(EMPTY_DIAGNOSTICS_SNAPSHOT),
     subscribe: no_subscription,
     load_timeline: () => Promise.resolve([]),
     export_support_bundle: unavailable_command,

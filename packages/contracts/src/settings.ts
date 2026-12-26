@@ -37,11 +37,35 @@ const NamespaceIdentifierSchema = z
 export const CredentialStorageModeSchema = z.enum(["browser_device", "host", "browser_encrypted"]);
 export type CredentialStorageMode = z.infer<typeof CredentialStorageModeSchema>;
 
+export const UiMoodSchema = z.enum(["atelier", "mist", "sage"]);
+export type UiMood = z.infer<typeof UiMoodSchema>;
+
+export const UiRadiusSchema = z.enum(["soft", "plush", "crisp"]);
+export type UiRadius = z.infer<typeof UiRadiusSchema>;
+
+export const UiDensitySchema = z.enum(["comfortable", "compact", "spacious"]);
+export type UiDensity = z.infer<typeof UiDensitySchema>;
+
+export const UiRailSchema = z.enum(["floating", "flush"]);
+export type UiRail = z.infer<typeof UiRailSchema>;
+
+export const WindowBoundsSchema = z.strictObject({
+  width: z.number().int().min(640).max(2560),
+  height: z.number().int().min(480).max(1600),
+  maximized: z.boolean(),
+});
+export type WindowBounds = z.infer<typeof WindowBoundsSchema>;
+
 export const TavernCanvasUiSettingsSchema = z.strictObject({
   color_mode: z.enum(["system", "light", "dark"]),
+  mood: UiMoodSchema.default("atelier"),
+  radius: UiRadiusSchema.default("soft"),
+  density: UiDensitySchema.default("comfortable"),
+  rail: UiRailSchema.default("floating"),
   inspector_width: z.number().int().min(240).max(720),
   inspector_collapsed: z.boolean(),
   optional_entry_enabled: z.boolean(),
+  window_bounds: WindowBoundsSchema.nullable().default(null),
 });
 export type TavernCanvasUiSettings = z.infer<typeof TavernCanvasUiSettingsSchema>;
 
@@ -128,6 +152,21 @@ export type SizeSet = z.infer<typeof SizeSetSchema>;
 /** Chats that keep their own size set; older entries are dropped past this many. */
 export const MAX_CHAT_SIZE_SETS = 100;
 
+export const CustomPromptTemplatesSchema = z.strictObject({
+  analysis: z.string().max(8_000).default(""),
+  wardrobe: z.string().max(8_000).default(""),
+  storyboard: z.string().max(8_000).default(""),
+  slim: z.string().max(8_000).default(""),
+});
+export type CustomPromptTemplates = z.infer<typeof CustomPromptTemplatesSchema>;
+
+export const DEFAULT_CUSTOM_PROMPT_TEMPLATES: CustomPromptTemplates = {
+  analysis: "",
+  wardrobe: "",
+  storyboard: "",
+  slim: "",
+};
+
 export const IllustrationSettingsSchema = z.strictObject({
   /**
    * `builtin` sends the extension's own short instruction with the character card, persona, world
@@ -179,6 +218,20 @@ export const IllustrationSettingsSchema = z.strictObject({
    * Inkwell adds to the active Advanced Preset preset, so no analysis request follows the reply.
    */
   inline_analysis: z.boolean().default(false),
+  story_max_scenes: z.number().int().min(1).max(12).default(6),
+  opening_default_depth: z.number().int().min(0).max(99).default(4),
+  analysis_timeout_ms: z.number().int().min(10_000).max(600_000).default(180_000),
+  analysis_retry_attempts: z.number().int().min(1).max(5).default(3),
+  analysis_retry_delay_ms: z.number().int().min(500).max(15_000).default(2_000),
+  reference_vibe_strength: z.number().min(0).max(1).default(0.6),
+  reference_img2img_strength: z.number().min(0).max(1).default(0.7),
+  /** Empty uses the built-in default composition prompt for character references. */
+  reference_composition_prompt: z.string().max(1_000).default(""),
+  /** Empty uses the built-in default composition prompt for outfit previews. */
+  outfit_preview_composition_prompt: z.string().max(1_000).default(""),
+  custom_prompt_templates: CustomPromptTemplatesSchema.default(() => ({
+    ...DEFAULT_CUSTOM_PROMPT_TEMPLATES,
+  })),
 });
 export type IllustrationSettings = z.infer<typeof IllustrationSettingsSchema>;
 
@@ -199,10 +252,41 @@ export type TranslationSettings = z.infer<typeof TranslationSettingsSchema>;
 /** The Hugging Face token for a private vocabulary catalog, stored with the other credentials. */
 export const VOCABULARY_TOKEN_REFERENCE = "tavern_canvas:vocabulary:hf_token";
 
+export const VocabularySourceKindSchema = z.enum([
+  "deepghs_site_tags",
+  "amenorira_danbooru_zh",
+  "wangjue520_danbooru_zh_dict",
+  "newtextdoc1111_danbooru_csv",
+  "custom_csv",
+  "custom_jsonl",
+  "inkwell_catalog",
+]);
+export type VocabularySourceKind = z.infer<typeof VocabularySourceKindSchema>;
+
+export const VocabularySourceColumnMapSchema = z.strictObject({
+  tag_col: z.string().trim().min(1).max(64).optional(),
+  zh_col: z.string().trim().min(1).max(64).optional(),
+  category_col: z.string().trim().min(1).max(64).optional(),
+  count_col: z.string().trim().min(1).max(64).optional(),
+  aliases_col: z.string().trim().min(1).max(64).optional(),
+});
+export type VocabularySourceColumnMap = z.infer<typeof VocabularySourceColumnMapSchema>;
+
+export const VocabularySourceConfigSchema = z.strictObject({
+  id: z.string().trim().min(1).max(128),
+  name: z.string().trim().min(1).max(128),
+  kind: VocabularySourceKindSchema,
+  url: z.url({ protocol: /^https$/u }).max(2048),
+  enabled: z.boolean().default(true),
+  column_map: VocabularySourceColumnMapSchema.optional(),
+});
+export type VocabularySourceConfig = z.infer<typeof VocabularySourceConfigSchema>;
+
 export const VocabularyRemoteSettingsSchema = z.strictObject({
   /** Empty when no remote catalog is configured. */
   catalog_url: z.union([z.literal(""), z.url({ protocol: /^https$/u }).max(2048)]),
   token_saved: z.boolean(),
+  sources: z.array(VocabularySourceConfigSchema).max(20).default([]),
 });
 export type VocabularyRemoteSettings = z.infer<typeof VocabularyRemoteSettingsSchema>;
 
@@ -214,6 +298,9 @@ export const WorldInfoOverridesSchema = z.strictObject({
   slim_books: z.array(z.string().trim().min(1).max(200)).max(100).default([]),
   /** The user's own requirements, added to every condensing request; empty adds none. */
   slim_guidance: z.string().max(2000).default(""),
+  slim_min_length: z.number().int().min(50).max(5_000).default(300),
+  slim_max_ratio: z.number().min(0.2).max(0.95).default(0.75),
+  slim_concurrency: z.number().int().min(1).max(8).default(4),
 });
 export type WorldInfoOverrides = z.infer<typeof WorldInfoOverridesSchema>;
 
@@ -228,11 +315,14 @@ export const TavernCanvasSettingsSchema = z.strictObject({
   vocabulary_remote: VocabularyRemoteSettingsSchema,
   illustration: IllustrationSettingsSchema,
   translation: TranslationSettingsSchema,
-  world_info_overrides: WorldInfoOverridesSchema.default({
+  world_info_overrides: WorldInfoOverridesSchema.default(() => ({
     no_recursion_books: [],
     slim_books: [],
     slim_guidance: "",
-  }),
+    slim_min_length: 300,
+    slim_max_ratio: 0.75,
+    slim_concurrency: 4,
+  })),
   ui: TavernCanvasUiSettingsSchema,
 });
 export type TavernCanvasSettings = z.infer<typeof TavernCanvasSettingsSchema>;

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
 
-import styles from "./components_styles.js";
-
 const props = withDefaults(
   defineProps<{
     readonly label: string;
@@ -33,16 +31,16 @@ const described_by = computed(() => {
 </script>
 
 <template>
-  <div :class="styles.fieldGroup">
-    <label :for="field_id" :class="styles.fieldGroupLabel">
+  <div class="iw-field">
+    <label :for="field_id" class="iw-label">
       {{ label }}
-      <span v-if="required" :class="styles.fieldGroupRequired" aria-hidden="true">*</span>
+      <span v-if="required" class="iw-required" aria-hidden="true">*</span>
     </label>
     <slot :field-id="field_id" :described-by="described_by" :invalid="Boolean(error)" />
-    <p v-if="error" :id="error_id" :class="styles.fieldGroupError" role="alert">
+    <p v-if="error" :id="error_id" class="iw-field-error" role="alert">
       {{ error }}
     </p>
-    <p v-else-if="hint" :id="hint_id" :class="styles.fieldGroupHint">
+    <p v-else-if="hint" :id="hint_id" class="iw-hint">
       {{ hint }}
     </p>
   </div>

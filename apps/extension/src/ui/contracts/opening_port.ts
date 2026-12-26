@@ -3,6 +3,7 @@ import type { InjectionKey } from "vue";
 import type { HostPreambleMessage } from "../../host/index.js";
 import type { ToolPlan } from "../../modules/illustration/structured_output.js";
 import type { OpeningHost } from "../../modules/opening/opening_host.js";
+import type { SlimStore } from "../../modules/world_info/slim_store.js";
 
 /** Which backend writes the opening: the analysis settings' connection, the chat's, or a proxy preset. */
 export type OpeningConnection =
@@ -50,6 +51,8 @@ export interface OpeningPort {
   ): Promise<T>;
   /** Rejects when JS-Slash-Runner lacks the world book or chat message methods. */
   host(): Promise<OpeningHost>;
+  /** IndexedDB-backed worldbook slim cache; `undefined` falls back to in-memory store in tests. */
+  readonly slims?: SlimStore | null;
 }
 
 /** `null` without a chat host. */

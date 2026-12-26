@@ -1,15 +1,20 @@
-import { mount } from "@vue/test-utils";
-import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from "reka-ui";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { defineComponent, h, inject, nextTick } from "vue";
+import { defineComponent, h, inject } from "vue";
 
-import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
+import AppDialog from "../components/AppDialog.vue";
+import { PORTAL_TARGET_KEY, SHADOW_ROOT_KEY } from "../contracts/portal_keys.js";
 import PortalProvider from "./PortalProvider.vue";
 
 const InjectProbe = defineComponent({
   setup() {
     const target = inject(PORTAL_TARGET_KEY, null);
-    return () => h("span", { "data-testid": "probe" }, target?.dataset.shadowRole ?? "none");
+    const root = inject(SHADOW_ROOT_KEY, null);
+    return () =>
+      h("div", [
+        h("span", { "data-testid": "probe" }, target?.dataset.shadowRole ?? "none"),
+        h("span", { "data-testid": "root-probe" }, root === null ? "none" : "present"),
+      ]);
   },
 });
 
@@ -25,7 +30,7 @@ afterEach(() => {
 });
 
 describe("PortalProvider", () => {
-  it("provides the given portal target element to every descendant", () => {
+  it("provides the given portal target element and shadow root to every descendant", () => {
     const target = make_portal_element();
     const wrapper = mount(PortalProvider, {
       props: { portalTarget: target },
@@ -33,6 +38,7 @@ describe("PortalProvider", () => {
     });
 
     expect(wrapper.get('[data-testid="probe"]').text()).toBe("portal");
+    expect(wrapper.get('[data-testid="root-probe"]').text()).toBe("present");
   });
 
   it("refuses document.body as the portal target", () => {
@@ -44,7 +50,7 @@ describe("PortalProvider", () => {
     ).toThrow(/document\.body/u);
   });
 
-  it("renders a real Reka portal (Dialog) inside the provided target, never document.body directly", async () => {
+  it("renders a real Ark UI Dialog inside the provided portal target, never document.body directly", async () => {
     const target = make_portal_element();
     const host = document.createElement("div");
     document.body.append(host);
@@ -53,19 +59,17 @@ describe("PortalProvider", () => {
       props: { portalTarget: target },
       slots: {
         default: () =>
-          h(DialogRoot, { open: true }, () =>
-            h(DialogPortal, { to: target }, () =>
-              h(DialogContent, () => [
-                h(DialogTitle, () => "Portal proof"),
-                h("div", { "data-testid": "portal-content" }, "content"),
-              ]),
-            ),
+          h(
+            AppDialog,
+            { open: true, title: "Portal proof", closeLabel: "Close" },
+            { default: () => h("div", { "data-testid": "portal-content" }, "content") },
           ),
       },
       attachTo: host,
     });
-    await nextTick();
-    await nextTick();
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    await flushPromises();
 
     const rendered = target.querySelector('[data-testid="portal-content"]');
     expect(rendered).not.toBeNull();

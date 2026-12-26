@@ -1,21 +1,20 @@
 <script setup lang="ts">
-import { LoaderCircle } from "lucide-vue-next";
 import {
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogOverlay,
-  AlertDialogPortal,
-  AlertDialogRoot,
-  AlertDialogTitle,
-} from "reka-ui";
-import { computed, inject } from "vue";
+  DialogBackdrop,
+  DialogCloseTrigger,
+  DialogContent,
+  DialogDescription,
+  DialogPositioner,
+  DialogRoot,
+  DialogTitle,
+} from "@ark-ui/vue/dialog";
+import { LoaderCircle } from "lucide-vue-next";
+import { inject, ref } from "vue";
 
 import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
 import AppIcon from "./AppIcon.vue";
-import styles from "./components_styles.js";
 
-/** The confirm button is a plain button, not `AlertDialogAction`: the caller closes via `update:open` only after the async action settles. */
+/** The confirm button is a plain button so callers close via `update:open` only after async work settles. */
 withDefaults(
   defineProps<{
     readonly open: boolean;
@@ -24,7 +23,6 @@ withDefaults(
     readonly confirmLabel: string;
     readonly cancelLabel: string;
     readonly pending?: boolean;
-    /** `false` for a confirmation that adds or changes something instead of removing it. */
     readonly destructive?: boolean;
   }>(),
   {
@@ -38,6 +36,9 @@ const emit = defineEmits<{
   confirm: [];
 }>();
 
+const portal_target = inject(PORTAL_TARGET_KEY, undefined);
+const cancel_button = ref<HTMLButtonElement | null>(null);
+
 function handle_open_change(value: boolean): void {
   emit("update:open", value);
 }
@@ -45,52 +46,59 @@ function handle_open_change(value: boolean): void {
 function handle_confirm(): void {
   emit("confirm");
 }
-
-const portal_target = inject(PORTAL_TARGET_KEY, undefined);
-const portal_props = computed(() => (portal_target ? { to: portal_target } : {}));
 </script>
 
 <template>
-  <AlertDialogRoot :open="open" @update:open="handle_open_change">
-    <AlertDialogPortal v-bind="portal_props">
-      <AlertDialogOverlay :class="styles.dialogOverlay" />
-      <AlertDialogContent :class="[styles.dialogContent, styles.confirmDialogContent]">
-        <AlertDialogTitle :class="styles.dialogTitle">{{ title }}</AlertDialogTitle>
-        <AlertDialogDescription :class="styles.dialogDescription">
-          {{ description }}
-        </AlertDialogDescription>
-        <div :class="styles.confirmDialogActions">
-          <AlertDialogCancel
-            class="tc-interactive"
-            :class="[styles.appButton, styles.appButtonSecondary]"
-            :disabled="pending"
-          >
-            {{ cancelLabel }}
-          </AlertDialogCancel>
-          <button
-            type="button"
-            class="tc-interactive"
-            :class="[
-              styles.appButton,
-              destructive ? styles.appButtonDestructive : styles.appButtonPrimary,
-            ]"
-            :disabled="pending"
-            :aria-busy="pending"
-            :aria-label="confirmLabel"
-            @click="handle_confirm"
-          >
-            <span
-              :class="[styles.appButtonContent, pending && styles.appButtonContentPending]"
-              aria-hidden="true"
+  <DialogRoot
+    :open="open"
+    role="alertdialog"
+    :close-on-interact-outside="false"
+    :close-on-escape="true"
+    :initial-focus-el="() => cancel_button"
+    lazy-mount
+    unmount-on-exit
+    @update:open="handle_open_change"
+  >
+    <Teleport :to="portal_target" :disabled="!portal_target">
+      <DialogBackdrop class="iw-dialog-backdrop" />
+      <DialogPositioner class="iw-dialog-positioner">
+        <DialogContent class="iw-dialog iw-dialog--sm">
+          <span class="iw-sheet-handle" aria-hidden="true" />
+          <header class="iw-dialog-head">
+            <DialogTitle class="iw-dialog-title">{{ title }}</DialogTitle>
+          </header>
+          <DialogDescription class="iw-dialog-desc">
+            {{ description }}
+          </DialogDescription>
+          <footer class="iw-dialog-foot">
+            <DialogCloseTrigger as-child>
+              <button ref="cancel_button" type="button" class="iw-btn" :disabled="pending">
+                {{ cancelLabel }}
+              </button>
+            </DialogCloseTrigger>
+            <button
+              type="button"
+              class="iw-btn"
+              :class="destructive ? 'iw-btn--danger' : 'iw-btn--primary'"
+              :disabled="pending"
+              :aria-busy="pending"
+              :aria-label="confirmLabel"
+              @click="handle_confirm"
             >
-              <span :class="styles.appButtonLabel">{{ confirmLabel }}</span>
-            </span>
-            <span v-if="pending" :class="styles.appButtonSpinner" aria-hidden="true">
-              <AppIcon :icon="LoaderCircle" :size="16" />
-            </span>
-          </button>
-        </div>
-      </AlertDialogContent>
-    </AlertDialogPortal>
-  </AlertDialogRoot>
+              <span
+                class="iw-btn-content"
+                :class="{ 'iw-btn-content--pending': pending }"
+                aria-hidden="true"
+              >
+                <span class="iw-btn-label">{{ confirmLabel }}</span>
+              </span>
+              <span v-if="pending" class="iw-btn-spinner" aria-hidden="true">
+                <AppIcon :icon="LoaderCircle" :size="16" />
+              </span>
+            </button>
+          </footer>
+        </DialogContent>
+      </DialogPositioner>
+    </Teleport>
+  </DialogRoot>
 </template>

@@ -1,4 +1,5 @@
 import { ModuleRuntime, type RuntimeModule } from "@tavern-canvas/core";
+import { createPinia } from "pinia";
 import { createApp, markRaw } from "vue";
 
 import { probe_host_capabilities, type BootstrapProbeResult } from "../host/index.js";
@@ -107,22 +108,28 @@ export async function bootstrap_tavern_canvas(
     void locale_runtime.apply_locale(event.settings.locale, host_locale());
   });
 
+  const slims = composition?.slims ?? null;
+
+  const pinia = createPinia();
   const app = createApp(AppRoot, {
     status,
     probe,
     version: options.version ?? "development",
     portalTarget: surface.portal_element,
     hostElement: surface.host_element,
+    shadowRoot: markRaw(surface.shadow_root),
     capabilities: composition?.capabilities,
     // Class instances with private fields must never be wrapped in a reactive proxy.
     host: composition?.host ? markRaw(composition.host) : null,
     illustrations: composition?.illustrations ? markRaw(composition.illustrations) : null,
     translator: composition?.translator ?? null,
+    slims: slims ? markRaw(slims) : null,
   });
   app.config.errorHandler = (error, _instance, info) => {
     console.error(`[Inkwell] Unhandled error in ${info}`, error);
   };
   const remove_chat_stylesheet = install_chat_stylesheet(document_);
+  app.use(pinia);
   app.use(locale_runtime.i18n);
   app.onUnmount(() => {
     stop_locale_watch?.();

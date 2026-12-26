@@ -196,7 +196,7 @@ describe("remote catalog access", () => {
     await expect(
       open_vocabulary_catalog({
         current_extension_version: CURRENT_EXTENSION_VERSION,
-        remote: { catalog_url: "", token_saved: false },
+        remote: { catalog_url: "", token_saved: false, sources: [] },
         secrets: null,
         open_database_impl: open_database,
       }),

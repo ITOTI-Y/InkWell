@@ -39,46 +39,54 @@ import AppCheckbox from "../../components/AppCheckbox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import AppSelect from "../../components/AppSelect.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
-import { use_deferred_deletion } from "../../components/use_deferred_deletion.js";
 import FieldGroup from "../../components/FieldGroup.vue";
-import IconButton from "../../components/IconButton.vue";
+import {
+  CrudRail,
+  PageHeader,
+  SectionCard,
+  SplitWorkspace,
+  type CrudRailItem,
+} from "../../components/layout/index.js";
+import type { OpeningPort } from "../../contracts/opening_port.js";
+import { useOpeningStore, useSettingsStore, useToastStore } from "../../stores/index.js";
 import OpeningEntryCard from "./OpeningEntryCard.vue";
-import OpeningSectionSwitch from "./OpeningSectionSwitch.vue";
 import OpeningWriteDialog from "./OpeningWriteDialog.vue";
-import { reason, type OpeningLists, type OpeningSection } from "./opening_section.js";
-import styles from "./opening_styles.js";
-import type { OpeningFlow } from "./use_opening_flow.js";
-import type { OpeningStore } from "./use_opening_store.js";
+import { reason, type OpeningLists } from "./opening_section.js";
 
 const props = defineProps<{
-  readonly store: OpeningStore;
-  readonly flow: OpeningFlow;
+  readonly port: OpeningPort;
   readonly host: OpeningHost | null;
   readonly hostError: string | null;
   readonly lists: OpeningLists;
   readonly templates: readonly OpeningTemplate[];
-  readonly saveError: string | null;
 }>();
-
-const section = defineModel<OpeningSection>("section", { required: true });
 
 const emit = defineEmits<{
   "refresh-lists": [];
 }>();
 
 const { t } = useI18n();
-
-const defer_deletion = use_deferred_deletion();
+const opening_store = useOpeningStore();
+const settings_store = useSettingsStore();
+const toast = useToastStore();
 
 const DESCRIPTION_MAX_LENGTH = 4000;
 
 /* ---------- Drafts ---------- */
 
-const selected_id = ref<string | null>(props.store.drafts.value[0]?.id ?? null);
-const draft = computed<OpeningDraft | null>(() =>
-  selected_id.value === null ? null : props.store.draft(selected_id.value),
-);
+const draft_search = ref("");
+const detail_open = ref(true);
 const action_error = ref<string | null>(null);
+
+if (opening_store.selected_draft_id === null && opening_store.drafts[0] !== undefined) {
+  opening_store.selected_draft_id = opening_store.drafts[0].id;
+}
+
+const draft = computed<OpeningDraft | null>(() =>
+  opening_store.selected_draft_id === null
+    ? null
+    : opening_store.draft(opening_store.selected_draft_id),
+);
 
 function step_states(item: OpeningDraft): readonly string[] {
   return item.states.map((state, index) =>
@@ -96,6 +104,35 @@ function draft_meta(item: OpeningDraft): string {
   return t("opening.draft.at_step", { n: item.current + 1, total: item.steps.length });
 }
 
+const filtered_drafts = computed(() => {
+  const needle = draft_search.value.trim().toLowerCase();
+  if (needle === "") {
+    return opening_store.drafts;
+  }
+  return opening_store.drafts.filter(
+    (item) =>
+      item.display_name.toLowerCase().includes(needle) ||
+      item.description.toLowerCase().includes(needle),
+  );
+});
+
+const rail_items = computed<readonly CrudRailItem[]>(() =>
+  filtered_drafts.value.map((item) => ({
+    id: item.id,
+    title: item.display_name,
+    subtitle: draft_meta(item),
+  })),
+);
+
+function draft_by_id(id: string): OpeningDraft | undefined {
+  return opening_store.drafts.find((item) => item.id === id);
+}
+
+function select_draft(id: string): void {
+  opening_store.selected_draft_id = id;
+  detail_open.value = true;
+}
+
 function template_by_id(id: string): OpeningTemplate | undefined {
   return props.templates.find((template) => template.id === id);
 }
@@ -108,7 +145,7 @@ async function new_draft(): Promise<void> {
   const item: OpeningDraft = {
     id: crypto.randomUUID(),
     kind: "draft",
-    display_name: t("opening.draft.new_name", { n: props.store.drafts.value.length + 1 }),
+    display_name: t("opening.draft.new_name", { n: opening_store.drafts.length + 1 }),
     created_at: new Date().toISOString(),
     description: "",
     template_name: template.display_name,
@@ -123,8 +160,24 @@ async function new_draft(): Promise<void> {
     use_greeting: false,
     written: {},
   };
-  await props.store.add(item);
-  selected_id.value = item.id;
+  await opening_store.add(item);
+  opening_store.selected_draft_id = item.id;
+  detail_open.value = true;
+}
+
+async function duplicate_draft(): Promise<void> {
+  const current = draft.value;
+  if (current === null) {
+    return;
+  }
+  const copy: OpeningDraft = {
+    ...plain(current),
+    id: crypto.randomUUID(),
+    display_name: t("opening.draft.copy_name", { name: current.display_name }),
+    created_at: new Date().toISOString(),
+  };
+  await opening_store.add(copy);
+  opening_store.selected_draft_id = copy.id;
 }
 
 const confirm_delete = ref(false);
@@ -137,9 +190,9 @@ async function delete_draft(): Promise<void> {
   }
   deleting.value = true;
   try {
-    await props.store.remove(current.id);
+    await opening_store.remove(current.id);
     confirm_delete.value = false;
-    selected_id.value = props.store.drafts.value[0]?.id ?? null;
+    opening_store.selected_draft_id = opening_store.drafts[0]?.id ?? null;
   } finally {
     deleting.value = false;
   }
@@ -147,11 +200,11 @@ async function delete_draft(): Promise<void> {
 
 function edit(change: (item: OpeningDraft) => void, debounce = false): void {
   if (draft.value !== null) {
-    props.store.edit(draft.value, change, { debounce });
+    opening_store.edit(draft.value, change, { debounce });
   }
 }
 
-/* ---------- Draft settings ---------- */
+/* ---------- Draft Settings ---------- */
 
 const template_options = computed(() =>
   props.templates.map((template) => ({ value: template.id, label: template.display_name })),
@@ -233,18 +286,16 @@ function toggle_worldbook(name: string): void {
   });
 }
 
-/** The open chat's character, read again whenever another draft is shown. */
 const character = ref<OpeningCharacter | null>(null);
 
 watch(
-  [selected_id, () => props.host],
+  [() => opening_store.selected_draft_id, () => props.host],
   () => {
     character.value = props.host?.character() ?? null;
   },
   { immediate: true },
 );
 
-/** Takes a copy of the card and adds the books bound to it to the reference books. */
 function toggle_card(value: boolean | "indeterminate"): void {
   const source = character.value;
   edit((item) => {
@@ -279,8 +330,10 @@ function connection_label(item: OpeningDraft): string {
 
 /* ---------- Steps ---------- */
 
-const busy = computed(() => (draft.value === null ? null : props.flow.busy(draft.value.id)));
-const flow_error = computed(() => (draft.value === null ? null : props.flow.error(draft.value.id)));
+const busy = computed(() => (draft.value === null ? null : opening_store.busy(draft.value.id)));
+const flow_error = computed(() =>
+  draft.value === null ? null : opening_store.error(draft.value.id),
+);
 const step = computed(() => draft.value?.steps[draft.value.current] ?? null);
 const state = computed<OpeningStepState | null>(
   () => draft.value?.states[draft.value.current] ?? null,
@@ -325,10 +378,10 @@ async function start(): Promise<void> {
   edit((current) => {
     current.started = true;
   });
-  await props.flow.run_step(item, 0);
+  await opening_store.run_step(props.port, item, 0);
 }
 
-/* ---------- Description of a draft under way ---------- */
+/* ---------- Description Editing ---------- */
 
 const editing_description = ref(false);
 const description_text = ref("");
@@ -346,14 +399,15 @@ function save_description(): void {
   editing_description.value = false;
 }
 
-/* ---------- Questions ---------- */
+/* ---------- Interactive Q&A ---------- */
 
 const picked = ref<readonly string[]>([]);
 const other = ref("");
-
-/* What was wrong with the question shown, sent when asking for another; may be empty. */
 const refine_open = ref(false);
 const refine_feedback = ref("");
+const more_open = ref(false);
+const more_focus = ref("");
+const more_input = ref<HTMLInputElement | null>(null);
 
 async function refine(): Promise<void> {
   const item = draft.value;
@@ -363,13 +417,8 @@ async function refine(): Promise<void> {
   const feedback = refine_feedback.value;
   refine_open.value = false;
   refine_feedback.value = "";
-  await props.flow.refine_question(item, feedback);
+  await opening_store.refine_question(props.port, item, feedback);
 }
-
-/* What the user wants the next "Ask more" question to be about; empty leaves it to the model. */
-const more_open = ref(false);
-const more_focus = ref("");
-const more_input = ref<HTMLInputElement | null>(null);
 
 async function open_more(): Promise<void> {
   more_open.value = true;
@@ -393,7 +442,7 @@ async function ask_more(): Promise<void> {
   const focus = more_focus.value;
   more_open.value = false;
   more_focus.value = "";
-  await props.flow.ask_more(item, item.current, focus);
+  await opening_store.ask_more(props.port, item, item.current, focus);
 }
 
 watch(
@@ -420,7 +469,7 @@ function pick(label: string): void {
 
 async function answer(): Promise<void> {
   if (draft.value !== null) {
-    await props.flow.answer(draft.value, picked.value, other.value);
+    await opening_store.answer(props.port, draft.value, picked.value, other.value);
   }
 }
 
@@ -429,7 +478,7 @@ function answer_text(selected: readonly string[], typed: string): string {
   return parts.length === 0 ? t("opening.ask.left_to_model") : parts.join(t("opening.ask.joiner"));
 }
 
-/* ---------- Results ---------- */
+/* ---------- Results & Entries ---------- */
 
 const added_entry = ref<string | null>(null);
 
@@ -451,23 +500,23 @@ function remove_entry(index: number, id: string): void {
   const removed = entries[position];
   if (item_id !== undefined && removed !== undefined && added_entry.value !== id) {
     const snapshot = plain(removed);
-    defer_deletion(
-      { label: removed.title, count: 1 },
-      {
-        commit: () => Promise.resolve(),
-        restore: () => {
-          const owner = props.store.draft(item_id);
-          if (owner !== null) {
-            props.store.edit(owner, (current) => {
-              const target = current.states[index];
-              if (target !== undefined && !target.entries.some((entry) => entry.id === id)) {
-                target.entries.splice(Math.min(position, target.entries.length), 0, snapshot);
-              }
-            });
-          }
-        },
+    toast.defer_deletion({
+      subject: { label: removed.title, count: 1 },
+      undo_label: t("app.deletion.undo"),
+      failure_title: t("app.deletion.failed"),
+      commit: () => Promise.resolve(),
+      restore: () => {
+        const owner = opening_store.draft(item_id);
+        if (owner !== null) {
+          opening_store.edit(owner, (current) => {
+            const target = current.states[index];
+            if (target !== undefined && !target.entries.some((entry) => entry.id === id)) {
+              target.entries.splice(Math.min(position, target.entries.length), 0, snapshot);
+            }
+          });
+        }
       },
-    );
+    });
   }
   edit((item) => {
     const target = item.states[index];
@@ -527,6 +576,10 @@ const message = computed(() => {
   return [...states].reverse().find((item) => item.message !== null)?.message ?? null;
 });
 
+const default_depth = computed(
+  () => settings_store.settings?.illustration.opening_default_depth ?? 4,
+);
+
 const write_open = ref(false);
 const output_note = ref<string | null>(null);
 
@@ -535,6 +588,7 @@ function written(book: string, snapshot: WrittenEntry[]): void {
     item.written = { ...item.written, [book]: snapshot };
   });
   output_note.value = t("opening.output.book_written", { book });
+  toast.success(t("opening.output.book_written", { book }));
   emit("refresh-lists");
 }
 
@@ -552,6 +606,7 @@ async function append(): Promise<void> {
     await props.host.append_character_message(text.speaker, text.text);
     append_open.value = false;
     output_note.value = t("opening.output.message_added");
+    toast.success(t("opening.output.message_added"));
   } catch (error) {
     action_error.value = t("opening.errors.failed", { reason: reason(error) });
     append_open.value = false;
@@ -575,6 +630,7 @@ async function copy_markdown(): Promise<void> {
   try {
     await navigator.clipboard.writeText(markdown());
     output_note.value = t("opening.output.copied");
+    toast.success(t("opening.output.copied"));
   } catch (error) {
     action_error.value = t("opening.errors.failed", { reason: reason(error) });
   }
@@ -591,240 +647,364 @@ function download_markdown(): void {
 
 const show_known = ref(false);
 
-watch(selected_id, () => {
-  action_error.value = null;
-  output_note.value = null;
-  editing_message.value = false;
-  editing_description.value = false;
-});
+watch(
+  () => opening_store.selected_draft_id,
+  () => {
+    action_error.value = null;
+    output_note.value = null;
+    editing_message.value = false;
+    editing_description.value = false;
+  },
+);
+
+function dot_color_class(status: string): string {
+  if (status === "done") return "bg-[var(--iw-success)]";
+  if (status === "asking") return "bg-[var(--iw-accent)]";
+  if (status === "stale") return "bg-[var(--iw-warning)]";
+  return "bg-[var(--iw-border-hover)]";
+}
 </script>
 
 <template>
-  <div :class="styles.layout">
-    <aside :class="styles.aside" :aria-label="t('opening.draft.list_label')">
+  <SplitWorkspace
+    v-model:detail-open="detail_open"
+    mode="drawer"
+    :rail-aria-label="t('opening.draft.list_label')"
+    :back-label="t('opening.draft.list_title')"
+    :detail-title="draft?.display_name ?? t('opening.title')"
+  >
+    <template #rail>
+      <CrudRail
+        :title="t('opening.draft.list_title')"
+        :items="rail_items"
+        :selected-id="opening_store.selected_draft_id"
+        :search-query="draft_search"
+        :search-placeholder="t('opening.draft.search_placeholder')"
+        :new-label="t('opening.draft.new')"
+        :empty-text="t('opening.empty_hint')"
+        @update:search-query="draft_search = $event"
+        @select="select_draft"
+        @create="() => void new_draft()"
+      >
+        <template #item-trailing="{ item }">
+          <span
+            v-if="draft_by_id(item.id)"
+            class="inline-flex items-center gap-1 shrink-0"
+            aria-hidden="true"
+          >
+            <i
+              v-for="(st, idx) in step_states(draft_by_id(item.id)!)"
+              :key="idx"
+              class="block w-2.5 h-1 rounded-full"
+              :class="dot_color_class(st)"
+            />
+          </span>
+        </template>
+      </CrudRail>
+    </template>
+
+    <template #drawer-actions>
       <AppButton
-        :class="styles.aside_new"
         :icon="Plus"
         :label="t('opening.draft.new')"
-        @click="new_draft"
+        variant="soft"
+        size="xs"
+        @click="() => void new_draft()"
       />
-      <div v-if="store.drafts.value.length > 0" :class="styles.aside_title">
-        {{ t("opening.draft.list_title") }}
-      </div>
-      <button
-        v-for="item in store.drafts.value"
-        :key="item.id"
-        type="button"
-        class="tc-interactive"
-        :class="styles.item"
-        :aria-current="item.id === selected_id ? 'true' : undefined"
-        @click="selected_id = item.id"
-      >
-        <span :class="styles.item_name">{{ item.display_name }}</span>
-        <span :class="styles.dots">
-          <i
-            v-for="(status, index) in step_states(item)"
-            :key="index"
-            :class="styles.dot"
-            :data-state="status"
-          />
-        </span>
-        <span :class="styles.item_meta">{{ draft_meta(item) }}</span>
-      </button>
-    </aside>
+    </template>
 
-    <div :class="styles.columns">
-      <div :class="styles.work">
-        <div :class="styles.work_inner">
-          <div :class="styles.topline">
-            <OpeningSectionSwitch v-model="section" />
-            <span :class="styles.spacer" />
+    <div class="iw-main-inner">
+      <p v-if="hostError !== null" class="iw-field-error m-0">
+        {{ t("opening.errors.host", { reason: hostError }) }}
+      </p>
+      <p v-if="opening_store.save_error !== null" class="iw-field-error m-0" role="alert">
+        {{ t("opening.errors.save", { reason: opening_store.save_error }) }}
+      </p>
+      <p v-if="action_error !== null" class="iw-field-error m-0" role="alert">
+        {{ action_error }}
+      </p>
+
+      <!-- No draft yet -->
+      <SectionCard
+        v-if="draft === null"
+        :title="t('opening.title')"
+        :subtitle="t('opening.empty_hint')"
+      >
+        <div class="iw-row">
+          <AppButton
+            :icon="Plus"
+            :label="t('opening.draft.new')"
+            variant="primary"
+            @click="() => void new_draft()"
+          />
+        </div>
+      </SectionCard>
+
+      <!-- Draft setup (not started yet) -->
+      <template v-else-if="!draft.started">
+        <PageHeader
+          :title="draft.display_name || t('opening.title')"
+          :subtitle="t('opening.draft.step_count', { n: draft.steps.length })"
+          :badge="draft.template_name"
+          badge-variant="accent"
+        >
+          <template #actions>
             <AppButton
-              v-if="draft !== null && draft.started"
+              :icon="Copy"
+              :label="t('opening.draft.duplicate')"
+              variant="ghost"
+              size="sm"
+              @click="() => void duplicate_draft()"
+            />
+            <AppButton
+              :icon="Trash2"
+              :label="t('opening.draft.delete')"
+              variant="destructive"
+              size="sm"
+              @click="confirm_delete = true"
+            />
+          </template>
+        </PageHeader>
+
+        <SectionCard>
+          <FieldGroup :label="t('opening.draft.name_label')">
+            <template #default="{ fieldId }">
+              <input
+                :id="fieldId"
+                :value="draft.display_name"
+                class="iw-input"
+                maxlength="60"
+                @input="
+                  edit((item) => {
+                    item.display_name = ($event.target as HTMLInputElement).value;
+                  }, true)
+                "
+              />
+            </template>
+          </FieldGroup>
+
+          <FieldGroup
+            :label="t('opening.draft.description_label')"
+            :hint="t('opening.draft.description_hint')"
+          >
+            <template #default="{ fieldId, describedBy }">
+              <textarea
+                :id="fieldId"
+                :value="draft.description"
+                class="iw-textarea !min-h-[120px]"
+                :maxlength="DESCRIPTION_MAX_LENGTH"
+                :aria-describedby="describedBy"
+                :placeholder="t('opening.draft.description_placeholder')"
+                @input="
+                  edit((item) => {
+                    item.description = ($event.target as HTMLTextAreaElement).value;
+                  }, true)
+                "
+              />
+              <div class="text-right text-xs text-[var(--iw-text-muted)] iw-mono tc-tabular-nums">
+                {{ draft.description.length }} / {{ DESCRIPTION_MAX_LENGTH }}
+              </div>
+            </template>
+          </FieldGroup>
+
+          <div class="iw-grid-3">
+            <FieldGroup :label="t('opening.settings.template_label')">
+              <template #default="{ fieldId }">
+                <AppSelect
+                  :id="fieldId"
+                  :model-value="chosen_template"
+                  :options="template_options"
+                  :placeholder="t('opening.settings.template_label')"
+                  @update:model-value="choose_template"
+                />
+              </template>
+            </FieldGroup>
+
+            <FieldGroup :label="t('opening.settings.connection_label')">
+              <template #default="{ fieldId }">
+                <AppSelect
+                  :id="fieldId"
+                  :model-value="connection_value"
+                  :options="connection_options"
+                  :placeholder="t('opening.settings.connection_label')"
+                  @update:model-value="choose_connection"
+                />
+              </template>
+            </FieldGroup>
+
+            <FieldGroup :label="t('opening.settings.preset_label')">
+              <template #default="{ fieldId }">
+                <AppSelect
+                  :id="fieldId"
+                  :model-value="draft.preset_name"
+                  :options="preset_options"
+                  :placeholder="t('opening.settings.preset_label')"
+                  @update:model-value="choose_preset"
+                />
+              </template>
+            </FieldGroup>
+          </div>
+
+          <FieldGroup
+            :label="t('opening.settings.worldbooks_label')"
+            :hint="t('opening.settings.worldbooks_hint')"
+          >
+            <div v-if="lists.books.length > 0" class="iw-row flex-wrap gap-2">
+              <button
+                v-for="name in lists.books"
+                :key="name"
+                type="button"
+                class="iw-chip"
+                :class="draft.worldbooks.includes(name) && 'is-active'"
+                :aria-pressed="draft.worldbooks.includes(name)"
+                @click="toggle_worldbook(name)"
+              >
+                <AppIcon :icon="BookOpen" :size="14" />
+                {{ name }}
+              </button>
+            </div>
+            <p v-else class="iw-hint m-0">{{ t("opening.settings.no_worldbooks") }}</p>
+          </FieldGroup>
+
+          <FieldGroup
+            :label="t('opening.settings.card_label')"
+            :hint="t('opening.settings.card_hint')"
+          >
+            <div class="iw-row flex-wrap gap-4">
+              <AppCheckbox
+                :model-value="draft.card !== null"
+                :label="
+                  draft.card !== null
+                    ? t('opening.settings.card_use', { name: draft.card.name })
+                    : character !== null
+                      ? t('opening.settings.card_use', { name: character.name })
+                      : t('opening.settings.card_none')
+                "
+                :disabled="draft.card === null && character === null"
+                @update:model-value="toggle_card"
+              />
+              <AppCheckbox
+                :model-value="draft.use_greeting"
+                :label="t('opening.settings.greeting_use')"
+                :disabled="draft.card === null || draft.card.first_message.trim() === ''"
+                @update:model-value="toggle_greeting"
+              />
+            </div>
+          </FieldGroup>
+
+          <template #footer>
+            <span class="iw-hint">{{
+              t("opening.draft.step_count", { n: draft.steps.length })
+            }}</span>
+            <AppButton
+              :icon="Sparkles"
+              :label="t('opening.draft.start')"
+              variant="primary"
+              :pending="busy !== null"
+              :disabled="draft.description.trim() === ''"
+              @click="() => void start()"
+            />
+          </template>
+        </SectionCard>
+      </template>
+
+      <!-- Active draft wizard -->
+      <template v-else-if="step !== null && state !== null">
+        <PageHeader
+          :title="draft.display_name"
+          :subtitle="draft.description"
+          :badge="draft.template_name"
+          badge-variant="accent"
+        >
+          <template #actions>
+            <AppButton
               :icon="Pencil"
               :label="t('opening.draft.description_label')"
               variant="ghost"
+              size="sm"
               :disabled="busy !== null || editing_description"
               @click="edit_description"
             />
             <AppButton
-              v-if="draft !== null && draft.started"
-              :class="styles.known_toggle"
+              class="lg:hidden"
               :icon="BookOpen"
               :label="t('opening.known.toggle')"
-              variant="ghost"
+              variant="soft"
+              size="sm"
               @click="show_known = !show_known"
             />
-            <IconButton
-              v-if="draft !== null"
+            <AppButton
+              v-if="host !== null && all_entries.length > 0"
+              :label="t('opening.output.book_action')"
+              variant="primary"
+              size="sm"
+              :disabled="busy !== null"
+              @click="write_open = true"
+            />
+            <AppButton
+              :icon="Copy"
+              :label="t('opening.draft.duplicate')"
+              variant="ghost"
+              size="sm"
+              @click="() => void duplicate_draft()"
+            />
+            <AppButton
               :icon="Trash2"
               :label="t('opening.draft.delete')"
+              variant="destructive"
+              size="sm"
               @click="confirm_delete = true"
             />
-          </div>
-
-          <p v-if="hostError !== null" :class="styles.error">
-            {{ t("opening.errors.host", { reason: hostError }) }}
-          </p>
-          <p v-if="saveError !== null" :class="styles.error" role="alert">
-            {{ t("opening.errors.save", { reason: saveError }) }}
-          </p>
-          <p v-if="action_error !== null" :class="styles.error" role="alert">
-            {{ action_error }}
-          </p>
-
-          <!-- No draft yet. -->
-          <div v-if="draft === null" :class="styles.work_head">
-            <h1 :class="styles.work_title">{{ t("opening.title") }}</h1>
-            <p :class="styles.work_description">{{ t("opening.empty_hint") }}</p>
-            <div :class="styles.row">
-              <AppButton
-                :icon="Plus"
-                :label="t('opening.draft.new')"
-                variant="primary"
-                @click="new_draft"
-              />
-            </div>
-          </div>
-
-          <!-- A draft not started: its description and settings. -->
-          <template v-else-if="!draft.started">
-            <FieldGroup :label="t('opening.draft.name_label')">
-              <template #default="{ fieldId }">
-                <input
-                  :id="fieldId"
-                  :value="draft.display_name"
-                  :class="styles.input"
-                  maxlength="60"
-                  @input="
-                    edit((item) => {
-                      item.display_name = ($event.target as HTMLInputElement).value;
-                    }, true)
-                  "
-                />
-              </template>
-            </FieldGroup>
-            <FieldGroup
-              :label="t('opening.draft.description_label')"
-              :hint="t('opening.draft.description_hint')"
-            >
-              <template #default="{ fieldId, describedBy }">
-                <textarea
-                  :id="fieldId"
-                  :value="draft.description"
-                  :class="styles.text_area"
-                  :maxlength="DESCRIPTION_MAX_LENGTH"
-                  :aria-describedby="describedBy"
-                  :placeholder="t('opening.draft.description_placeholder')"
-                  @input="
-                    edit((item) => {
-                      item.description = ($event.target as HTMLTextAreaElement).value;
-                    }, true)
-                  "
-                />
-                <div :class="styles.counter">
-                  {{ draft.description.length }} / {{ DESCRIPTION_MAX_LENGTH }}
-                </div>
-              </template>
-            </FieldGroup>
-            <div :class="styles.grid3">
-              <FieldGroup :label="t('opening.settings.template_label')">
-                <template #default="{ fieldId }">
-                  <AppSelect
-                    :id="fieldId"
-                    :model-value="chosen_template"
-                    :options="template_options"
-                    :placeholder="t('opening.settings.template_label')"
-                    @update:model-value="choose_template"
-                  />
-                </template>
-              </FieldGroup>
-              <FieldGroup :label="t('opening.settings.connection_label')">
-                <template #default="{ fieldId }">
-                  <AppSelect
-                    :id="fieldId"
-                    :model-value="connection_value"
-                    :options="connection_options"
-                    :placeholder="t('opening.settings.connection_label')"
-                    @update:model-value="choose_connection"
-                  />
-                </template>
-              </FieldGroup>
-              <FieldGroup :label="t('opening.settings.preset_label')">
-                <template #default="{ fieldId }">
-                  <AppSelect
-                    :id="fieldId"
-                    :model-value="draft.preset_name"
-                    :options="preset_options"
-                    :placeholder="t('opening.settings.preset_label')"
-                    @update:model-value="choose_preset"
-                  />
-                </template>
-              </FieldGroup>
-            </div>
-            <FieldGroup
-              :label="t('opening.settings.worldbooks_label')"
-              :hint="t('opening.settings.worldbooks_hint')"
-            >
-              <div v-if="lists.books.length > 0" :class="styles.row">
-                <button
-                  v-for="name in lists.books"
-                  :key="name"
-                  type="button"
-                  class="tc-interactive"
-                  :class="styles.chip_toggle"
-                  :aria-pressed="draft.worldbooks.includes(name)"
-                  @click="toggle_worldbook(name)"
-                >
-                  <AppIcon :icon="BookOpen" :size="14" />{{ name }}
-                </button>
-              </div>
-              <p v-else :class="styles.hint">{{ t("opening.settings.no_worldbooks") }}</p>
-            </FieldGroup>
-            <FieldGroup
-              :label="t('opening.settings.card_label')"
-              :hint="t('opening.settings.card_hint')"
-            >
-              <div :class="styles.row">
-                <AppCheckbox
-                  :model-value="draft.card !== null"
-                  :label="
-                    draft.card !== null
-                      ? t('opening.settings.card_use', { name: draft.card.name })
-                      : character !== null
-                        ? t('opening.settings.card_use', { name: character.name })
-                        : t('opening.settings.card_none')
-                  "
-                  :disabled="draft.card === null && character === null"
-                  @update:model-value="toggle_card"
-                />
-                <AppCheckbox
-                  :model-value="draft.use_greeting"
-                  :label="t('opening.settings.greeting_use')"
-                  :disabled="draft.card === null || draft.card.first_message.trim() === ''"
-                  @update:model-value="toggle_greeting"
-                />
-              </div>
-            </FieldGroup>
-            <div :class="styles.row">
-              <span :class="styles.spacer" />
-              <span :class="styles.hint">{{
-                t("opening.draft.step_count", { n: draft.steps.length })
-              }}</span>
-              <AppButton
-                :icon="Sparkles"
-                :label="t('opening.draft.start')"
-                variant="primary"
-                :pending="busy !== null"
-                :disabled="draft.description.trim() === ''"
-                @click="start"
-              />
-            </div>
           </template>
+        </PageHeader>
 
-          <!-- A draft under way. -->
-          <template v-else-if="step !== null && state !== null">
-            <div v-if="editing_description" :class="styles.editor">
+        <!-- 5-Step Progress Indicator -->
+        <nav
+          class="flex items-center gap-1.5 overflow-x-auto pb-1"
+          :aria-label="t('opening.steps.label')"
+        >
+          <button
+            v-for="(item, index) in draft.steps"
+            :key="item.id"
+            type="button"
+            class="inline-flex items-center gap-2 h-9 px-3 rounded-[var(--iw-r-control)] border text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors"
+            :class="[
+              index === draft.current
+                ? 'bg-[var(--iw-nav-active-bg)] text-[var(--iw-accent-text)] border-[var(--iw-accent)]/35 shadow-[var(--iw-shadow-control)]'
+                : 'bg-[var(--iw-surface)] text-[var(--iw-text-muted)] border-[var(--iw-hairline)] hover:text-[var(--iw-text)] hover:border-[var(--iw-border-hover)]',
+            ]"
+            :data-state="draft.states[index]?.status"
+            :aria-current="index === draft.current ? 'step' : undefined"
+            :disabled="!can_open(index) || busy !== null"
+            @click="open_step(index)"
+          >
+            <span
+              class="inline-grid place-items-center w-5 h-5 rounded-full text-[11.5px] font-semibold"
+              :class="[
+                index === draft.current
+                  ? 'bg-[var(--iw-accent)] text-[var(--iw-on-accent)]'
+                  : draft.states[index]?.status === 'done'
+                    ? 'bg-[var(--iw-success-soft)] text-[var(--iw-success)]'
+                    : 'bg-[var(--iw-raised)] text-[var(--iw-text-secondary)]',
+              ]"
+            >
+              <AppIcon v-if="draft.states[index]?.status === 'done'" :icon="Check" :size="12" />
+              <template v-else>{{ index + 1 }}</template>
+            </span>
+            <span>{{ item.name }}</span>
+            <span
+              v-if="step_tag(draft.states[index]?.status ?? '') !== ''"
+              class="iw-badge iw-badge--warning"
+            >
+              {{ step_tag(draft.states[index]?.status ?? "") }}
+            </span>
+          </button>
+        </nav>
+
+        <!-- NON-NEGOTIABLE: Aligned 2-column Build + Settled Facts layout (items-stretch!) -->
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_276px] gap-5 items-stretch">
+          <div class="iw-stack min-w-0">
+            <SectionCard v-if="editing_description" variant="tinted">
               <FieldGroup
                 :label="t('opening.draft.description_label')"
                 :hint="t('opening.draft.description_change_hint')"
@@ -833,25 +1013,26 @@ watch(selected_id, () => {
                   <textarea
                     :id="fieldId"
                     v-model="description_text"
-                    :class="styles.text_area"
+                    class="iw-textarea"
                     :maxlength="DESCRIPTION_MAX_LENGTH"
                     :aria-describedby="describedBy"
                   />
-                  <div :class="styles.counter">
+                  <div class="text-right text-xs text-[var(--iw-text-muted)] iw-mono">
                     {{ description_text.length }} / {{ DESCRIPTION_MAX_LENGTH }}
                   </div>
                 </template>
               </FieldGroup>
-              <div :class="styles.row">
-                <span :class="styles.spacer" />
+              <div class="iw-row justify-end gap-2">
                 <AppButton
                   :label="t('common.actions.cancel')"
                   variant="ghost"
+                  size="sm"
                   @click="editing_description = false"
                 />
                 <AppButton
                   :label="t('common.actions.save')"
                   variant="primary"
+                  size="sm"
                   :disabled="
                     busy !== null ||
                     description_text.trim() === '' ||
@@ -860,113 +1041,130 @@ watch(selected_id, () => {
                   @click="save_description"
                 />
               </div>
-            </div>
+            </SectionCard>
 
-            <nav :class="styles.steps" :aria-label="t('opening.steps.label')">
-              <button
-                v-for="(item, index) in draft.steps"
-                :key="item.id"
-                type="button"
-                class="tc-interactive"
-                :class="styles.step"
-                :data-state="draft.states[index]?.status"
-                :aria-current="index === draft.current ? 'step' : undefined"
-                :disabled="!can_open(index) || busy !== null"
-                @click="open_step(index)"
-              >
-                <span :class="styles.step_number">
-                  <AppIcon v-if="draft.states[index]?.status === 'done'" :icon="Check" :size="13" />
-                  <template v-else>{{ index + 1 }}</template>
-                </span>
-                <span :class="styles.step_label">{{ item.name }}</span>
-                <span :class="styles.step_tag">{{
-                  step_tag(draft.states[index]?.status ?? "")
-                }}</span>
-              </button>
-            </nav>
-
-            <div v-if="has_stale" :class="styles.banner">
-              <span>{{ t("opening.steps.stale_banner") }}</span>
+            <div
+              v-if="has_stale"
+              class="iw-card iw-card--tinted !p-3.5 !flex-row items-center justify-between flex-wrap gap-3 border-[var(--iw-warning)]/35"
+            >
+              <span class="text-[13px] text-[var(--iw-text-secondary)]">
+                {{ t("opening.steps.stale_banner") }}
+              </span>
               <AppButton
                 :icon="RefreshCw"
                 :label="t('opening.steps.regenerate_stale')"
+                variant="soft"
+                size="sm"
                 :pending="busy !== null"
-                @click="flow.regenerate_stale(draft)"
+                @click="() => void opening_store.regenerate_stale(port, draft!)"
               />
             </div>
 
-            <div :class="styles.work_head">
-              <h1 :class="styles.work_title">{{ step.name }}</h1>
-              <p :class="styles.work_description">{{ step.instruction }}</p>
-            </div>
+            <!-- Answered Q&A History -->
+            <SectionCard v-if="state.answers.length > 0" variant="tinted">
+              <div
+                v-for="(item, index) in state.answers"
+                :key="index"
+                class="iw-row iw-row--between gap-3 py-1"
+              >
+                <div class="min-w-0 flex-1 text-[13px]">
+                  <div class="text-xs text-[var(--iw-text-muted)]">
+                    {{ t("opening.ask.answered", { n: index + 1, question: item.question.text }) }}
+                  </div>
+                  <div class="font-medium text-[var(--iw-text)] mt-0.5">
+                    {{ answer_text(item.selected, item.other) }}
+                  </div>
+                </div>
+                <AppButton
+                  :icon="Pencil"
+                  :label="t('opening.ask.change')"
+                  variant="ghost"
+                  size="xs"
+                  :disabled="busy !== null"
+                  @click="opening_store.reask(draft!, draft!.current, index)"
+                />
+              </div>
+            </SectionCard>
 
-            <div v-for="(item, index) in state.answers" :key="index" :class="styles.answered">
-              <span :class="styles.answered_question">{{
-                t("opening.ask.answered", { n: index + 1, question: item.question.text })
-              }}</span>
-              <span :class="styles.answered_answer">{{
-                answer_text(item.selected, item.other)
-              }}</span>
-              <AppButton
-                :icon="Pencil"
-                :label="t('opening.ask.change')"
-                variant="ghost"
-                :disabled="busy !== null"
-                @click="flow.reask(draft, draft.current, index)"
-              />
-            </div>
-
-            <div v-if="busy !== null" :class="styles.row">
-              <p :class="styles.hint" role="status">
-                {{
-                  busy.kind === "question"
-                    ? t("opening.status.asking")
-                    : busy.kind === "generate"
-                      ? t("opening.status.generating", { step: draft.steps[busy.step]?.name ?? "" })
-                      : t("opening.status.rewriting")
-                }}
-              </p>
+            <div
+              v-if="busy !== null"
+              class="iw-card iw-card--tinted !p-3.5 !flex-row items-center justify-between gap-3"
+            >
+              <div class="iw-row gap-2">
+                <span class="iw-dot iw-dot--pulse text-[var(--iw-accent)]" />
+                <span class="text-[13px] text-[var(--iw-text)]" role="status">
+                  {{
+                    busy.kind === "question"
+                      ? t("opening.status.asking")
+                      : busy.kind === "generate"
+                        ? t("opening.status.generating", {
+                            step: draft.steps[busy.step]?.name ?? "",
+                          })
+                        : t("opening.status.rewriting")
+                  }}
+                </span>
+              </div>
               <AppButton
                 :icon="Square"
                 :label="t('opening.status.stop')"
                 variant="ghost"
-                @click="flow.cancel(draft)"
+                size="xs"
+                @click="opening_store.cancel(draft!)"
               />
             </div>
+
             <p
-              v-if="busy === null && flow.dropped(draft.id) > 0 && has_result"
-              :class="styles.hint"
+              v-if="busy === null && opening_store.dropped(draft.id) > 0 && has_result"
+              class="iw-hint m-0"
               role="status"
             >
-              {{ t("opening.status.dropped", { n: flow.dropped(draft.id) }) }}
+              {{ t("opening.status.dropped", { n: opening_store.dropped(draft.id) }) }}
             </p>
-            <div v-if="flow_error !== null" :class="styles.banner" role="alert">
-              <span>{{ error_text(flow_error) }}</span>
+
+            <div
+              v-if="flow_error !== null"
+              class="iw-card iw-card--tinted !p-3.5 !flex-row items-center justify-between gap-3 border-[var(--iw-error)]/35"
+              role="alert"
+            >
+              <span class="iw-field-error">{{ error_text(flow_error) }}</span>
               <AppButton
                 v-if="state.status === 'asking' && state.question === null"
                 :icon="RefreshCw"
                 :label="t('opening.status.retry')"
-                @click="flow.run_step(draft, draft.current)"
+                variant="soft"
+                size="xs"
+                @click="() => void opening_store.run_step(port, draft!, draft!.current)"
               />
             </div>
 
-            <!-- The question waiting for an answer. -->
-            <div v-if="state.question !== null" :class="styles.ask">
-              <div :class="styles.ask_head">
-                <h2 :class="styles.ask_title">{{ state.question.text }}</h2>
-                <span :class="styles.badge">{{
-                  state.question.multiple ? t("opening.ask.multiple") : t("opening.ask.single")
-                }}</span>
-                <span :class="styles.spacer" />
-                <span :class="styles.hint">{{
-                  state.answers.length < step.max_rounds
-                    ? t("opening.ask.round", { n: state.answers.length + 1, max: step.max_rounds })
-                    : t("opening.ask.round_more", { n: state.answers.length + 1 })
-                }}</span>
-              </div>
-              <p v-if="state.question.why !== ''" :class="styles.hint">{{ state.question.why }}</p>
+            <!-- Interactive Q&A Choice Cards -->
+            <SectionCard
+              v-if="state.question !== null"
+              :title="state.question.text"
+              :subtitle="state.question.why || undefined"
+            >
+              <template #header-action>
+                <div class="iw-row gap-1.5">
+                  <span class="iw-badge iw-badge--accent">
+                    {{
+                      state.question.multiple ? t("opening.ask.multiple") : t("opening.ask.single")
+                    }}
+                  </span>
+                  <span class="iw-hint">
+                    {{
+                      state.answers.length < step.max_rounds
+                        ? t("opening.ask.round", {
+                            n: state.answers.length + 1,
+                            max: step.max_rounds,
+                          })
+                        : t("opening.ask.round_more", { n: state.answers.length + 1 })
+                    }}
+                  </span>
+                </div>
+              </template>
+
               <div
-                :class="styles.options"
+                class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch"
                 :role="state.question.multiple ? 'group' : 'radiogroup'"
                 :aria-label="state.question.text"
               >
@@ -974,35 +1172,55 @@ watch(selected_id, () => {
                   v-for="option in state.question.options"
                   :key="option.label"
                   type="button"
-                  class="tc-interactive"
-                  :class="styles.option"
+                  class="flex items-start gap-2.5 p-3.5 rounded-[14px] border text-left transition-all"
+                  :class="[
+                    picked.includes(option.label)
+                      ? 'bg-[var(--iw-accent-soft)] border-[var(--iw-accent)]/50 shadow-[var(--iw-shadow-control)]'
+                      : 'bg-[var(--iw-sunken)] border-[var(--iw-border-soft)] hover:bg-[var(--iw-raised)] hover:border-[var(--iw-border-hover)]',
+                  ]"
                   :role="state.question.multiple ? 'checkbox' : 'radio'"
                   :aria-checked="picked.includes(option.label)"
                   :disabled="busy !== null"
                   @click="pick(option.label)"
                 >
                   <span
-                    :class="styles.option_mark"
-                    :data-shape="state.question.multiple ? 'box' : 'radio'"
+                    class="inline-grid place-items-center w-5 h-5 mt-0.5 shrink-0 border transition-colors"
+                    :class="[
+                      state.question.multiple ? 'rounded-[6px]' : 'rounded-full',
+                      picked.includes(option.label)
+                        ? 'bg-[var(--iw-accent)] border-[var(--iw-accent)] text-[var(--iw-on-accent)]'
+                        : 'bg-[var(--iw-surface)] border-[var(--iw-border-hover)] text-transparent',
+                    ]"
                   >
-                    <AppIcon v-if="picked.includes(option.label)" :icon="Check" :size="13" />
+                    <AppIcon :icon="Check" :size="12" />
                   </span>
-                  <span :class="styles.option_label">{{ option.label }}</span>
-                  <span :class="styles.option_detail">{{ option.detail }}</span>
+                  <span class="min-w-0 flex-1">
+                    <strong class="block text-[13.5px] font-semibold text-[var(--iw-text)]">
+                      {{ option.label }}
+                    </strong>
+                    <span
+                      v-if="option.detail !== ''"
+                      class="block mt-0.5 text-[12.5px] text-[var(--iw-text-muted)] leading-snug"
+                    >
+                      {{ option.detail }}
+                    </span>
+                  </span>
                 </button>
               </div>
+
               <FieldGroup :label="t('opening.ask.other_label')">
                 <template #default="{ fieldId }">
                   <input
                     :id="fieldId"
                     v-model="other"
-                    :class="styles.input"
+                    class="iw-input"
                     maxlength="500"
                     :placeholder="t('opening.ask.other_placeholder')"
                   />
                 </template>
               </FieldGroup>
-              <div v-if="refine_open" :class="styles.ask">
+
+              <div v-if="refine_open" class="iw-card iw-card--sunken !p-3.5 iw-stack iw-stack--sm">
                 <FieldGroup
                   :label="t('opening.ask.refine_label')"
                   :hint="t('opening.ask.refine_hint')"
@@ -1011,325 +1229,388 @@ watch(selected_id, () => {
                     <input
                       :id="fieldId"
                       v-model="refine_feedback"
-                      :class="styles.input"
+                      class="iw-input"
                       maxlength="500"
                       :aria-describedby="describedBy"
                       :placeholder="t('opening.ask.refine_placeholder')"
-                      @keydown.enter="refine"
+                      @keydown.enter="() => void refine()"
                     />
                   </template>
                 </FieldGroup>
-                <div :class="styles.row">
+                <div class="iw-row justify-end gap-2">
                   <AppButton
                     :label="t('common.actions.cancel')"
                     variant="ghost"
+                    size="sm"
                     @click="refine_open = false"
                   />
-                  <span :class="styles.spacer" />
                   <AppButton
                     :icon="RefreshCw"
                     :label="t('opening.ask.refine_start')"
                     variant="primary"
+                    size="sm"
                     :disabled="busy !== null"
-                    @click="refine"
+                    @click="() => void refine()"
                   />
                 </div>
               </div>
-              <div :class="styles.row">
-                <AppButton
-                  :icon="X"
-                  :label="t('opening.ask.cancel')"
-                  variant="ghost"
-                  :disabled="busy !== null"
-                  @click="flow.cancel_question(draft)"
-                />
-                <AppButton
-                  :icon="RefreshCw"
-                  :label="t('opening.ask.refine')"
-                  variant="ghost"
-                  :disabled="busy !== null || refine_open"
-                  @click="refine_open = true"
-                />
-                <AppButton
-                  :icon="ChevronsRight"
-                  :label="t('opening.ask.skip')"
-                  variant="ghost"
-                  :disabled="busy !== null"
-                  @click="flow.skip(draft)"
-                />
-                <span :class="styles.spacer" />
+
+              <template #footer>
+                <div class="iw-row flex-wrap gap-1.5">
+                  <AppButton
+                    :icon="X"
+                    :label="t('opening.ask.cancel')"
+                    variant="ghost"
+                    size="sm"
+                    :disabled="busy !== null"
+                    @click="opening_store.cancel_question(draft!)"
+                  />
+                  <AppButton
+                    :icon="RefreshCw"
+                    :label="t('opening.ask.refine')"
+                    variant="ghost"
+                    size="sm"
+                    :disabled="busy !== null || refine_open"
+                    @click="refine_open = true"
+                  />
+                  <AppButton
+                    :icon="ChevronsRight"
+                    :label="t('opening.ask.skip')"
+                    variant="ghost"
+                    size="sm"
+                    :disabled="busy !== null"
+                    @click="() => void opening_store.skip(port, draft!)"
+                  />
+                </div>
                 <AppButton
                   :icon="ArrowRight"
                   :label="t('opening.ask.confirm')"
                   variant="primary"
                   :pending="busy !== null"
                   :disabled="picked.length === 0 && other.trim() === ''"
-                  @click="answer"
+                  @click="() => void answer()"
+                />
+              </template>
+            </SectionCard>
+
+            <!-- Pending step manual trigger -->
+            <SectionCard
+              v-else-if="state.status === 'pending' && busy === null"
+              :title="step.name"
+              :subtitle="step.instruction"
+            >
+              <div class="iw-row">
+                <AppButton
+                  :icon="Sparkles"
+                  :label="t('opening.steps.run')"
+                  variant="primary"
+                  @click="() => void opening_store.run_step(port, draft!, draft!.current)"
                 />
               </div>
-            </div>
+            </SectionCard>
 
-            <!-- A step not yet run, after the user moved to it by hand. -->
-            <div v-else-if="state.status === 'pending' && busy === null" :class="styles.row">
-              <AppButton
-                :icon="Sparkles"
-                :label="t('opening.steps.run')"
-                variant="primary"
-                @click="flow.run_step(draft, draft.current)"
-              />
-            </div>
-
-            <!-- Entries written by the step. -->
-            <template v-if="has_result && step.output === 'entries'">
-              <div :class="styles.entries">
-                <OpeningEntryCard
-                  v-for="entry in state.entries"
-                  :key="entry.id"
-                  :entry="entry"
-                  :editing="entry.id === added_entry"
-                  :rewriting="busy?.kind === 'rewrite' && busy.entry_id === entry.id"
+            <!-- Step output: entries or opening message -->
+            <SectionCard v-if="has_result" :title="step.name" :subtitle="step.instruction">
+              <template v-if="step.output === 'entries'" #header-action>
+                <AppButton
+                  :icon="Plus"
+                  :label="t('opening.entry.add')"
+                  variant="soft"
+                  size="sm"
                   :disabled="busy !== null"
-                  @save="(next) => save_entry(draft!.current, next)"
-                  @remove="remove_entry(draft.current, entry.id)"
-                  @rewrite="flow.rewrite_entry(draft, draft.current, entry)"
-                  @cancel="cancel_added(draft.current, entry.id)"
+                  @click="add_entry(draft.current)"
                 />
-              </div>
-            </template>
+              </template>
 
-            <!-- The opening message. -->
-            <template v-if="has_result && step.output === 'message' && state.message !== null">
-              <div v-if="editing_message" :class="styles.editor">
-                <FieldGroup :label="t('opening.message.speaker_label')">
-                  <template #default="{ fieldId }">
+              <template v-if="step.output === 'entries'">
+                <div class="iw-stack iw-stack--sm">
+                  <OpeningEntryCard
+                    v-for="entry in state.entries"
+                    :key="entry.id"
+                    :entry="entry"
+                    :editing="entry.id === added_entry"
+                    :rewriting="busy?.kind === 'rewrite' && busy.entry_id === entry.id"
+                    :disabled="busy !== null"
+                    @save="(next) => save_entry(draft!.current, next)"
+                    @remove="remove_entry(draft.current, entry.id)"
+                    @rewrite="
+                      () => void opening_store.rewrite_entry(port, draft!, draft!.current, entry)
+                    "
+                    @cancel="cancel_added(draft.current, entry.id)"
+                  />
+                </div>
+              </template>
+
+              <template v-else-if="step.output === 'message' && state.message !== null">
+                <div v-if="editing_message" class="iw-stack iw-stack--sm">
+                  <FieldGroup :label="t('opening.message.speaker_label')">
+                    <template #default="{ fieldId }">
+                      <input
+                        :id="fieldId"
+                        v-model="message_speaker"
+                        class="iw-input"
+                        maxlength="80"
+                      />
+                    </template>
+                  </FieldGroup>
+                  <FieldGroup :label="t('opening.message.text_label')">
+                    <template #default="{ fieldId }">
+                      <textarea
+                        :id="fieldId"
+                        v-model="message_text"
+                        class="iw-textarea !min-h-[140px]"
+                      />
+                    </template>
+                  </FieldGroup>
+                  <div class="iw-row justify-end gap-2">
+                    <AppButton
+                      :label="t('common.actions.cancel')"
+                      variant="ghost"
+                      size="sm"
+                      @click="editing_message = false"
+                    />
+                    <AppButton
+                      :label="t('common.actions.save')"
+                      variant="primary"
+                      size="sm"
+                      :disabled="message_speaker.trim() === '' || message_text.trim() === ''"
+                      @click="save_message"
+                    />
+                  </div>
+                </div>
+
+                <div v-else class="iw-card iw-card--sunken !p-4 iw-stack iw-stack--xs">
+                  <div class="iw-row iw-row--between">
+                    <span class="iw-badge iw-badge--accent">{{ state.message.speaker }}</span>
+                    <AppButton
+                      :icon="Pencil"
+                      :label="t('opening.message.edit')"
+                      variant="ghost"
+                      size="xs"
+                      :disabled="busy !== null"
+                      @click="edit_message"
+                    />
+                  </div>
+                  <p
+                    class="m-0 text-[13.5px] leading-relaxed whitespace-pre-wrap text-[var(--iw-text)]"
+                  >
+                    {{ state.message.text }}
+                  </p>
+                </div>
+              </template>
+
+              <div v-if="more_open" class="iw-card iw-card--sunken !p-3.5 iw-stack iw-stack--sm">
+                <FieldGroup
+                  :label="t('opening.steps.ask_more_label')"
+                  :hint="t('opening.steps.ask_more_hint')"
+                >
+                  <template #default="{ fieldId, describedBy }">
                     <input
                       :id="fieldId"
-                      v-model="message_speaker"
-                      :class="styles.input"
-                      maxlength="80"
+                      ref="more_input"
+                      v-model="more_focus"
+                      class="iw-input"
+                      maxlength="500"
+                      :aria-describedby="describedBy"
+                      :placeholder="t('opening.steps.ask_more_placeholder')"
+                      @keydown.enter="() => void ask_more()"
                     />
                   </template>
                 </FieldGroup>
-                <FieldGroup :label="t('opening.message.text_label')">
-                  <template #default="{ fieldId }">
-                    <textarea :id="fieldId" v-model="message_text" :class="styles.text_area" />
-                  </template>
-                </FieldGroup>
-                <div :class="styles.row">
-                  <span :class="styles.spacer" />
+                <div class="iw-row justify-end gap-2">
                   <AppButton
                     :label="t('common.actions.cancel')"
                     variant="ghost"
-                    @click="editing_message = false"
+                    size="sm"
+                    @click="more_open = false"
                   />
                   <AppButton
-                    :label="t('common.actions.save')"
+                    :icon="ArrowRight"
+                    :label="t('opening.steps.ask_more_start')"
                     variant="primary"
-                    :disabled="message_speaker.trim() === '' || message_text.trim() === ''"
-                    @click="save_message"
+                    size="sm"
+                    :disabled="busy !== null"
+                    @click="() => void ask_more()"
                   />
                 </div>
               </div>
-              <div v-else :class="styles.bubble">
-                <span :class="styles.bubble_name">{{ state.message.speaker }}</span>
-                <p :class="styles.bubble_text">{{ state.message.text }}</p>
-              </div>
-              <div v-if="!editing_message" :class="styles.row">
-                <AppButton
-                  :icon="Pencil"
-                  :label="t('opening.message.edit')"
-                  :disabled="busy !== null"
-                  @click="edit_message"
-                />
-              </div>
-            </template>
 
-            <!-- What to ask about, before an "Ask more" question. -->
-            <div v-if="has_result && more_open" :class="styles.ask">
-              <FieldGroup
-                :label="t('opening.steps.ask_more_label')"
-                :hint="t('opening.steps.ask_more_hint')"
-              >
-                <template #default="{ fieldId, describedBy }">
-                  <input
-                    :id="fieldId"
-                    ref="more_input"
-                    v-model="more_focus"
-                    :class="styles.input"
-                    maxlength="500"
-                    :aria-describedby="describedBy"
-                    :placeholder="t('opening.steps.ask_more_placeholder')"
-                    @keydown.enter="ask_more"
-                  />
-                </template>
-              </FieldGroup>
-              <div :class="styles.row">
+              <template #footer>
                 <AppButton
-                  :label="t('common.actions.cancel')"
+                  :icon="ArrowLeft"
+                  :label="t('opening.steps.ask_more')"
                   variant="ghost"
-                  @click="more_open = false"
+                  size="sm"
+                  :pending="busy?.kind === 'question'"
+                  :disabled="busy !== null || more_open"
+                  @click="() => void open_more()"
                 />
-                <span :class="styles.spacer" />
-                <AppButton
-                  :icon="ArrowRight"
-                  :label="t('opening.steps.ask_more_start')"
-                  variant="primary"
-                  :disabled="busy !== null"
-                  @click="ask_more"
-                />
-              </div>
-            </div>
+                <div class="iw-row gap-2">
+                  <AppButton
+                    :icon="RefreshCw"
+                    :label="t('opening.steps.regenerate')"
+                    variant="secondary"
+                    size="sm"
+                    :pending="busy?.kind === 'generate'"
+                    :disabled="busy !== null"
+                    @click="() => void opening_store.generate(port, draft!, draft!.current)"
+                  />
+                  <AppButton
+                    v-if="!is_last"
+                    :icon="ArrowRight"
+                    :label="t('opening.steps.next')"
+                    variant="primary"
+                    size="sm"
+                    :disabled="busy !== null"
+                    @click="() => void opening_store.next(port, draft!)"
+                  />
+                </div>
+              </template>
+            </SectionCard>
 
-            <!-- Step actions. -->
-            <div v-if="has_result" :class="styles.foot">
-              <AppButton
-                :icon="ArrowLeft"
-                :label="t('opening.steps.ask_more')"
-                variant="ghost"
-                :pending="busy?.kind === 'question'"
-                :disabled="busy !== null || more_open"
-                @click="open_more"
-              />
-              <AppButton
-                v-if="step.output === 'entries'"
-                :icon="Plus"
-                :label="t('opening.entry.add')"
-                :disabled="busy !== null"
-                @click="add_entry(draft.current)"
-              />
-              <span :class="styles.spacer" />
-              <AppButton
-                :icon="RefreshCw"
-                :label="t('opening.steps.regenerate')"
-                :pending="busy?.kind === 'generate'"
-                :disabled="busy !== null"
-                @click="flow.generate(draft, draft.current)"
-              />
-              <AppButton
-                v-if="!is_last"
-                :icon="ArrowRight"
-                :label="t('opening.steps.next')"
-                variant="primary"
-                :disabled="busy !== null"
-                @click="flow.next(draft)"
-              />
-            </div>
-
-            <!-- Outputs, once the last step has a result. -->
+            <!-- Final 3-column Outputs Grid (equal-height stretched cards!) -->
             <template v-if="is_last && has_result">
-              <div :class="styles.outputs">
-                <div :class="styles.output">
-                  <h3 :class="styles.output_title">
-                    <AppIcon :icon="BookOpen" />{{ t("opening.output.book_title") }}
-                  </h3>
-                  <p :class="styles.hint">
+              <div class="iw-grid-3">
+                <SectionCard variant="tinted" :title="t('opening.output.book_title')">
+                  <template #header-action>
+                    <AppIcon :icon="BookOpen" :size="16" class="text-[var(--iw-accent)]" />
+                  </template>
+                  <p class="iw-hint m-0 flex-1">
                     {{ t("opening.output.book_hint", { n: all_entries.length }) }}
                   </p>
-                  <div :class="styles.row">
-                    <AppButton
-                      :label="t('opening.output.book_action')"
-                      variant="primary"
-                      :disabled="host === null || all_entries.length === 0 || busy !== null"
-                      @click="write_open = true"
-                    />
-                  </div>
-                </div>
-                <div :class="styles.output">
-                  <h3 :class="styles.output_title">
-                    <AppIcon :icon="MessageSquare" />{{ t("opening.output.message_title") }}
-                  </h3>
-                  <p :class="styles.hint">{{ t("opening.output.message_hint") }}</p>
-                  <div :class="styles.row">
-                    <AppButton
-                      :label="t('opening.output.message_action')"
-                      :disabled="host === null || message === null || busy !== null"
-                      @click="append_open = true"
-                    />
-                  </div>
-                </div>
-                <div :class="styles.output">
-                  <h3 :class="styles.output_title">
-                    <AppIcon :icon="FileText" />{{ t("opening.output.markdown_title") }}
-                  </h3>
-                  <p :class="styles.hint">{{ t("opening.output.markdown_hint") }}</p>
-                  <div :class="styles.row">
+                  <AppButton
+                    class="w-full"
+                    :label="t('opening.output.book_action')"
+                    variant="primary"
+                    size="sm"
+                    :disabled="host === null || all_entries.length === 0 || busy !== null"
+                    @click="write_open = true"
+                  />
+                </SectionCard>
+
+                <SectionCard variant="tinted" :title="t('opening.output.message_title')">
+                  <template #header-action>
+                    <AppIcon :icon="MessageSquare" :size="16" class="text-[var(--iw-accent)]" />
+                  </template>
+                  <p class="iw-hint m-0 flex-1">{{ t("opening.output.message_hint") }}</p>
+                  <AppButton
+                    class="w-full"
+                    :label="t('opening.output.message_action')"
+                    variant="soft"
+                    size="sm"
+                    :disabled="host === null || message === null || busy !== null"
+                    @click="append_open = true"
+                  />
+                </SectionCard>
+
+                <SectionCard variant="tinted" :title="t('opening.output.markdown_title')">
+                  <template #header-action>
+                    <AppIcon :icon="FileText" :size="16" class="text-[var(--iw-accent)]" />
+                  </template>
+                  <p class="iw-hint m-0 flex-1">{{ t("opening.output.markdown_hint") }}</p>
+                  <div class="iw-row gap-2">
                     <AppButton
                       :icon="Copy"
                       :label="t('opening.output.copy')"
-                      @click="copy_markdown"
+                      variant="secondary"
+                      size="sm"
+                      @click="() => void copy_markdown()"
                     />
                     <AppButton
                       :icon="Download"
                       :label="t('opening.output.download')"
                       variant="ghost"
+                      size="sm"
                       @click="download_markdown"
                     />
                   </div>
-                </div>
+                </SectionCard>
               </div>
-              <p v-if="output_note !== null" :class="styles.hint" role="status">
-                {{ output_note }}
-              </p>
+              <p v-if="output_note !== null" class="iw-hint m-0" role="status">{{ output_note }}</p>
             </template>
-          </template>
-        </div>
-      </div>
+          </div>
 
-      <!-- What is settled so far, beside the build area. -->
-      <aside
-        v-if="draft !== null && draft.started"
-        :class="styles.known"
-        :data-open="show_known ? '' : undefined"
-        :aria-label="t('opening.known.label')"
-      >
-        <div :class="styles.known_block">
-          <h3 :class="styles.known_title">{{ t("opening.known.settled") }}</h3>
-          <template v-for="(item, index) in draft.steps" :key="item.id">
-            <div
-              v-if="index !== draft.current && (draft.states[index]?.entries.length ?? 0) > 0"
-              :class="styles.known_line"
-            >
-              <strong>{{ item.name }}</strong
-              ><br />{{
-                (draft.states[index]?.entries ?? [])
-                  .map((entry) => entry.title)
-                  .join(t("opening.ask.joiner"))
-              }}
+          <!-- Settled Facts Right Column (aligned top & bottom on desktop, collapsible on mobile) -->
+          <aside
+            class="iw-card h-full gap-4"
+            :class="show_known ? 'flex' : 'hidden lg:flex'"
+            :aria-label="t('opening.known.label')"
+            data-testid="opening-settled-facts"
+          >
+            <div class="iw-row iw-row--between">
+              <h2 class="iw-card-title">{{ t("opening.known.label") }}</h2>
+              <span class="iw-badge iw-badge--pill iw-num">{{ all_entries.length }}</span>
             </div>
-          </template>
-        </div>
-        <div v-if="state !== null && state.answers.length > 0" :class="styles.known_block">
-          <h3 :class="styles.known_title">{{ t("opening.known.answered") }}</h3>
-          <div v-for="(item, index) in state.answers" :key="index" :class="styles.known_line">
-            {{ answer_text(item.selected, item.other) }}
-          </div>
-        </div>
-        <div :class="styles.known_block">
-          <h3 :class="styles.known_title">{{ t("opening.known.draft") }}</h3>
-          <div :class="styles.known_line">
-            {{ t("opening.known.connection", { name: connection_label(draft) }) }}<br />{{
-              t("opening.known.preset", {
-                name:
-                  draft.preset_name === "in_use"
-                    ? t("opening.settings.preset_in_use")
-                    : draft.preset_name,
-              })
-            }}<br /><template v-if="draft.card !== null"
-              >{{
-                draft.use_greeting
-                  ? t("opening.known.card_greeting", { name: draft.card.name })
-                  : t("opening.known.card", { name: draft.card.name })
-              }}<br /></template
-            >{{
-              draft.worldbooks.length === 0
-                ? t("opening.known.no_books")
-                : t("opening.known.books", {
-                    names: draft.worldbooks.join(t("opening.ask.joiner")),
+
+            <div class="flex flex-col gap-1.5">
+              <h3 class="m-0 text-xs font-semibold text-[var(--iw-text-muted)]">
+                {{ t("opening.known.settled") }}
+              </h3>
+              <template v-for="(item, index) in draft.steps" :key="item.id">
+                <div
+                  v-if="index !== draft.current && (draft.states[index]?.entries.length ?? 0) > 0"
+                  class="p-2.5 rounded-[10px] bg-[var(--iw-sunken)] text-xs text-[var(--iw-text-secondary)] leading-relaxed"
+                >
+                  <strong class="block text-[var(--iw-text)]">{{ item.name }}</strong>
+                  <span>
+                    {{
+                      (draft.states[index]?.entries ?? [])
+                        .map((entry) => entry.title)
+                        .join(t("opening.ask.joiner"))
+                    }}
+                  </span>
+                </div>
+              </template>
+            </div>
+
+            <div v-if="state.answers.length > 0" class="flex flex-col gap-1.5">
+              <h3 class="m-0 text-xs font-semibold text-[var(--iw-text-muted)]">
+                {{ t("opening.known.answered") }}
+              </h3>
+              <div
+                v-for="(item, index) in state.answers"
+                :key="index"
+                class="p-2.5 rounded-[10px] bg-[var(--iw-sunken)] text-xs text-[var(--iw-text-secondary)] leading-relaxed"
+              >
+                {{ answer_text(item.selected, item.other) }}
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5 mt-auto">
+              <h3 class="m-0 text-xs font-semibold text-[var(--iw-text-muted)]">
+                {{ t("opening.known.draft") }}
+              </h3>
+              <div
+                class="p-2.5 rounded-[10px] bg-[var(--iw-sunken)] text-xs text-[var(--iw-text-secondary)] leading-relaxed"
+              >
+                {{ t("opening.known.connection", { name: connection_label(draft) }) }}<br />
+                {{
+                  t("opening.known.preset", {
+                    name:
+                      draft.preset_name === "in_use"
+                        ? t("opening.settings.preset_in_use")
+                        : draft.preset_name,
                   })
-            }}
-          </div>
+                }}<br />
+                <template v-if="draft.card !== null">
+                  {{
+                    draft.use_greeting
+                      ? t("opening.known.card_greeting", { name: draft.card.name })
+                      : t("opening.known.card", { name: draft.card.name })
+                  }}<br />
+                </template>
+                {{
+                  draft.worldbooks.length === 0
+                    ? t("opening.known.no_books")
+                    : t("opening.known.books", {
+                        names: draft.worldbooks.join(t("opening.ask.joiner")),
+                      })
+                }}
+              </div>
+            </div>
+          </aside>
         </div>
-      </aside>
+      </template>
     </div>
 
     <OpeningWriteDialog
@@ -1338,10 +1619,12 @@ watch(selected_id, () => {
       :host="host"
       :entries="all_entries"
       :default-name="draft.display_name"
+      :default-depth="default_depth"
       :lists="lists"
       :written="draft.written"
       @written="written"
     />
+
     <ConfirmDialog
       v-model:open="append_open"
       :title="t('opening.output.append_title')"
@@ -1357,8 +1640,9 @@ watch(selected_id, () => {
       :cancel-label="t('common.actions.cancel')"
       :pending="appending"
       :destructive="false"
-      @confirm="chat_name === null ? (append_open = false) : append()"
+      @confirm="chat_name === null ? (append_open = false) : void append()"
     />
+
     <ConfirmDialog
       v-model:open="confirm_delete"
       :title="t('opening.draft.delete_title', { name: draft?.display_name ?? '' })"
@@ -1366,7 +1650,7 @@ watch(selected_id, () => {
       :confirm-label="t('common.actions.delete')"
       :cancel-label="t('common.actions.cancel')"
       :pending="deleting"
-      @confirm="delete_draft"
+      @confirm="() => void delete_draft()"
     />
-  </div>
+  </SplitWorkspace>
 </template>

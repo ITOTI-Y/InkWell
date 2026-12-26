@@ -69,10 +69,19 @@ describe("direct route catalog", () => {
   });
 
   it("resolves a catalog route into an absolute vendor URL", () => {
-    const entry = direct_image_catalog_entry("openai_image");
-    expect(entry).not.toBeNull();
-    expect(resolve_direct_url(entry as NonNullable<typeof entry>, "/v1/images/generations")).toBe(
+    const openai = direct_image_catalog_entry("openai_image");
+    expect(openai).not.toBeNull();
+    expect(resolve_direct_url(openai as NonNullable<typeof openai>, "/v1/images/generations")).toBe(
       "https://api.openai.com/v1/images/generations",
+    );
+    expect(resolve_direct_url(openai as NonNullable<typeof openai>, "/v1/models")).toBe(
+      "https://api.openai.com/v1/models",
+    );
+
+    const google = direct_image_catalog_entry("google_image");
+    expect(google).not.toBeNull();
+    expect(resolve_direct_url(google as NonNullable<typeof google>, "/v1beta/models")).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/models",
     );
   });
 

@@ -10,13 +10,20 @@ vi.mock("./reference_image.js", () => ({
   read_reference_image: () => Promise.resolve("data:image/jpeg;base64,AAAA"),
 }));
 
-function mount_reference(generator: ReferenceImagePort | null) {
+function mount_reference(
+  generator: ReferenceImagePort | null,
+  overrides: Partial<{
+    image: string | null;
+    send: boolean;
+    mode: "vibe" | "img2img" | "precise";
+  }> = {},
+) {
   const i18n = createI18n({ legacy: false, locale: "en", messages: { en: en_messages } });
   return mount(CharacterReference, {
     props: {
-      image: null,
-      send: false,
-      mode: "vibe",
+      image: overrides.image ?? null,
+      send: overrides.send ?? false,
+      mode: overrides.mode ?? "vibe",
       defaultPrompt: { positive_prompt: "1girl, solo, pink hair", negative_prompt: "pointy ears" },
     },
     global: { plugins: [i18n], provide: { [REFERENCE_IMAGE_KEY as symbol]: generator } },
@@ -61,5 +68,40 @@ describe("CharacterReference", () => {
     const wrapper = mount_reference(null);
     expect(wrapper.find('[data-testid="character-reference-generate"]').exists()).toBe(false);
     expect(wrapper.text()).toContain("Upload image");
+  });
+
+  it("emits read-character when clicking the read from image button", async () => {
+    const wrapper = mount_reference(
+      { generate: vi.fn(), read_outfit: vi.fn(), read_character: vi.fn() },
+      { image: "data:image/jpeg;base64,AAAA", send: true, mode: "vibe" },
+    );
+    await wrapper.get('[data-testid="character-reference-read"]').trigger("click");
+    expect(wrapper.emitted("read-character")).toEqual([["data:image/jpeg;base64,AAAA"]]);
+  });
+
+  it("renders mode-specific strength sliders for vibe, img2img, and precise modes", () => {
+    const vibe = mount_reference(null, {
+      image: "data:image/jpeg;base64,AAAA",
+      send: true,
+      mode: "vibe",
+    });
+    expect(vibe.text()).toContain("Vibe reference strength");
+    expect(vibe.text()).toContain("Information extracted");
+
+    const img2img = mount_reference(null, {
+      image: "data:image/jpeg;base64,AAAA",
+      send: true,
+      mode: "img2img",
+    });
+    expect(img2img.text()).toContain("Image to image strength");
+    expect(img2img.text()).toContain("Additional noise");
+
+    const precise = mount_reference(null, {
+      image: "data:image/jpeg;base64,AAAA",
+      send: true,
+      mode: "precise",
+    });
+    expect(precise.text()).toContain("Reference fidelity");
+    expect(precise.text()).toContain("Reference strength");
   });
 });

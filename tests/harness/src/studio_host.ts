@@ -1,4 +1,5 @@
-import { createApp } from "vue";
+import { createPinia } from "pinia";
+import { createApp, markRaw } from "vue";
 
 import type { StartupStatus } from "../../../apps/extension/src/bootstrap/startup_error.js";
 import type { BootstrapProbeResult } from "../../../apps/extension/src/host/index.js";
@@ -39,9 +40,11 @@ const app = createApp(AppRoot, {
   version: "harness",
   portalTarget: surface.portal_element,
   hostElement: surface.host_element,
+  shadowRoot: markRaw(surface.shadow_root),
   capabilities: create_mock_capabilities(scenario),
   creation: create_mock_creation_port(),
 });
+app.use(createPinia());
 app.use(locale_runtime.i18n);
 app.mount(surface.app_element);
 

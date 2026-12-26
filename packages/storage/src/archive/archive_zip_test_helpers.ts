@@ -8,6 +8,7 @@ import {
 } from "@zip.js/zip.js";
 
 export interface RebuildArchiveOptions {
+  readonly add?: Readonly<Record<string, Uint8Array>>;
   readonly replace?: Readonly<Record<string, Uint8Array>>;
   readonly exclude?: readonly string[];
   /** Force a `passThrough` write so the entry declares a size unrelated to its real byte count. */
@@ -39,6 +40,10 @@ export async function rebuild_archive(
         signature: 0,
       });
     }
+  }
+
+  for (const [filename, bytes] of Object.entries(options.add ?? {})) {
+    await zip_writer.add(filename, new Uint8ArrayReader(bytes));
   }
 
   await zip_reader.close();

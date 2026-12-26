@@ -63,15 +63,22 @@ function character_sentence(character: SlotCharacterPrompt): string {
     : `${position} is ${subject}.`;
 }
 
+export type ComfyUiCharacterPromptMode = "sentence" | "tags";
+
+export interface AttachCharacterPromptsOptions {
+  readonly comfyui_character_prompt_mode?: ComfyUiCharacterPromptMode;
+}
+
 /**
  * Sends the slot's character prompts as NovelAI character prompts where the model takes them;
  * the rest (another provider, a V3 model, or more characters than the model allows) is appended
- * to the positive prompt so no description is lost. A ComfyUI prompt gets each of them as a
- * sentence on a line of its own.
+ * to the positive prompt so no description is lost. ComfyUI formats them according to
+ * `comfyui_character_prompt_mode` (`"sentence"` by default, or comma-separated Danbooru `"tags"`).
  */
 export function attach_character_prompts(
   request: ImageGenerationRequest,
   prompts: readonly SlotCharacterPrompt[],
+  options: AttachCharacterPromptsOptions = {},
 ): ImageGenerationRequest {
   if (prompts.length === 0) {
     return request;
@@ -79,10 +86,11 @@ export function attach_character_prompts(
   const capacity = character_capacity(request);
   const sent = prompts.slice(0, capacity);
   const folded = prompts.slice(capacity);
+  const comfyui_mode = options.comfyui_character_prompt_mode ?? "sentence";
   const prompt =
     folded.length === 0
       ? request.prompt
-      : request.provider_id === "comfyui"
+      : request.provider_id === "comfyui" && comfyui_mode === "sentence"
         ? [request.prompt.trim(), ...folded.map(character_sentence)]
             .filter((part) => part !== "")
             .join("\n")

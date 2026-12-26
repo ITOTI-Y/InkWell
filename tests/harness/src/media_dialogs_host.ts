@@ -13,6 +13,8 @@ import {
   type JobPersistencePort,
   type JobTimeSource,
 } from "@tavern-canvas/core";
+import { EnvironmentProvider } from "@ark-ui/vue";
+import { createPinia } from "pinia";
 import { createApp, defineComponent, h, ref } from "vue";
 
 import { create_i18n } from "../../../apps/extension/src/i18n/create_i18n.js";
@@ -22,7 +24,10 @@ import {
   submit_manual_generation,
   type MediaCommandDeps,
 } from "../../../apps/extension/src/modules/media/media_command_service.js";
-import { PORTAL_TARGET_KEY } from "../../../apps/extension/src/ui/contracts/portal_keys.js";
+import {
+  PORTAL_TARGET_KEY,
+  SHADOW_ROOT_KEY,
+} from "../../../apps/extension/src/ui/contracts/portal_keys.js";
 import InpaintDialog from "../../../apps/extension/src/ui/dialogs/InpaintDialog.vue";
 import { create_shadow_root } from "../../../apps/extension/src/ui/create_shadow_root.js";
 import { FIRST_PARTY_STYLESHEET } from "../../../apps/extension/src/ui/styles/runtime_stylesheet.js";
@@ -285,13 +290,22 @@ async function start(): Promise<void> {
   const locale_runtime = create_i18n();
   const Root = defineComponent({
     render: () =>
-      panel_name === "inpaint" && bitmap !== null
-        ? h(InpaintPanel, { bitmap })
-        : h(PANELS[panel_name]),
+      h(
+        EnvironmentProvider,
+        { value: () => surface.shadow_root },
+        {
+          default: () =>
+            panel_name === "inpaint" && bitmap !== null
+              ? h(InpaintPanel, { bitmap })
+              : h(PANELS[panel_name]),
+        },
+      ),
   });
   const app = createApp(Root);
+  app.use(createPinia());
   app.use(locale_runtime.i18n);
   app.provide(PORTAL_TARGET_KEY, surface.portal_element);
+  app.provide(SHADOW_ROOT_KEY, surface.shadow_root);
   app.mount(surface.app_element);
 
   await locale_runtime.apply_locale(locale, locale);

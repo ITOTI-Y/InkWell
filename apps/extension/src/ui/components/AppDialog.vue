@@ -1,90 +1,124 @@
 <script setup lang="ts">
-import { X } from "lucide-vue-next";
 import {
-  DialogClose,
+  DialogBackdrop,
+  DialogCloseTrigger,
   DialogContent,
   DialogDescription,
-  DialogOverlay,
-  DialogPortal,
+  DialogPositioner,
   DialogRoot,
   DialogTitle,
-} from "reka-ui";
-import { computed, inject, onBeforeUnmount, onMounted } from "vue";
+} from "@ark-ui/vue/dialog";
+import { X } from "lucide-vue-next";
+import { computed, inject, useSlots } from "vue";
 
 import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
 import AppIcon from "./AppIcon.vue";
-import styles from "./components_styles.js";
 
-defineProps<{
-  readonly open: boolean;
-  readonly title: string;
-  readonly description?: string;
-  readonly closeLabel: string;
-  /** Room for two texts side by side on wide screens. */
-  readonly wide?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    readonly open: boolean;
+    readonly title: string;
+    readonly description?: string | undefined;
+    readonly closeLabel: string;
+    /** Room for side-by-side layouts on desktop screens. */
+    readonly wide?: boolean;
+    readonly size?: "sm" | "md" | "lg";
+    readonly closeOnInteractOutside?: boolean;
+    readonly closeOnEscape?: boolean;
+  }>(),
+  {
+    description: undefined,
+    wide: false,
+    size: "md",
+    closeOnInteractOutside: true,
+    closeOnEscape: true,
+  },
+);
 
 const emit = defineEmits<{
   "update:open": [value: boolean];
 }>();
 
-function handle_open_change(value: boolean): void {
-  emit("update:open", value);
-}
-
+const slots = useSlots();
 const portal_target = inject(PORTAL_TARGET_KEY, undefined);
-const portal_props = computed(() => (portal_target ? { to: portal_target } : {}));
 
-/**
- * A popover opened from inside the dialog is portaled next to it, so a press on it lands outside
- * the dialog's content. Reka recognises such a layer by searching the document, which does not
- * reach into the shadow root Inkwell renders in, and would close the dialog before the press
- * becomes a click. The press is read here, during dispatch, while its path is still available.
- */
-let pressed_in_another_layer = false;
+const dialog_size_class = computed(() => {
+  if (props.wide || props.size === "lg") {
+    return "iw-dialog--lg";
+  }
+  if (props.size === "sm") {
+    return "iw-dialog--sm";
+  }
+  return undefined;
+});
 
-function note_press(event: PointerEvent): void {
-  pressed_in_another_layer = event
-    .composedPath()
-    .some((node) => node instanceof HTMLElement && node.dataset.dismissableLayer !== undefined);
+function is_in_child_overlay(event: Event): boolean {
+  const detail = (event as CustomEvent<{ originalEvent?: Event } | null>).detail;
+  const original = detail?.originalEvent ?? event;
+  const path = typeof original.composedPath === "function" ? original.composedPath() : [];
+  return path.some((node) => {
+    if (!(node instanceof HTMLElement)) {
+      return false;
+    }
+    const scope = node.dataset.scope;
+    return (
+      scope === "popover" ||
+      scope === "select" ||
+      scope === "combobox" ||
+      scope === "menu" ||
+      node.dataset.testid === "prompt-tag-list"
+    );
+  });
 }
 
-function keep_open_for_another_layer(event: Event): void {
-  if (pressed_in_another_layer) {
+function handle_interact_outside(event: Event): void {
+  if (is_in_child_overlay(event)) {
     event.preventDefault();
   }
 }
 
-onMounted(() => {
-  window.addEventListener("pointerdown", note_press, true);
-});
-onBeforeUnmount(() => {
-  window.removeEventListener("pointerdown", note_press, true);
-});
+function handle_open_change(value: boolean): void {
+  emit("update:open", value);
+}
 </script>
 
 <template>
-  <DialogRoot :open="open" @update:open="handle_open_change">
-    <DialogPortal v-bind="portal_props">
-      <DialogOverlay :class="styles.dialogOverlay" />
-      <DialogContent
-        :class="styles.dialogContent"
-        :data-wide="wide ? '' : undefined"
-        @pointer-down-outside="keep_open_for_another_layer"
-      >
-        <header :class="styles.dialogHeader">
-          <DialogTitle :class="styles.dialogTitle">{{ title }}</DialogTitle>
-          <DialogClose class="tc-interactive" :class="styles.dialogClose" :aria-label="closeLabel">
-            <AppIcon :icon="X" :size="18" />
-          </DialogClose>
-        </header>
-        <DialogDescription v-if="description" :class="styles.dialogDescription">
-          {{ description }}
-        </DialogDescription>
-        <div :class="styles.dialogBody">
-          <slot />
-        </div>
-      </DialogContent>
-    </DialogPortal>
+  <DialogRoot
+    :open="open"
+    :close-on-interact-outside="closeOnInteractOutside"
+    :close-on-escape="closeOnEscape"
+    lazy-mount
+    unmount-on-exit
+    @update:open="handle_open_change"
+    @pointer-down-outside="handle_interact_outside"
+    @interact-outside="handle_interact_outside"
+  >
+    <Teleport :to="portal_target" :disabled="!portal_target">
+      <DialogBackdrop class="iw-dialog-backdrop" />
+      <DialogPositioner class="iw-dialog-positioner">
+        <DialogContent
+          class="iw-dialog"
+          :class="dialog_size_class"
+          :data-wide="wide || size === 'lg' ? '' : undefined"
+        >
+          <span class="iw-sheet-handle" aria-hidden="true" />
+          <header class="iw-dialog-head">
+            <DialogTitle class="iw-dialog-title">{{ title }}</DialogTitle>
+            <DialogCloseTrigger class="iw-icon-btn iw-icon-btn--sm" :aria-label="closeLabel">
+              <AppIcon :icon="X" :size="18" />
+            </DialogCloseTrigger>
+          </header>
+          <DialogDescription v-if="description" class="iw-dialog-desc">
+            {{ description }}
+          </DialogDescription>
+          <div class="iw-dialog-body">
+            <slot />
+          </div>
+          <footer v-if="slots.footer" class="iw-dialog-foot">
+            <slot name="footer" />
+          </footer>
+        </DialogContent>
+      </DialogPositioner>
+    </Teleport>
   </DialogRoot>
 </template>

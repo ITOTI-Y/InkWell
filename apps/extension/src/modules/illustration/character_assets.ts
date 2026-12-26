@@ -5,19 +5,27 @@ import {
   type ImageGenerationRequest,
 } from "@tavern-canvas/contracts";
 
+import {
+  DEFAULT_REFERENCE_IMG2IMG_STRENGTH,
+  DEFAULT_REFERENCE_VIBE_STRENGTH,
+} from "./default_prompt_templates.js";
 import { join_prompt_parts } from "../prompt/tag_normalizer.js";
-import type { WardrobeCharacter } from "../wardrobe/wardrobe_library.js";
+import type { CharacterReference, WardrobeCharacter } from "../wardrobe/wardrobe_library.js";
 import type { LibraryLora } from "./library_match.js";
 
 const MAX_LORA_TOKENS = 16;
 const MAX_VIBES = 16;
 
-const VIBE_STRENGTH = 0.6;
-const IMG2IMG_STRENGTH = 0.7;
-
 export interface ReferenceImagePort {
-  /** Keeps the reference's bytes readable as a provider input for the request's lifetime. */
+  /** Keeps a legacy Base64 data URL's bytes readable as a provider input for the request's lifetime. */
   readonly store_reference: (data_url: string) => Promise<AssetId>;
+  /** Optional resolver for content-addressed `image_blobs` sha256 references. */
+  readonly store_reference_blob?: (sha256: string) => Promise<AssetId>;
+}
+
+export interface CharacterReferenceStrengthDefaults {
+  readonly vibe_strength?: number;
+  readonly img2img_strength?: number;
 }
 
 /**
@@ -72,10 +80,21 @@ export function attach_character_loras(
  * an image-to-image base takes the first character that asks for one. Uses the model does not
  * support are skipped.
  */
+async function resolve_reference_asset_id(
+  reference: CharacterReference,
+  port: ReferenceImagePort,
+): Promise<AssetId> {
+  if (reference.image_sha256 !== undefined && port.store_reference_blob !== undefined) {
+    return port.store_reference_blob(reference.image_sha256);
+  }
+  return port.store_reference(reference.image);
+}
+
 export async function attach_character_references(
   request: ImageGenerationRequest,
   characters: readonly WardrobeCharacter[],
   port: ReferenceImagePort,
+  defaults: CharacterReferenceStrengthDefaults = {},
 ): Promise<ImageGenerationRequest> {
   if (request.provider_id !== "novelai" || request.action !== "generate") {
     return request;
@@ -84,9 +103,11 @@ export async function attach_character_references(
   if (profile === undefined) {
     return request;
   }
-  const by_mode = (mode: string): readonly string[] =>
+  const default_vibe_strength = defaults.vibe_strength ?? DEFAULT_REFERENCE_VIBE_STRENGTH;
+  const default_img2img_strength = defaults.img2img_strength ?? DEFAULT_REFERENCE_IMG2IMG_STRENGTH;
+  const by_mode = (mode: string): readonly CharacterReference[] =>
     characters.flatMap((character) =>
-      character.reference?.mode === mode ? [character.reference.image] : [],
+      character.reference?.mode === mode ? [character.reference] : [],
     );
   const precise = profile.character_reference ? by_mode("precise").slice(0, 1) : [];
   const vibes =
@@ -94,8 +115,8 @@ export async function attach_character_references(
   const base = by_mode("img2img")[0];
 
   const character_references = await Promise.all(
-    precise.map(async (image) => ({
-      asset_id: await port.store_reference(image),
+    precise.map(async (reference) => ({
+      asset_id: await resolve_reference_asset_id(reference, port),
       description: "character" as const,
       strength: 1,
       fidelity: 1,
@@ -105,9 +126,9 @@ export async function attach_character_references(
   const vibe_references = [
     ...(precise.length === 0 ? (request.vibe_references ?? []) : []),
     ...(await Promise.all(
-      vibes.map(async (image) => ({
-        asset_id: await port.store_reference(image),
-        strength: VIBE_STRENGTH,
+      vibes.map(async (reference) => ({
+        asset_id: await resolve_reference_asset_id(reference, port),
+        strength: reference.vibe_strength ?? default_vibe_strength,
         information_extracted: 1,
       })),
     )),
@@ -125,8 +146,8 @@ export async function attach_character_references(
   return {
     ...next,
     action: "img2img",
-    image_asset_id: await port.store_reference(base),
-    strength: IMG2IMG_STRENGTH,
+    image_asset_id: await resolve_reference_asset_id(base, port),
+    strength: base.img2img_strength ?? default_img2img_strength,
     noise: 0,
   };
 }

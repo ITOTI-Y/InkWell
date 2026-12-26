@@ -91,16 +91,22 @@ describe("collect_initial_assets", () => {
 });
 
 describe("evaluate_budget", () => {
+  it("uses the v4 bundle budget ceilings", () => {
+    expect(INITIAL_JS_GZIP_LIMIT_BYTES).toBe(1_500_000);
+    expect(INITIAL_CSS_GZIP_LIMIT_BYTES).toBe(250_000);
+  });
+
   it("reports the exact measured byte count when js is over budget", () => {
+    const measured = INITIAL_JS_GZIP_LIMIT_BYTES + 103_456;
     const findings = evaluate_budget({
-      initial_js_gzip_bytes: 403456,
+      initial_js_gzip_bytes: measured,
       initial_css_gzip_bytes: 0,
     });
     expect(findings).toHaveLength(1);
     expect(findings[0]?.rule_id).toBe("js-budget");
     expect(findings[0]?.path).toBe("initial_js_gzip_bytes");
-    expect(findings[0]?.detail).toContain("403456");
-    expect(findings[0]?.detail).toContain(String(403456 - INITIAL_JS_GZIP_LIMIT_BYTES));
+    expect(findings[0]?.detail).toContain(String(measured));
+    expect(findings[0]?.detail).toContain("103456");
   });
 
   it("passes js exactly at the limit", () => {
@@ -113,14 +119,15 @@ describe("evaluate_budget", () => {
   });
 
   it("reports the exact measured byte count when css is over budget", () => {
+    const measured = INITIAL_CSS_GZIP_LIMIT_BYTES + 12_000;
     const findings = evaluate_budget({
       initial_js_gzip_bytes: 0,
-      initial_css_gzip_bytes: 51200,
+      initial_css_gzip_bytes: measured,
     });
     expect(findings).toHaveLength(1);
     expect(findings[0]?.rule_id).toBe("css-budget");
     expect(findings[0]?.path).toBe("initial_css_gzip_bytes");
-    expect(findings[0]?.detail).toContain("51200");
+    expect(findings[0]?.detail).toContain(String(measured));
   });
 
   it("passes css exactly at the limit", () => {

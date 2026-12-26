@@ -88,6 +88,8 @@ export function gallery_image_record(
       scene_description: "A scene",
     },
     media_type: "image/png",
+    detached_from_message: false,
+    corrupted: false,
     quarantined: false,
   };
 }

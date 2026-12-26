@@ -1,7 +1,7 @@
 import type { Uuid } from "@tavern-canvas/contracts";
 import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
 import { en_messages } from "../../../i18n/locales/en.js";
@@ -9,6 +9,7 @@ import { zh_cn_messages } from "../../../i18n/locales/zh_cn.js";
 import { PORTAL_TARGET_KEY } from "../../contracts/portal_keys.js";
 import type { PromptPresetDraft, PromptPresetSummary } from "../../contracts/ui_capabilities.js";
 import { IDLE_COMMAND_STATE, type StudioState } from "../../contracts/view_models.js";
+import { useToastStore } from "../../stores/index.js";
 import PromptView from "./PromptView.vue";
 
 const PRESET_A: PromptPresetSummary = {
@@ -47,8 +48,8 @@ function build_draft(overrides: Partial<PromptPresetDraft> = {}): PromptPresetDr
 
 function build_state(overrides: Partial<StudioState> = {}): StudioState {
   return {
-    route: "settings",
-    settings_section: "prompts",
+    route: "library",
+    settings_section: "illustration",
     color_mode: "light",
     loading: new Set(),
     failures: new Map(),
@@ -104,6 +105,8 @@ function mount_view(
     locale?: "en" | "zh-CN";
   } = {},
 ) {
+  const pinia = createPinia();
+  setActivePinia(pinia);
   const i18n = createI18n({
     legacy: false,
     locale: options.locale ?? "en",
@@ -119,10 +122,10 @@ function mount_view(
 
   const wrapper = mount(PromptView, {
     props: { state: build_state(state), testRegex: test_regex },
-    global: { plugins: [i18n], provide: { [PORTAL_TARGET_KEY]: portal_target } },
+    global: { plugins: [pinia, i18n], provide: { [PORTAL_TARGET_KEY]: portal_target } },
     attachTo: host,
   });
-  return { wrapper, host, test_regex };
+  return { wrapper, host, test_regex, pinia };
 }
 
 function find_in_document(selector: string): DOMWrapper<Element> {
@@ -140,7 +143,7 @@ afterEach(() => {
 describe("PromptView: preset browser search/group/bulk delete", () => {
   it("filters the preset list by the search query", async () => {
     const { wrapper } = mount_view();
-    const search = wrapper.find('[data-testid="preset-search"]');
+    const search = wrapper.find('[data-testid="preset-search"] input');
     await search.setValue("Landscape");
 
     const rows = wrapper.findAll('[data-testid="preset-row"]');
@@ -156,7 +159,7 @@ describe("PromptView: preset browser search/group/bulk delete", () => {
 
   it("picks a random preset from a group and selects it", async () => {
     const { wrapper } = mount_view();
-    const random_button = wrapper.find('[data-testid="random-group"]');
+    const random_button = wrapper.find('[data-testid="random-group"] button');
     await random_button.trigger("click");
     await flushPromises();
 
@@ -166,11 +169,13 @@ describe("PromptView: preset browser search/group/bulk delete", () => {
     expect([PRESET_A.id, PRESET_B.id]).toContain(selected);
   });
 
-  it("bulk deletes checked presets after confirmation", async () => {
+  it("bulk deletes checked presets via Ark UI AppCheckbox after confirmation", async () => {
     const { wrapper } = mount_view();
     const checkboxes = wrapper.findAll('[data-testid="preset-bulk-checkbox"]');
-    await checkboxes[0]?.setValue(true);
-    await checkboxes[1]?.setValue(true);
+    expect(checkboxes.length).toBeGreaterThanOrEqual(2);
+    await checkboxes[0]?.trigger("click");
+    await checkboxes[1]?.trigger("click");
+    await flushPromises();
 
     await wrapper.find('[data-testid="bulk-delete-action"]').trigger("click");
     await flushPromises();
@@ -207,15 +212,24 @@ describe("PromptView: preset browser search/group/bulk delete", () => {
   });
 });
 
-describe("PromptView: fixed prompts and draft locality", () => {
-  it("edits fixed positive/negative prompts and emits update-draft, never mutating state directly", async () => {
+describe("PromptView: fixed prompts, duplication, and global toast", () => {
+  it("edits fixed positive prompt via PromptCodeEditor and emits update-draft", async () => {
     const { wrapper } = mount_view();
-    const positive = wrapper.find('[data-testid="fixed-positive-prompt"]');
-    await positive.setValue("always add: masterpiece");
+    const positive_box = wrapper.find('[data-testid="fixed-positive-prompt"]');
+    const chips_tab = positive_box
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text().trim() === "Chips");
+    await chips_tab?.trigger("click");
+    await flushPromises();
+
+    const input = positive_box.find("input");
+    await input.setValue("masterpiece");
+    await input.trigger("keydown", { key: "Enter" });
+    await flushPromises();
 
     const events = wrapper.emitted("update-draft") ?? [];
     expect(events.length).toBeGreaterThan(0);
-    expect(events.at(-1)?.[0]).toEqual({ fixed_positive_prompt: "always add: masterpiece" });
+    expect(events.at(-1)?.[0]).toEqual({ fixed_positive_prompt: "masterpiece" });
   });
 
   it("keeps a new blank draft local (id null) until Save is pressed", async () => {
@@ -234,12 +248,36 @@ describe("PromptView: fixed prompts and draft locality", () => {
     expect(wrapper.emitted("save")).toBeUndefined();
   });
 
-  it("emits save with the current draft when Save is clicked", async () => {
+  it("emits save with the current draft and duplicate-preset when clicked", async () => {
     const { wrapper } = mount_view();
+    await wrapper.find('[data-testid="duplicate-preset"]').trigger("click");
+    expect(wrapper.emitted("duplicate-preset")).toEqual([[PRESET_A.id]]);
+
     await wrapper.find('[data-testid="save-preset"]').trigger("click");
     const events = wrapper.emitted("save");
     expect(events).toHaveLength(1);
     expect(events?.[0]?.[0]).toMatchObject({ id: PRESET_A.id, display_name: "Portrait preset" });
+  });
+
+  it("pushes a toast to global useToastStore on save success with zero local ToastViewport", async () => {
+    const { wrapper, pinia } = mount_view();
+    expect(document.querySelector('[role="region"][aria-label="Notifications"]')).toBeNull();
+
+    await wrapper.setProps({
+      state: build_state({
+        prompt: {
+          presets: [PRESET_A],
+          selected_preset_id: PRESET_A.id,
+          draft: build_draft(),
+          save_command: { status: "success", result: PRESET_A },
+        },
+      }),
+    });
+    await flushPromises();
+
+    const toast_store = useToastStore(pinia);
+    expect(toast_store.toasts).toHaveLength(1);
+    expect(toast_store.toasts[0]?.tone).toBe("success");
   });
 });
 
@@ -304,7 +342,6 @@ describe("PromptView: replacement rules with multiple triggers", () => {
 
     const triggers_input = wrapper.find('[data-testid="replacement-triggers-input"]');
     await triggers_input.setValue("red, blue,  green");
-    await triggers_input.trigger("change");
 
     const events = wrapper.emitted("update-draft") ?? [];
     const last = events.at(-1)?.[0] as Partial<PromptPresetDraft>;
@@ -328,7 +365,7 @@ describe("PromptView: replacement rules with multiple triggers", () => {
   });
 });
 
-describe("PromptView: regex validation and test", () => {
+describe("PromptView: regex validation, per-rule test, and live pipeline tester", () => {
   it("shows an inline error for an invalid pattern instead of calling the test capability", async () => {
     const { wrapper, test_regex } = mount_view({
       prompt: {
@@ -375,6 +412,25 @@ describe("PromptView: regex validation and test", () => {
     );
     expect(wrapper.find('[data-testid="regex-test-result"]').text()).toContain("fox -> wolf");
   });
+
+  it("evaluates replacement rules followed by regex rules live in the pipeline tester", async () => {
+    const { wrapper } = mount_view({
+      prompt: {
+        presets: [PRESET_A],
+        selected_preset_id: PRESET_A.id,
+        draft: build_draft({
+          replacement_rules: [{ id: "r1", triggers: ["cat"], replacement: "silver fox" }],
+          regex_rules: [{ id: "g1", pattern: "fox", flags: "g", replacement: "wolf" }],
+        }),
+        save_command: IDLE_COMMAND_STATE,
+      },
+    });
+
+    await wrapper.find('[data-testid="regex-live-input"]').setValue("a cat under moonlight");
+    expect(wrapper.find('[data-testid="regex-live-output"]').text()).toBe(
+      "a silver wolf under moonlight",
+    );
+  });
 });
 
 describe("PromptView: bilingual copy", () => {
@@ -383,15 +439,5 @@ describe("PromptView: bilingual copy", () => {
     expect(wrapper.text()).toContain("预设");
     expect(wrapper.text()).toContain("替换规则");
     expect(wrapper.text()).not.toContain("undefined");
-  });
-});
-
-describe("PromptView: toast notification region", () => {
-  it("names the toast notification region correctly, not Inspector/Confirm", async () => {
-    mount_view();
-    await nextTick();
-    await nextTick();
-    expect(find_in_document('[role="region"][aria-label="Notifications"]').exists()).toBe(true);
-    expect(document.querySelector('[role="region"][aria-label="Inspector"]')).toBeNull();
   });
 });

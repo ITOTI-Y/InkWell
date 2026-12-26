@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { HostToolCall } from "../../host/index.js";
-import type { OpeningStructuredRequest } from "../../ui/contracts/opening_port.js";
+import type { StructuredRequest } from "../illustration/structured_types.js";
 import { AnalysisParseError } from "../illustration/analysis_error.js";
 import { json_candidates } from "../illustration/model_json.js";
 import {
@@ -276,7 +276,7 @@ const EntriesReplySchema = z.object({ entries: z.array(z.unknown()).min(1) });
 export function entries_request(
   draft: OpeningDraftPayload,
   index: number,
-): OpeningStructuredRequest<WrittenEntries> {
+): StructuredRequest<WrittenEntries> {
   const context = [
     ...context_lines(draft, index),
     "",
@@ -365,7 +365,7 @@ export function follow_up_request(
   index: number,
   focus: string,
   rejected: readonly RejectedQuestion[],
-): OpeningStructuredRequest<OpeningQuestion> {
+): StructuredRequest<OpeningQuestion> {
   const state = draft.states[index];
   const result =
     state?.message != null
@@ -470,7 +470,7 @@ export function question_request(
   draft: OpeningDraftPayload,
   index: number,
   rounds_left: number,
-): OpeningStructuredRequest<OpeningQuestion | null> {
+): StructuredRequest<OpeningQuestion | null> {
   const context = [
     ...context_lines(draft, index),
     "",
@@ -542,7 +542,7 @@ export function rewrite_request(
   draft: OpeningDraftPayload,
   index: number,
   entry: OpeningEntry,
-): OpeningStructuredRequest<OpeningEntry> {
+): StructuredRequest<OpeningEntry> {
   return {
     user_input: [
       ...context_lines(draft, index),
@@ -565,7 +565,7 @@ export function rewrite_request(
 export function message_request(
   draft: OpeningDraftPayload,
   index: number,
-): OpeningStructuredRequest<OpeningMessage> {
+): StructuredRequest<OpeningMessage> {
   return {
     user_input: [
       ...context_lines(draft, index),

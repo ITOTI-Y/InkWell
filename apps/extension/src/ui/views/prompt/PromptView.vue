@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import type { Uuid } from "@tavern-canvas/contracts";
-import { ref, watch } from "vue";
+import { Check, Copy, Plus, Trash2 } from "lucide-vue-next";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppButton from "../../components/AppButton.vue";
+import AppInput from "../../components/AppInput.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
 import StateSurface from "../../components/StateSurface.vue";
-import ToastViewport from "../../components/ToastViewport.vue";
+import { PageHeader, SectionCard, SplitWorkspace } from "../../components/layout/index.js";
 import type { PromptPresetDraft, PromptRegexRule } from "../../contracts/ui_capabilities.js";
 import type { CommandState, StudioState } from "../../contracts/view_models.js";
+import { try_toast_store } from "../assets/store_helpers.js";
 import PresetBrowser from "./PresetBrowser.vue";
 import PromptBuilder from "./PromptBuilder.vue";
-import styles from "./prompt_styles.js";
 import RegexRules from "./RegexRules.vue";
 import ReplacementRules from "./ReplacementRules.vue";
-import { use_toasts } from "./use_toasts.js";
 
 const props = defineProps<{
   readonly state: StudioState;
@@ -25,14 +26,15 @@ const props = defineProps<{
 const emit = defineEmits<{
   "select-preset": [presetId: Uuid];
   "new-preset": [];
+  "duplicate-preset": [presetId: Uuid];
   "bulk-delete-presets": [presetIds: Uuid[]];
   "update-draft": [patch: Partial<PromptPresetDraft>];
   save: [draft: PromptPresetDraft];
 }>();
 
 const { t } = useI18n();
-const { toasts, push: push_toast, dismiss: dismiss_toast } = use_toasts();
 
+const detail_open = ref(false);
 const saved_snapshot = ref<PromptPresetDraft | null>(null);
 const awaiting_baseline = ref(false);
 const pending_action = ref<{ kind: "select"; presetId: Uuid } | { kind: "new" } | null>(null);
@@ -42,10 +44,12 @@ function snapshot_key(draft: PromptPresetDraft | null): string {
   return draft ? JSON.stringify(draft) : "";
 }
 
-const is_dirty = () =>
-  props.state.prompt.draft !== null &&
-  saved_snapshot.value !== null &&
-  snapshot_key(props.state.prompt.draft) !== snapshot_key(saved_snapshot.value);
+const is_dirty = computed(
+  () =>
+    props.state.prompt.draft !== null &&
+    saved_snapshot.value !== null &&
+    snapshot_key(props.state.prompt.draft) !== snapshot_key(saved_snapshot.value),
+);
 
 watch(
   () => props.state.prompt.draft,
@@ -64,20 +68,22 @@ watch(
 );
 
 function request_select(preset_id: Uuid): void {
-  if (is_dirty()) {
+  if (is_dirty.value) {
     pending_action.value = { kind: "select", presetId: preset_id };
     return;
   }
   awaiting_baseline.value = true;
+  detail_open.value = true;
   emit("select-preset", preset_id);
 }
 
 function request_new_preset(): void {
-  if (is_dirty()) {
+  if (is_dirty.value) {
     pending_action.value = { kind: "new" };
     return;
   }
   awaiting_baseline.value = true;
+  detail_open.value = true;
   emit("new-preset");
 }
 
@@ -88,10 +94,24 @@ function confirm_discard(): void {
     return;
   }
   awaiting_baseline.value = true;
+  detail_open.value = true;
   if (action.kind === "select") {
     emit("select-preset", action.presetId);
   } else {
     emit("new-preset");
+  }
+}
+
+function discard_edits(): void {
+  if (saved_snapshot.value !== null) {
+    emit("update-draft", {
+      display_name: saved_snapshot.value.display_name,
+      group: saved_snapshot.value.group,
+      fixed_positive_prompt: saved_snapshot.value.fixed_positive_prompt,
+      fixed_negative_prompt: saved_snapshot.value.fixed_negative_prompt,
+      replacement_rules: [...saved_snapshot.value.replacement_rules],
+      regex_rules: [...saved_snapshot.value.regex_rules],
+    });
   }
 }
 
@@ -110,11 +130,7 @@ watch(
   () => props.state.prompt.save_command,
   (command) => {
     if (command.status === "success") {
-      push_toast({
-        title: t("common.actions.save"),
-        description: t("status.success"),
-        variant: "success",
-      });
+      try_toast_store()?.success(t("common.actions.save"), t("status.success"));
       saved_snapshot.value = null;
     }
   },
@@ -139,11 +155,24 @@ async function run_regex_test(rule: PromptRegexRule, sample_text: string): Promi
     };
   }
 }
+
+const editor_title = computed(
+  () =>
+    props.state.prompt.draft?.display_name.trim() || t("prompt.preset_browser.new_preset_action"),
+);
 </script>
 
 <template>
-  <div :class="styles.prompt_view" data-testid="prompt-view">
-    <div :class="styles.browser_column">
+  <SplitWorkspace
+    v-model:detail-open="detail_open"
+    mode="drawer"
+    rail-width="wide"
+    :detail-title="editor_title"
+    :back-label="t('common.actions.back')"
+    :rail-aria-label="t('prompt.preset_browser.title')"
+    data-testid="prompt-view"
+  >
+    <template #rail>
       <PresetBrowser
         :presets="props.state.prompt.presets"
         :selected-preset-id="props.state.prompt.selected_preset_id"
@@ -153,47 +182,100 @@ async function run_regex_test(rule: PromptRegexRule, sample_text: string): Promi
         @new-preset="request_new_preset"
         @bulk-delete="(ids) => emit('bulk-delete-presets', ids)"
       />
-    </div>
+    </template>
 
-    <div :class="styles.editor_column">
+    <template #drawer-actions>
+      <span
+        v-if="props.state.prompt.draft"
+        class="iw-badge iw-badge--pill"
+        :class="is_dirty ? 'iw-badge--warning' : 'iw-badge--success'"
+      >
+        {{ is_dirty ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
+      </span>
+    </template>
+
+    <div class="iw-main-inner">
       <StateSurface
         :status="props.state.prompt.draft ? 'ready' : 'empty'"
         :empty-title="t('prompt.preset_browser.empty_title')"
         :empty-message="t('prompt.preset_browser.empty_description')"
+        min-height="220px"
       >
-        <template v-if="props.state.prompt.draft">
-          <div :class="styles.name_row">
-            <FieldGroup :label="t('common.labels.name')">
-              <template #default="{ fieldId }">
-                <input
-                  :id="fieldId"
-                  type="text"
-                  :class="styles.text_input"
-                  data-testid="preset-name-input"
-                  :value="props.state.prompt.draft.display_name"
-                  @input="update_draft({ display_name: ($event.target as HTMLInputElement).value })"
-                />
-              </template>
-            </FieldGroup>
-            <AppButton
-              :label="t('common.actions.save')"
-              variant="primary"
-              :pending="props.state.prompt.save_command.status === 'pending'"
-              data-testid="save-preset"
-              @click="handle_save"
-            />
-          </div>
-
-          <PromptBuilder
-            :fixed-positive-prompt="props.state.prompt.draft.fixed_positive_prompt"
-            :fixed-negative-prompt="props.state.prompt.draft.fixed_negative_prompt"
-            @update:fixed-positive-prompt="
-              (value) => update_draft({ fixed_positive_prompt: value })
-            "
-            @update:fixed-negative-prompt="
-              (value) => update_draft({ fixed_negative_prompt: value })
-            "
+        <template #action>
+          <AppButton
+            :label="t('prompt.preset_browser.new_preset_action')"
+            :icon="Plus"
+            variant="primary"
+            @click="request_new_preset"
           />
+        </template>
+
+        <div v-if="props.state.prompt.draft" class="iw-stack">
+          <PageHeader
+            :title="editor_title"
+            :badge="props.state.prompt.draft.group || t('prompt.preset_browser.ungrouped_label')"
+          >
+            <template #actions>
+              <AppButton
+                v-if="props.state.prompt.draft.id !== null"
+                :label="t('assets.duplicate_action')"
+                :icon="Copy"
+                size="sm"
+                data-testid="duplicate-preset"
+                @click="emit('duplicate-preset', props.state.prompt.draft.id)"
+              />
+              <AppButton
+                v-if="props.state.prompt.draft.id !== null"
+                :label="t('common.actions.delete')"
+                :icon="Trash2"
+                variant="destructive"
+                size="sm"
+                data-testid="delete-preset"
+                @click="emit('bulk-delete-presets', [props.state.prompt.draft.id])"
+              />
+            </template>
+          </PageHeader>
+
+          <SectionCard :title="t('prompt.builder.title')">
+            <div class="iw-grid-2">
+              <FieldGroup :label="t('common.labels.name')" required>
+                <template #default="{ fieldId }">
+                  <AppInput
+                    :id="fieldId"
+                    :model-value="props.state.prompt.draft.display_name"
+                    :placeholder="t('common.labels.name')"
+                    data-testid="preset-name-input"
+                    @update:model-value="(val) => update_draft({ display_name: val })"
+                  />
+                </template>
+              </FieldGroup>
+
+              <FieldGroup :label="t('prompt.preset_browser.group_label')">
+                <template #default="{ fieldId }">
+                  <AppInput
+                    :id="fieldId"
+                    :model-value="props.state.prompt.draft.group ?? ''"
+                    :placeholder="t('prompt.preset_browser.group_placeholder')"
+                    data-testid="preset-group-input"
+                    @update:model-value="
+                      (val) => update_draft({ group: val.trim() === '' ? null : val })
+                    "
+                  />
+                </template>
+              </FieldGroup>
+            </div>
+
+            <PromptBuilder
+              :fixed-positive-prompt="props.state.prompt.draft.fixed_positive_prompt"
+              :fixed-negative-prompt="props.state.prompt.draft.fixed_negative_prompt"
+              @update:fixed-positive-prompt="
+                (value) => update_draft({ fixed_positive_prompt: value })
+              "
+              @update:fixed-negative-prompt="
+                (value) => update_draft({ fixed_negative_prompt: value })
+              "
+            />
+          </SectionCard>
 
           <ReplacementRules
             :rules="props.state.prompt.draft.replacement_rules"
@@ -202,31 +284,50 @@ async function run_regex_test(rule: PromptRegexRule, sample_text: string): Promi
 
           <RegexRules
             :rules="props.state.prompt.draft.regex_rules"
+            :replacement-rules="props.state.prompt.draft.replacement_rules"
             :test-results="regex_test_results"
             @update:rules="(rules) => update_draft({ regex_rules: rules })"
             @test="run_regex_test"
           />
-        </template>
+        </div>
       </StateSurface>
     </div>
 
-    <ConfirmDialog
-      :open="pending_action !== null"
-      :title="t('confirmations.discard_unsaved.title')"
-      :description="t('confirmations.discard_unsaved.description')"
-      :confirm-label="t('confirmations.discard_unsaved.discard_action')"
-      :cancel-label="t('confirmations.discard_unsaved.stay_action')"
-      data-testid="discard-unsaved-confirm"
-      @update:open="(open) => (pending_action = open ? pending_action : null)"
-      @confirm="confirm_discard"
-    />
+    <template v-if="props.state.prompt.draft" #dock>
+      <span
+        class="iw-badge iw-badge--pill"
+        :class="is_dirty ? 'iw-badge--warning' : 'iw-badge--success'"
+      >
+        {{ is_dirty ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
+      </span>
+      <div class="iw-row">
+        <AppButton
+          :label="t('assets.discard_action')"
+          variant="ghost"
+          size="sm"
+          :disabled="!is_dirty"
+          @click="discard_edits"
+        />
+        <AppButton
+          :label="t('common.actions.save')"
+          :icon="Check"
+          variant="primary"
+          size="sm"
+          :pending="props.state.prompt.save_command.status === 'pending'"
+          data-testid="save-preset"
+          @click="handle_save"
+        />
+      </div>
+    </template>
+  </SplitWorkspace>
 
-    <ToastViewport
-      :toasts="toasts"
-      :viewport-label="t('common.notifications.viewport_label')"
-      :announce-label="t('common.notifications.announce_label')"
-      :close-label="t('common.actions.close')"
-      @dismiss="dismiss_toast"
-    />
-  </div>
+  <ConfirmDialog
+    :open="pending_action !== null"
+    :title="t('confirmations.discard_unsaved.title')"
+    :description="t('confirmations.discard_unsaved.description')"
+    :confirm-label="t('confirmations.discard_unsaved.discard_action')"
+    :cancel-label="t('confirmations.discard_unsaved.stay_action')"
+    @update:open="(open) => (pending_action = open ? pending_action : null)"
+    @confirm="confirm_discard"
+  />
 </template>

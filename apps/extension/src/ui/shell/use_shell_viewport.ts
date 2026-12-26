@@ -2,7 +2,8 @@ import { computed, onScopeDispose, ref, type ComputedRef } from "vue";
 
 export type ShellViewport = "desktop" | "mobile";
 
-export const DESKTOP_BREAKPOINT_PX = 960;
+/** Matches the `<= 820px` mobile shell breakpoint in `styles/main.css`. */
+export const DESKTOP_BREAKPOINT_PX = 821;
 
 const DESKTOP_MEDIA_QUERY = `(min-width: ${String(DESKTOP_BREAKPOINT_PX)}px)`;
 

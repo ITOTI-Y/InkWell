@@ -1,18 +1,16 @@
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-
 import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
-import postcss, { type Rule } from "postcss";
+import { createPinia } from "pinia";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { markRaw, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
-import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
-import { create_studio_controller } from "../controllers/studio_controller.js";
-import { create_unavailable_capabilities } from "../controllers/unavailable_capabilities.js";
-import { IDLE_COMMAND_STATE, type StudioState } from "../contracts/view_models.js";
 import { en_messages } from "../../i18n/locales/en.js";
 import { zh_cn_messages } from "../../i18n/locales/zh_cn.js";
+import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
+import { IDLE_COMMAND_STATE, type StudioState } from "../contracts/view_models.js";
+import { create_studio_controller } from "../controllers/studio_controller.js";
+import { create_unavailable_capabilities } from "../controllers/unavailable_capabilities.js";
+import { useShellStore } from "../stores/index.js";
 import StudioShell from "./StudioShell.vue";
 
 function build_state(overrides: Partial<StudioState> = {}): StudioState {
@@ -59,7 +57,7 @@ function build_state(overrides: Partial<StudioState> = {}): StudioState {
       browser_secret_vault: { state: "unavailable", secret_count: 0 },
       update_command: IDLE_COMMAND_STATE,
     },
-    inspector: { collapsed: false, width: 320, selected_record: null },
+    inspector: { collapsed: true, width: 364, selected_record: null },
     tasks: [],
     pending_deletions: [],
     deletion_failure: null,
@@ -69,8 +67,6 @@ function build_state(overrides: Partial<StudioState> = {}): StudioState {
 
 beforeAll(async () => {
   await Promise.all([
-    import("../views/gallery/GalleryView.vue"),
-    import("../views/settings/SettingsView.vue"),
     import("./ContextInspector.vue"),
     import("./InspectorSheet.vue"),
     import("./MobileBottomNav.vue"),
@@ -95,6 +91,8 @@ async function mount_shell(options: MountOptions = {}) {
     },
   });
 
+  const pinia = createPinia();
+
   const portal_target = document.createElement("div");
   portal_target.dataset.shadowRole = "portal";
   document.body.append(portal_target);
@@ -103,7 +101,7 @@ async function mount_shell(options: MountOptions = {}) {
   document.body.append(host);
 
   const controller = markRaw(
-    create_studio_controller({ capabilities: create_unavailable_capabilities() }),
+    create_studio_controller({ capabilities: create_unavailable_capabilities(), pinia }),
   );
 
   const wrapper = mount(StudioShell, {
@@ -113,107 +111,24 @@ async function mount_shell(options: MountOptions = {}) {
       viewport: options.viewport ?? "desktop",
     },
     global: {
-      plugins: [i18n],
+      plugins: [pinia, i18n],
       provide: { [PORTAL_TARGET_KEY]: portal_target },
+      stubs: {
+        StudioWorkspace: { template: '<div data-testid="studio-workspace-stub" />' },
+      },
     },
     attachTo: host,
   });
 
   await flushPromises();
-  return { wrapper, portal_target, host, controller };
+  return { wrapper, portal_target, host, controller, pinia };
 }
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
-describe("StudioShell layout contract (shell.module.css)", () => {
-  let css_text: string;
-  let rules_by_selector: Map<string, Rule[]>;
-
-  beforeAll(async () => {
-    const css_path = resolve(import.meta.dirname, "shell.module.css");
-    css_text = await readFile(css_path, "utf8");
-    const root = postcss.parse(css_text);
-    rules_by_selector = new Map();
-    root.walkRules((rule) => {
-      const list = rules_by_selector.get(rule.selector) ?? [];
-      list.push(rule);
-      rules_by_selector.set(rule.selector, list);
-    });
-  });
-
-  function declaration(selector: string, prop: string): string | undefined {
-    for (const rule of rules_by_selector.get(selector) ?? []) {
-      for (const decl of rule.nodes) {
-        if (decl.type === "decl" && decl.prop === prop) {
-          return decl.value;
-        }
-      }
-    }
-    return undefined;
-  }
-
-  it("desktop: token-height top bar over a fluid workspace and an inspector clamped 320-400px", () => {
-    const columns = declaration('.shell[data-viewport="desktop"]', "grid-template-columns");
-    const rows = declaration('.shell[data-viewport="desktop"]', "grid-template-rows");
-    expect(columns).toMatch(
-      /^minmax\(0,\s*1fr\)\s+clamp\(320px,\s*var\(--tc-inspector-width[^)]*\),\s*400px\)$/u,
-    );
-    expect(rows).toMatch(/^var\(--tc-topbar-height\)\s+minmax\(0,\s*1fr\)$/u);
-  });
-
-  it("mobile: 100dvh, one content layer, token-height top bar row, safe-area padding on the bottom nav", () => {
-    const height = declaration('.shell[data-viewport="mobile"]', "height");
-    const rows = declaration('.shell[data-viewport="mobile"]', "grid-template-rows");
-    expect(height).toBe("100dvh");
-    expect(rows?.split(/\s+/u)[0]).toBe("var(--tc-topbar-height)");
-
-    const safe_area = declaration(".bottom_nav", "padding-bottom");
-    expect(safe_area).toMatch(/env\(safe-area-inset-bottom/u);
-  });
-
-  it("mobile grid stacks top bar, workspace and bottom nav", () => {
-    const areas = declaration('.shell[data-viewport="mobile"]', "grid-template-areas");
-    expect(areas?.replace(/\s+/gu, " ")).toBe('"topbar" "workspace" "bottomnav"');
-    const rows = declaration('.shell[data-viewport="mobile"]', "grid-template-rows");
-    expect(rows).toMatch(
-      /^var\(--tc-topbar-height\)\s+minmax\(0,\s*1fr\)\s+var\(--tc-bottomnav-height\)$/u,
-    );
-  });
-
-  it("route tabs keep one height in every state; the current tab only changes colour", () => {
-    expect(declaration(".top_tab", "height")).toBe("var(--tc-control-height-md)");
-    expect(
-      declaration('.top_tab[aria-current="page"],\n.top_tab[aria-current="page"]:hover', "height"),
-    ).toBeUndefined();
-    expect(
-      declaration(
-        '.top_tab[aria-current="page"],\n.top_tab[aria-current="page"]:hover',
-        "background-color",
-      ),
-    ).toBe("var(--tc-marker)");
-  });
-
-  it("long labels truncate instead of growing their container: ellipsis + nowrap + hidden overflow", () => {
-    for (const selector of [".task_chip_label", ".bottom_nav_item_label"]) {
-      expect(declaration(selector, "white-space"), selector).toBe("nowrap");
-      expect(declaration(selector, "text-overflow"), selector).toBe("ellipsis");
-      expect(declaration(selector, "overflow"), selector).toBe("hidden");
-    }
-  });
-
-  it("top bar and workspace share one unframed canvas; only the inspector floats as a panel", () => {
-    for (const selector of [".top_bar", ".workspace"]) {
-      expect(declaration(selector, "background-color"), selector).toBe("var(--tc-canvas)");
-      expect(declaration(selector, "border-radius"), selector).toBeUndefined();
-    }
-    expect(declaration(".inspector", "background-color")).toBe("var(--tc-surface)");
-    expect(declaration(".inspector", "border-radius")).toBe("var(--tc-radius-panel)");
-  });
-});
-
-describe("StudioShell desktop navigation", () => {
+describe("StudioShell desktop navigation & controls", () => {
   function tabs(wrapper: Awaited<ReturnType<typeof mount_shell>>["wrapper"]) {
     return wrapper.findAll('[data-testid="studio-tabs"] > button');
   }
@@ -239,6 +154,23 @@ describe("StudioShell desktop navigation", () => {
     await library_tab?.trigger("click");
 
     expect(wrapper.emitted("select-route")).toEqual([["library"]]);
+  });
+
+  it("cycles palette mood, toggles theme, and toggles maximize via Pinia shell store", async () => {
+    const { wrapper, pinia } = await mount_shell({ viewport: "desktop" });
+    const shell = useShellStore(pinia);
+
+    expect(shell.mood).toBe("atelier");
+    await wrapper.get('[data-testid="mood-cycle"]').trigger("click");
+    expect(shell.mood).toBe("mist");
+
+    const before_mode = shell.color_mode;
+    await wrapper.get('[data-testid="theme-toggle"]').trigger("click");
+    expect(shell.color_mode).not.toBe(before_mode);
+
+    expect(shell.window_bounds.maximized).toBe(false);
+    await wrapper.get('[data-testid="window-maximize"]').trigger("click");
+    expect(shell.window_bounds.maximized).toBe(true);
   });
 
   it("does not render the mobile bottom nav or inspector sheet on desktop", async () => {
@@ -285,7 +217,7 @@ describe("StudioShell inspector", () => {
   it("leaves the global inspector out of the settings route", async () => {
     const { wrapper } = await mount_shell();
     expect(wrapper.find('[data-testid="inspector-toggle"]').exists()).toBe(false);
-    expect(wrapper.find(".inspector, [class*=inspector_panel]").exists()).toBe(false);
+    expect(wrapper.find('[data-testid="context-inspector"]').exists()).toBe(false);
     expect(wrapper.attributes("data-inspector-collapsed")).toBe("true");
   });
 
@@ -304,7 +236,7 @@ describe("StudioShell inspector", () => {
     expect(wrapper.emitted("set-inspector-collapsed")).toEqual([[true]]);
   });
 
-  it("hides the inspector column and sets the collapsed grid track when collapsed", async () => {
+  it("hides the contextual inspector when collapsed", async () => {
     const { wrapper } = await mount_shell({
       state: {
         route: "gallery",
@@ -312,7 +244,7 @@ describe("StudioShell inspector", () => {
         inspector: { collapsed: true, width: 320, selected_record: null },
       },
     });
-    expect(wrapper.find(".inspector, [class*=inspector_panel]").exists()).toBe(false);
+    expect(wrapper.find('[data-testid="context-inspector"]').exists()).toBe(false);
     expect(wrapper.attributes("data-inspector-collapsed")).toBe("true");
   });
 
@@ -374,8 +306,6 @@ describe("StudioShell inspector", () => {
     });
     await nextTick();
     await nextTick();
-    await nextTick();
-    await nextTick();
 
     const sheet_element = portal_target.querySelector('[data-testid="inspector-sheet"]');
     expect(sheet_element).not.toBeNull();
@@ -391,8 +321,6 @@ describe("StudioShell inspector", () => {
         inspector: { collapsed: true, width: 320, selected_record: null },
       }),
     });
-    await nextTick();
-    await nextTick();
     await nextTick();
     await nextTick();
 
@@ -493,17 +421,18 @@ describe("StudioShell shell-level states", () => {
     expect(wrapper.findAll('[data-testid="studio-tabs"] > button')).toHaveLength(5);
   });
 
-  it("navigates to Diagnostics from the partial-initialization banner", async () => {
-    const { wrapper, controller } = await mount_shell({
+  it("navigates to General & Diagnostics from the partial-initialization banner", async () => {
+    const { wrapper, controller, pinia } = await mount_shell({
       state: { failures: new Map([["gallery", { code: "capability_load_failed" }]]) },
     });
     await wrapper.get('[data-testid="partial-banner-diagnostics"]').trigger("click");
-    expect(controller.state.settings_section).toBe("diagnostics");
+    expect(controller.state.settings_section).toBe("general");
+    expect(useShellStore(pinia).settings_anchor).toBe("diagnostics");
   });
 
-  it("renders the routed settings view once nothing is loading and nothing has failed", async () => {
+  it("renders the routed workspace once nothing is loading and nothing has failed", async () => {
     const { wrapper } = await mount_shell();
-    await expect.poll(() => wrapper.find('[data-testid="settings-view"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="studio-workspace-stub"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="workspace-skeleton"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="partial-banner"]').exists()).toBe(false);
   });

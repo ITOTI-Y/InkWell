@@ -22,8 +22,16 @@ const TOOL_SOURCES: ReadonlySet<string> = new Set([
   "xai",
 ]);
 
-/** Connections that failed to call tools this session; a reload tries them again. */
-const no_tools = new Set<string>();
+/** Fallback memory used only by legacy free-function wrappers (`request_analysis`); runners own instance-scoped sets. */
+const fallback_no_tools = new Set<string>();
+
+export function create_tool_memory(): Set<string> {
+  return new Set<string>();
+}
+
+export function legacy_tool_memory(): Set<string> {
+  return fallback_no_tools;
+}
 
 /**
  * Tools to offer instead of the JSON schema. With one tool and `choice` set to its name the reply
@@ -86,17 +94,18 @@ export function tool_key(host: HostAdapter, connection: HostGenerationConnection
 export function uses_tools(
   mode: IllustrationSettings["structured_output"],
   key: string | null,
+  memory: ReadonlySet<string> = fallback_no_tools,
 ): boolean {
-  return mode === "tools" || (key !== null && !no_tools.has(key));
+  return mode === "tools" || (key !== null && !memory.has(key));
 }
 
-export function forget_tools(key: string | null): void {
+export function forget_tools(key: string | null, memory: Set<string> = fallback_no_tools): void {
   if (key !== null) {
-    no_tools.add(key);
+    memory.add(key);
   }
 }
 
-/** Test hook: the session memory is module state. */
+/** Test hook clearing the legacy free-function memory. */
 export function reset_tool_memory(): void {
-  no_tools.clear();
+  fallback_no_tools.clear();
 }

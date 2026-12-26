@@ -13,8 +13,26 @@ export const DEFER_DELETION_KEY: InjectionKey<DeferDeletion> = Symbol(
   "tavern-canvas-defer-deletion",
 );
 
-/** Reka portals must render into the Shadow Root's portal element, never `document.body`. */
+/** Portals must render into the Shadow Root's portal element, never `document.body`. */
 export const PORTAL_TARGET_KEY: InjectionKey<HTMLElement> = Symbol("tavern-canvas-portal-target");
+
+/**
+ * The live ShadowRoot (or Document fallback in unit tests) for CodeMirror 6 `EditorView({ root })`
+ * and Ark UI `EnvironmentProvider`.
+ */
+export const SHADOW_ROOT_KEY: InjectionKey<ShadowRoot | Document> = Symbol(
+  "tavern-canvas-shadow-root",
+);
+
+/** Provided as `true` by `StudioShell` so views avoid mounting a duplicate inspector panel. */
+export const SHELL_INSPECTOR_HOST_KEY: InjectionKey<boolean> = Symbol(
+  "tavern-canvas-shell-inspector-host",
+);
+
+/** Provided as `true` by `AppRoot` when it mounts the single global `<ToastHost />`. */
+export const TOAST_HOST_MOUNTED_KEY: InjectionKey<boolean> = Symbol(
+  "tavern-canvas-toast-host-mounted",
+);
 
 /** The active chat's id, so library views can show the entries bound to it; `null` without a host. */
 export const ACTIVE_CHAT_ID_KEY: InjectionKey<Readonly<Ref<string | null>>> = Symbol(

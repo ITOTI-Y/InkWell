@@ -46,6 +46,26 @@ export type ComfyUiLora = z.infer<typeof ComfyUiLoraSchema>;
 
 export const MAX_COMFYUI_LORAS = 64;
 
+export const ComfyUiCharacterPromptModeSchema = z.enum(["sentence", "tags"]);
+export type ComfyUiCharacterPromptMode = z.infer<typeof ComfyUiCharacterPromptModeSchema>;
+
+/**
+ * What a ComfyUI profile sets over the workflow's own values; an absent field keeps the workflow's
+ * value. `loras` are loaded with every request made with the profile.
+ */
+export const ComfyUiDefaultsSchema = z.strictObject({
+  steps: z.number().int().min(1).max(200).optional(),
+  cfg: z.number().min(0).max(100).optional(),
+  sampler_name: z.string().trim().min(1).max(128).optional(),
+  scheduler: z.string().trim().min(1).max(128).optional(),
+  model: z.string().trim().min(1).max(512).optional(),
+  text_encoder: z.string().trim().min(1).max(512).optional(),
+  vae: z.string().trim().min(1).max(512).optional(),
+  loras: z.array(ComfyUiLoraSchema).max(MAX_COMFYUI_LORAS).optional(),
+  character_prompt_mode: ComfyUiCharacterPromptModeSchema.default("sentence"),
+});
+export type ComfyUiDefaults = z.infer<typeof ComfyUiDefaultsSchema>;
+
 export const ComfyUiRequestSchema = z
   .strictObject({
     provider_id: z.literal("comfyui"),
