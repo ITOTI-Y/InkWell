@@ -1,15 +1,15 @@
 import { C as e, D as t, F as n, K as r, L as i, N as a, V as o, W as s, _ as c, b as l, c as u, ct as d, d as f, dt as p, g as m, h, i as ee, j as g, k as _, lt as v, m as y, n as b, nt as x, o as S, q as C, rt as w, t as T, v as E, x as D, y as O } from "./AppIcon-C7UkzpEV.js";
-import { D as k, O as A, T as te, a as j, b as ne, c as M, d as N, i as re, l as ie, n as ae, o as oe, r as P, s as F, t as se, u as ce } from "./stores-RVPvGwLL.js";
+import { D as k, O as A, T as te, a as j, b as ne, c as M, d as N, i as re, l as ie, n as ae, o as oe, r as P, s as F, t as se, u as ce } from "./stores-BU_oCCS7.js";
 import { n as I, t as L } from "./failure-S2VrEOWI.js";
 import { t as R } from "./error_label-CYPxmRox.js";
-import { t as le } from "./NumberStepper-0dcv02M9.js";
-import { i as ue, n as de, p as z, t as fe } from "./StateSurface-Cca2GAQG.js";
-import { n as pe, t as B } from "./AppTabs-CkidvFEt.js";
-import { i as me, n as he, r as ge, t as _e } from "./CrudRail-CnCtvt38.js";
+import { t as le } from "./NumberStepper-CDCeDAVJ.js";
+import { i as ue, n as de, p as z, t as fe } from "./StateSurface-BBic8gqj.js";
+import { n as pe, t as B } from "./AppTabs-sNEoy1fx.js";
+import { i as me, n as he, r as ge, t as _e } from "./CrudRail-CLn5iwzD.js";
 import { t as V } from "./arrow-right-D3FQiuw4.js";
 import { n as ve, t as ye } from "./download-D3PJU17w.js";
 import { n as H, r as be, t as xe } from "./AppInput-2_uuhLvA.js";
-import { r as Se, t as Ce } from "./AppCheckbox-B0IU9Pi1.js";
+import { r as Se, t as Ce } from "./AppCheckbox-afvCZqa-.js";
 import { n as we, t as U } from "./AppButton-9DvIzQbJ.js";
 import { n as W, r as Te, t as Ee } from "./PageHeader-BRi4r8Mh.js";
 import { t as De } from "./sparkles-D9wmWwDs.js";
@@ -19,11 +19,11 @@ import { t as Ae } from "./portal_keys-BL5sF4dO.js";
 import { t as je } from "./opening_port-CFwXS5qA.js";
 import { o as Me } from "./analysis-CbEMhTxi.js";
 import { t as Ne } from "./keyboard-CvwNYkWK.js";
-import { t as Pe } from "./AppSwitch-BvWp0JF-.js";
-import { t as G } from "./AppCollapsible-eOIejsq0.js";
-import { t as Fe } from "./ConfirmDialog-DVVdnLnR.js";
+import { t as Pe } from "./AppSwitch-CrrTNKDw.js";
+import { t as G } from "./AppCollapsible-DgRnKPdX.js";
+import { t as Fe } from "./ConfirmDialog-Bffoph4W.js";
 import { t as Ie } from "./clipboard-BJyuV5K_.js";
-import { n as Le, t as K } from "./SectionCard-Cv1FC_Nf.js";
+import { n as Le, t as K } from "./SectionCard-DJAloEzJ.js";
 import { t as Re } from "./SplitWorkspace-fT_evnrd.js";
 //#region ../../node_modules/.pnpm/lucide-vue-next@1.0.0_vue@3.5.40_typescript@6.0.3_/node_modules/lucide-vue-next/dist/esm/icons/arrow-left.js
 var ze = b("arrow-left", [["path", {

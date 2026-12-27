@@ -1,18 +1,18 @@
 import { r as e } from "./settings-CIR2i8D0.js";
 import { B as t, C as n, D as r, F as i, K as a, L as o, M as s, N as c, R as l, W as u, _ as d, b as f, c as p, ct as m, d as h, dt as g, g as _, h as v, i as ee, l as te, lt as y, m as b, n as x, nt as S, o as ne, q as re, t as C, ut as ie, v as w, x as T, y as ae } from "./AppIcon-C7UkzpEV.js";
-import { T as oe, b as se, f as ce, h as le } from "./stores-RVPvGwLL.js";
+import { T as oe, b as se, f as ce, h as le } from "./stores-BU_oCCS7.js";
 import { n as ue, t as de } from "./failure-S2VrEOWI.js";
 import { t as E } from "./error_label-CYPxmRox.js";
 import { z as D } from "./get-styles-D_VDS0kT.js";
-import { t as fe } from "./NumberStepper-0dcv02M9.js";
-import { i as pe, n as O, t as me } from "./StateSurface-Cca2GAQG.js";
-import { i as he, n as ge, r as k, t as _e } from "./CrudRail-CnCtvt38.js";
-import { t as ve } from "./PromptCodeEditor-TMfpX0Zz.js";
+import { t as fe } from "./NumberStepper-CDCeDAVJ.js";
+import { i as pe, n as O, t as me } from "./StateSurface-BBic8gqj.js";
+import { i as he, n as ge, r as k, t as _e } from "./CrudRail-CLn5iwzD.js";
+import { t as ve } from "./PromptCodeEditor-DBpS8h1G.js";
 import { n as ye, t as be } from "./download-D3PJU17w.js";
 import { t as A } from "./image-BinLhiSR.js";
-import { i as xe, t as Se } from "./ImageSizeField-L5XkyaHc.js";
+import { i as xe, t as Se } from "./ImageSizeField-zvvj7x09.js";
 import { n as j, r as Ce, t as we } from "./AppInput-2_uuhLvA.js";
-import { r as M, t as Te } from "./AppCheckbox-B0IU9Pi1.js";
+import { r as M, t as Te } from "./AppCheckbox-afvCZqa-.js";
 import { n as N, t as P } from "./AppButton-9DvIzQbJ.js";
 import { n as F, t as Ee } from "./PageHeader-BRi4r8Mh.js";
 import { t as De } from "./sparkles-D9wmWwDs.js";
@@ -21,8 +21,8 @@ import { t as ke } from "./portal_keys-BL5sF4dO.js";
 import { t as Ae } from "./creation_port-CiZWBydV.js";
 import { t as je } from "./size_choice-BAuN1-V0.js";
 import { t as Me } from "./creation_planning-C6g_bYhA.js";
-import { t as Ne } from "./ZoomableImage-Cbe5YhaA.js";
-import { n as Pe, t as I } from "./SectionCard-Cv1FC_Nf.js";
+import { t as Ne } from "./ZoomableImage-DKrvwLVt.js";
+import { n as Pe, t as I } from "./SectionCard-DJAloEzJ.js";
 import { t as Fe } from "./SplitWorkspace-fT_evnrd.js";
 //#region ../../node_modules/.pnpm/lucide-vue-next@1.0.0_vue@3.5.40_typescript@6.0.3_/node_modules/lucide-vue-next/dist/esm/icons/layout-panel-top.js
 var Ie = x("layout-panel-top", [

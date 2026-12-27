@@ -12,7 +12,7 @@ import { c as ue, d as de, f as fe, i as pe, l as me, n as he, o as M, r as ge, 
 import { d as N } from "./chunks/vocabulary-XNuaU8OP.js";
 import { i as be, n as xe, t as Se } from "./chunks/vocabulary_import-CHzT2H8o.js";
 import { $ as Ce, C as we, F as P, G as Te, I as F, J as Ee, K as De, M as Oe, N as ke, R as Ae, S as je, W as Me, _ as Ne, a as Pe, ct as I, d as Fe, dt as L, et as Ie, g as Le, h as R, i as Re, it as ze, j as Be, lt as Ve, m as z, nt as B, rt as He, t as Ue, ut as We, v as V, x as Ge } from "./chunks/AppIcon-C7UkzpEV.js";
-import { A as Ke, C as qe, E as Je, M as Ye, N as Xe, O as Ze, P as Qe, S as $e, T as et, _ as tt, b as nt, f as rt, h as it, j as at, k as ot, p as st, t as ct, v as lt, w as ut, x as dt, y as ft } from "./chunks/stores-RVPvGwLL.js";
+import { A as Ke, C as qe, E as Je, M as Ye, N as Xe, O as Ze, P as Qe, S as $e, T as et, _ as tt, b as nt, f as rt, h as it, j as at, k as ot, p as st, t as ct, v as lt, w as ut, x as dt, y as ft } from "./chunks/stores-BU_oCCS7.js";
 import { n as pt, t as mt } from "./chunks/transaction-4zJ_8Os_.js";
 import { a as ht, c as gt, d as _t, i as vt, l as yt, n as bt, o as xt, r as St, s as Ct, t as wt, u as Tt } from "./chunks/image_store-C6ze2S_m.js";
 import { n as Et, t as H } from "./chunks/failure-S2VrEOWI.js";
@@ -20,7 +20,7 @@ import { r as Dt, t as Ot } from "./chunks/create_i18n-D0gNO6sG.js";
 import { c as kt, d as At, r as jt, t as Mt } from "./chunks/error_label-CYPxmRox.js";
 import { t as Nt } from "./chunks/image-BinLhiSR.js";
 import { a as Pt, c as Ft, i as It, r as Lt, s as Rt, t as zt } from "./chunks/portal_keys-BL5sF4dO.js";
-import { n as Bt, t as Vt } from "./chunks/use_shell_viewport-v5Fjjx7S.js";
+import { n as Bt, t as Vt } from "./chunks/use_shell_viewport-xWWr9ch7.js";
 import { t as Ht } from "./chunks/creation_port-CiZWBydV.js";
 import { t as Ut } from "./chunks/opening_port-CFwXS5qA.js";
 import { o as Wt, s as Gt } from "./chunks/analysis-CbEMhTxi.js";
@@ -2175,7 +2175,7 @@ var Yi = /* @__PURE__ */ we({
 		opening: {}
 	},
 	setup(e) {
-		let t = e, n = je(() => import("./chunks/ChatLayer-CD6xaCvL.js")), r = je(() => import("./chunks/StudioShell-BCAhsupk.js")), { t: i } = Re(), a = Xe() ?? Ye();
+		let t = e, n = je(() => import("./chunks/ChatLayer-BGtALGVO.js")), r = je(() => import("./chunks/StudioShell-BAr-I2zo.js")), { t: i } = Re(), a = Xe() ?? Ye();
 		Qe(a);
 		let o = ft(a), s = nt(a), c = dt(a), l = $e(a), u = et(a), d = ct(a), f = rt(a), p = Ki();
 		function m() {

@@ -734,24 +734,24 @@ var rt = {
 	}
 	function d(t) {
 		o += 1;
-		let n = t.action === void 0 ? e.value.find((e) => e.action === void 0 && e.title === t.title && e.description === t.description) : void 0, i = t.id ?? n?.id ?? `toast-${String(o)}-${String(Date.now())}`, a = t.duration_ms ?? 4e3;
-		l(i);
-		let s = {
-			id: i,
+		let n = (t.action === void 0 ? e.value.find((e) => e.action === void 0 && e.title === t.title && e.description === t.description) : void 0)?.id ?? t.id ?? `toast-${String(o)}-${String(Date.now())}`, i = t.duration_ms ?? 4e3;
+		l(n);
+		let a = {
+			id: n,
 			title: t.title,
 			...t.description === void 0 ? {} : { description: t.description },
 			tone: t.tone ?? "info",
-			duration_ms: a,
+			duration_ms: i,
 			...t.action === void 0 ? {} : { action: t.action },
 			created_at: Date.now()
 		};
-		if (e.value = [...e.value.filter((e) => e.id !== i), s], a > 0) {
+		if (e.value = [...e.value.filter((e) => e.id !== n), a], i > 0) {
 			let e = setTimeout(() => {
-				u(i);
-			}, a);
-			r.set(i, e);
+				u(n);
+			}, i);
+			r.set(n, e);
 		}
-		return i;
+		return n;
 	}
 	function f(e, t) {
 		return d({

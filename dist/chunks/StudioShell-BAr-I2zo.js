@@ -1,5 +1,5 @@
 import { A as e, C as t, D as n, F as r, I as i, K as a, L as o, R as s, S as c, W as l, _ as u, ct as d, d as f, dt as p, f as m, g as h, h as g, i as _, lt as v, m as y, n as b, nt as x, t as S, v as C, x as w } from "./AppIcon-C7UkzpEV.js";
-import { D as T, N as E, T as D, y as O } from "./stores-RVPvGwLL.js";
+import { D as T, N as E, T as D, y as O } from "./stores-BU_oCCS7.js";
 import { t as k } from "./error_label-CYPxmRox.js";
 import { z as A } from "./get-styles-D_VDS0kT.js";
 import { t as j } from "./_prop_utils-B3TEguok.js";
@@ -8,7 +8,7 @@ import { n as I, t as L } from "./route_nav-w5OiJmKu.js";
 import { t as R } from "./maximize-2-Crf4NhGb.js";
 import { n as z, t as B } from "./AppTooltip-DC7LdgfF.js";
 import { c as ee, n as te, o as ne, r as V } from "./portal_keys-BL5sF4dO.js";
-import { n as H, t as U } from "./use_shell_viewport-v5Fjjx7S.js";
+import { n as H, t as U } from "./use_shell_viewport-xWWr9ch7.js";
 import { n as W } from "./discard_guard-DBENvOmh.js";
 //#region ../../node_modules/.pnpm/lucide-vue-next@1.0.0_vue@3.5.40_typescript@6.0.3_/node_modules/lucide-vue-next/dist/esm/icons/feather.js
 var G = b("feather", [
@@ -124,7 +124,7 @@ var G = b("feather", [
 		controller: {}
 	},
 	setup(e) {
-		let t = c(() => import("./GalleryView-CtOvQySI.js")), n = c(() => import("./SettingsView-DTCiGIu3.js")), i = c(() => import("./AssetsView-DnBGK0D-.js")), a = c(() => import("./CreateView-0gwKjG30.js")), o = c(() => import("./OpeningView-CBrNNjPH.js"));
+		let t = c(() => import("./GalleryView-DMebMaPK.js")), n = c(() => import("./SettingsView-B_nLNunK.js")), i = c(() => import("./AssetsView-BFNr80D_.js")), a = c(() => import("./CreateView-CXb9A-3U.js")), o = c(() => import("./OpeningView-DQaZZ1WS.js"));
 		return (s, c) => e.state.route === "gallery" ? (r(), h(d(t), {
 			key: 0,
 			state: e.state,
@@ -473,7 +473,7 @@ var G = b("feather", [
 		"close"
 	],
 	setup(e, { emit: t }) {
-		let a = c(() => import("./ContextInspector-IEQ_g0dS.js")), o = c(() => import("./InspectorSheet-BNlnp3kR.js")), s = c(() => import("./MobileBottomNav-CooIFbYY.js")), f = e, m = t, { t: v } = _(), b = U(f.viewport), S = E(), T = S === void 0 ? null : O(S), k = S === void 0 ? null : D(S), A = n(ee, !1);
+		let a = c(() => import("./ContextInspector-D13E-2j1.js")), o = c(() => import("./InspectorSheet-DRzqT6Q9.js")), s = c(() => import("./MobileBottomNav-CooIFbYY.js")), f = e, m = t, { t: v } = _(), b = U(f.viewport), S = E(), T = S === void 0 ? null : O(S), k = S === void 0 ? null : D(S), A = n(ee, !1);
 		i(ne, !0);
 		let j = null;
 		i(W, (e) => (j = e, () => {

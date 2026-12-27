@@ -1,18 +1,18 @@
 import { c as e, l as t, n, p as r, s as i, u as a } from "./library_match-Bg-4HeCl.js";
 import { C as o, F as s, K as c, L as l, M as u, N as d, W as f, _ as p, b as m, c as h, ct as g, d as _, dt as v, f as y, g as b, h as x, i as S, l as C, lt as w, m as T, n as E, nt as D, rt as O, t as k, ut as A, v as j, w as M, x as N, y as P } from "./AppIcon-C7UkzpEV.js";
-import { D as F, T as I, b as L, x as R } from "./stores-RVPvGwLL.js";
+import { D as F, T as I, b as L, x as R } from "./stores-BU_oCCS7.js";
 import { t as z } from "./failure-S2VrEOWI.js";
 import { t as B } from "./error_label-CYPxmRox.js";
-import { i as ee, n as V, t as H } from "./StateSurface-Cca2GAQG.js";
-import { n as U, t as W } from "./AppTabs-CkidvFEt.js";
+import { i as ee, n as V, t as H } from "./StateSurface-BBic8gqj.js";
+import { n as U, t as W } from "./AppTabs-sNEoy1fx.js";
 import { t as te } from "./chevron-left-qfeHRLcb.js";
-import { t as G } from "./PromptCodeEditor-TMfpX0Zz.js";
+import { t as G } from "./PromptCodeEditor-DBpS8h1G.js";
 import { n as K, t as ne } from "./zoom-out-Dy5R3enL.js";
-import { a as q, i as J, r as re } from "./editors-DX0xTj2K.js";
+import { a as q, i as J, r as re } from "./editors-CuQtUeKD.js";
 import { t as ie } from "./layers-DkB4MYPf.js";
 import { t as ae } from "./maximize-2-Crf4NhGb.js";
 import { n as Y, t as oe } from "./AppInput-2_uuhLvA.js";
-import { r as X, t as se } from "./AppCheckbox-B0IU9Pi1.js";
+import { r as X, t as se } from "./AppCheckbox-afvCZqa-.js";
 import { n as Z, t as Q } from "./AppButton-9DvIzQbJ.js";
 import { t as ce } from "./sparkles-D9wmWwDs.js";
 import { n as le } from "./AppTooltip-DC7LdgfF.js";
@@ -24,10 +24,10 @@ import { t as me } from "./size_choice-BAuN1-V0.js";
 import { t as he } from "./host_image_icon-CySMeJr8.js";
 import { i as ge, n as _e } from "./keyboard-CvwNYkWK.js";
 import { r as ve, t as ye } from "./inpaint_session-CQ4E4JXj.js";
-import { t as be } from "./AppSwitch-BvWp0JF-.js";
-import { t as xe } from "./AppCollapsible-eOIejsq0.js";
-import { t as Se } from "./PromptTagChips-B4dnO6Iw.js";
-import { t as Ce } from "./ZoomableImage-Cbe5YhaA.js";
+import { t as be } from "./AppSwitch-CrrTNKDw.js";
+import { t as xe } from "./AppCollapsible-DgRnKPdX.js";
+import { t as Se } from "./PromptTagChips-ChEpzZeC.js";
+import { t as Ce } from "./ZoomableImage-DKrvwLVt.js";
 //#region ../../node_modules/.pnpm/lucide-vue-next@1.0.0_vue@3.5.40_typescript@6.0.3_/node_modules/lucide-vue-next/dist/esm/icons/brush.js
 var we = E("brush", [
 	["path", {

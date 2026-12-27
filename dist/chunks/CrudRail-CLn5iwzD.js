@@ -1,6 +1,6 @@
 import { C as e, F as t, H as n, L as r, R as i, _ as a, c as o, ct as s, d as c, dt as l, g as u, h as d, i as f, l as p, lt as m, m as h, n as g, t as _, v, x as y } from "./AppIcon-C7UkzpEV.js";
 import { r as b, t as x } from "./AppInput-2_uuhLvA.js";
-import { t as S } from "./AppCheckbox-B0IU9Pi1.js";
+import { t as S } from "./AppCheckbox-afvCZqa-.js";
 import { r as C } from "./PageHeader-BRi4r8Mh.js";
 //#region ../../node_modules/.pnpm/lucide-vue-next@1.0.0_vue@3.5.40_typescript@6.0.3_/node_modules/lucide-vue-next/dist/esm/icons/arrow-down.js
 var w = g("arrow-down", [["path", {

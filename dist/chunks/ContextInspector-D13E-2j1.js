@@ -1,5 +1,5 @@
 import { C as e, F as t, S as n, ct as r, d as i, dt as a, g as o, h as s, i as c, m as l, nt as u, t as d, ut as f, v as p, x as m } from "./AppIcon-C7UkzpEV.js";
-import { D as h, N as g, h as _ } from "./stores-RVPvGwLL.js";
+import { D as h, N as g, h as _ } from "./stores-BU_oCCS7.js";
 //#region src/ui/shell/ContextInspector.vue?vue&type=script&setup=true&lang.ts
 var v = ["aria-label"], y = [
 	"data-dragging",
@@ -16,7 +16,7 @@ var v = ["aria-label"], y = [
 	},
 	emits: ["resize", "close"],
 	setup(e, { emit: F }) {
-		let I = n(() => import("./ImageMetadataInspector-CJeJctZe.js").then((e) => e.n)), L = e, R = F, { t: z } = c(), B = u(!1), V = g(), H = V === void 0 ? null : _(V), U = l(() => {
+		let I = n(() => import("./ImageMetadataInspector-BHvSWt2j.js").then((e) => e.n)), L = e, R = F, { t: z } = c(), B = u(!1), V = g(), H = V === void 0 ? null : _(V), U = l(() => {
 			let e = L.selection?.record_id;
 			return e === void 0 || H === null ? null : H.records.find((t) => t.id === e) ?? null;
 		}), W = l(() => L.selection ? z("common.inspector.selection.kind_gallery_record") : null), G = l(() => L.selection?.record_id ?? null), K = l(() => ({ "--iw-inspector-w": `${String(q(L.width))}px` }));

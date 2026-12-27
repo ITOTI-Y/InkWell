@@ -5,19 +5,19 @@ import { i as a, t as o } from "./novelai_models-CXz0Nwhv.js";
 import { a as s, i as c, o as l, r as u, t as d } from "./server_inspection-Bb4xXPGT.js";
 import { n as f, r as p } from "./settings-CIR2i8D0.js";
 import { C as m, D as h, F as g, I as ee, K as _, L as v, M as y, N as b, S as x, U as S, W as C, _ as w, b as T, c as te, ct as E, d as D, dt as O, g as k, h as A, i as ne, j, l as re, lt as M, m as N, n as P, nt as F, o as ie, q as I, rt as ae, t as oe, ut as L, v as R, x as z, y as B, z as se } from "./AppIcon-C7UkzpEV.js";
-import { C as V, D as H, N as ce, T as le, b as ue, g as U, x as W, y as G } from "./stores-RVPvGwLL.js";
+import { C as V, D as H, N as ce, T as le, b as ue, g as U, x as W, y as G } from "./stores-BU_oCCS7.js";
 import { n as de } from "./failure-S2VrEOWI.js";
 import { t as K } from "./error_label-CYPxmRox.js";
-import { t as q } from "./NumberStepper-0dcv02M9.js";
-import { i as fe, n as J, p as pe, t as me } from "./StateSurface-Cca2GAQG.js";
-import { n as Y, t as he } from "./AppTabs-CkidvFEt.js";
+import { t as q } from "./NumberStepper-CDCeDAVJ.js";
+import { i as fe, n as J, p as pe, t as me } from "./StateSurface-BBic8gqj.js";
+import { n as Y, t as he } from "./AppTabs-sNEoy1fx.js";
 import { t as ge } from "./arrow-right-D3FQiuw4.js";
-import { A as _e, j as ve, t as ye } from "./PromptCodeEditor-TMfpX0Zz.js";
+import { A as _e, j as ve, t as ye } from "./PromptCodeEditor-DBpS8h1G.js";
 import { n as be, t as xe } from "./download-D3PJU17w.js";
 import { t as Se } from "./image-BinLhiSR.js";
-import { a as Ce, i as we, n as Te, r as Ee, t as De } from "./ImageSizeField-L5XkyaHc.js";
+import { a as Ce, i as we, n as Te, r as Ee, t as De } from "./ImageSizeField-zvvj7x09.js";
 import { r as Oe, t as X } from "./AppInput-2_uuhLvA.js";
-import { r as ke, t as Ae } from "./AppCheckbox-B0IU9Pi1.js";
+import { r as ke, t as Ae } from "./AppCheckbox-afvCZqa-.js";
 import { n as je, t as Z } from "./AppButton-9DvIzQbJ.js";
 import { n as Q, r as Me, t as Ne } from "./PageHeader-BRi4r8Mh.js";
 import { n as Pe, t as Fe } from "./workflow_target_label-BNss3rKH.js";
@@ -32,12 +32,12 @@ import { o as Ke, t as $ } from "./community_sources-C4za0BZn.js";
 import { f as qe, n as Je, x as Ye } from "./workflow_mapping-DUH99OgX.js";
 import { t as Xe } from "./catalog_url-B1GMOf5E.js";
 import { n as Ze, t as Qe } from "./novelai_request_defaults-DmL7r69j.js";
-import { t as $e } from "./AppSwitch-BvWp0JF-.js";
-import { t as et } from "./AppCollapsible-eOIejsq0.js";
-import { t as tt } from "./PromptTagChips-B4dnO6Iw.js";
+import { t as $e } from "./AppSwitch-CrrTNKDw.js";
+import { t as et } from "./AppCollapsible-DgRnKPdX.js";
+import { t as tt } from "./PromptTagChips-ChEpzZeC.js";
 import { n as nt } from "./discard_guard-DBENvOmh.js";
-import { t as rt } from "./ConfirmDialog-DVVdnLnR.js";
-import { n as it, t as at } from "./SectionCard-Cv1FC_Nf.js";
+import { t as rt } from "./ConfirmDialog-Bffoph4W.js";
+import { n as it, t as at } from "./SectionCard-DJAloEzJ.js";
 import { t as ot } from "./SplitWorkspace-fT_evnrd.js";
 //#region ../../node_modules/.pnpm/lucide-vue-next@1.0.0_vue@3.5.40_typescript@6.0.3_/node_modules/lucide-vue-next/dist/esm/icons/cable.js
 var st = P("cable", [
@@ -5534,7 +5534,7 @@ var ja = { class: "flex flex-col gap-2.5 rounded-xl border border-[var(--iw-hair
 		controller: {}
 	},
 	setup(e) {
-		let t = x(() => import("./DiagnosticsView-BFeX990R.js")), n = e, { t: r } = ne(), i = ce(), a = i === void 0 ? null : le(i), o = i === void 0 ? null : G(i), s = i === void 0 ? null : V(i), c = [
+		let t = x(() => import("./DiagnosticsView-Cl-BgqIs.js")), n = e, { t: r } = ne(), i = ce(), a = i === void 0 ? null : le(i), o = i === void 0 ? null : G(i), s = i === void 0 ? null : V(i), c = [
 			"illustration",
 			"providers",
 			"translation",

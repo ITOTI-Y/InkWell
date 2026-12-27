@@ -130,7 +130,7 @@ export const useToastStore = defineStore("toast", () => {
               item.description === options.description,
           )
         : undefined;
-    const id = options.id ?? repeated?.id ?? `toast-${String(sequence)}-${String(Date.now())}`;
+    const id = repeated?.id ?? options.id ?? `toast-${String(sequence)}-${String(Date.now())}`;
     const duration_ms = options.duration_ms ?? DEFAULT_TOAST_DURATION_MS;
     clear_dismiss_timer(id);
 

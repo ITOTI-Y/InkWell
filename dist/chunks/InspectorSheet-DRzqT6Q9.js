@@ -1,5 +1,5 @@
 import { C as e, F as t, M as n, S as r, W as i, _ as a, ct as o, d as s, dt as c, f as l, g as u, h as d, i as f, j as p, m, t as h, v as g, x as _ } from "./AppIcon-C7UkzpEV.js";
-import { D as v, N as y, h as b } from "./stores-RVPvGwLL.js";
+import { D as v, N as y, h as b } from "./stores-BU_oCCS7.js";
 import { i as x } from "./keyboard-CvwNYkWK.js";
 import { t as S } from "./use_portal_target-Dx9fTZMf.js";
 //#region src/ui/shell/InspectorSheet.vue?vue&type=script&setup=true&lang.ts
@@ -14,7 +14,7 @@ var C = ["aria-label"], w = { class: "iw-inspector-head" }, T = { class: "iw-car
 	},
 	emits: ["update:open"],
 	setup(e, { emit: I }) {
-		let L = r(() => import("./ImageMetadataInspector-CJeJctZe.js").then((e) => e.n)), R = e, z = I, { t: B } = f(), V = S(), H = y(), U = H === void 0 ? null : b(H), W = m(() => {
+		let L = r(() => import("./ImageMetadataInspector-BHvSWt2j.js").then((e) => e.n)), R = e, z = I, { t: B } = f(), V = S(), H = y(), U = H === void 0 ? null : b(H), W = m(() => {
 			let e = R.selection?.record_id;
 			return e === void 0 || U === null ? null : U.records.find((t) => t.id === e) ?? null;
 		});
