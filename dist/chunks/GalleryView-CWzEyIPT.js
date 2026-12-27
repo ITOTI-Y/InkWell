@@ -125,7 +125,7 @@ var Pe = w("image-off", [
 			m(s).footer ? (n(), k("footer", He, [l(t.$slots, "footer")])) : d("", !0)
 		], 14, Le)], 64));
 	}
-}), Y = ["aria-label"], X = { class: "iw-badge iw-badge--accent iw-badge--pill iw-num tc-tabular-nums" }, We = { class: "hidden sm:flex items-center gap-1.5" }, Z = { class: "flex sm:hidden items-center gap-1" }, Ge = /* @__PURE__ */ e({
+}), Y = ["aria-label"], X = { class: "iw-badge iw-badge--accent iw-badge--pill iw-num tc-tabular-nums" }, We = { class: "hidden sm:flex items-center gap-1.5" }, Ge = { class: "flex sm:hidden items-center gap-1" }, Ke = /* @__PURE__ */ e({
 	__name: "BulkActionBar",
 	props: {
 		selectedCountLabel: {},
@@ -205,7 +205,7 @@ var Pe = w("image-off", [
 					"pending"
 				])
 			]),
-			y("div", Z, [
+			y("div", Ge, [
 				A(B, {
 					icon: m(Ie),
 					size: "sm",
@@ -245,7 +245,7 @@ var Pe = w("image-off", [
 			}, null, 8, ["icon", "label"])
 		], 8, Y));
 	}
-}), Ke = 6, Q = "data-select-id";
+}), Z = 6, Q = "data-select-id";
 function qe(e, t, n, r, i) {
 	return e.left < r && e.right > t && e.top < i && e.bottom > n;
 }
@@ -282,7 +282,7 @@ function Je(e, t) {
 		n.value !== null && (r.value = {
 			x: e.clientX,
 			y: e.clientY
-		}, !i.value && Math.hypot(e.clientX - n.value.x, e.clientY - n.value.y) >= Ke && (i.value = !0), i.value && e.preventDefault());
+		}, !i.value && Math.hypot(e.clientX - n.value.x, e.clientY - n.value.y) >= Z && (i.value = !0), i.value && e.preventDefault());
 	}
 	function d() {
 		window.removeEventListener("pointermove", u), window.removeEventListener("pointerup", f), window.removeEventListener("pointercancel", d), n.value = null, r.value = null, i.value = !1;
@@ -352,16 +352,10 @@ var tt = [
 }, ot = {
 	key: 0,
 	class: "pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-4 text-center bg-[rgba(18,12,14,0.68)] backdrop-blur-xs text-[#f7ecea]"
-}, st = { class: "text-xs font-semibold" }, ct = { class: "iw-art-overlay-top flex-wrap pointer-events-none" }, lt = { class: "flex items-center gap-1.5 pointer-events-auto" }, ut = ["aria-pressed", "aria-label"], dt = ["aria-label"], ft = { class: "ml-auto flex items-center justify-end gap-1 flex-wrap pointer-events-none" }, pt = ["aria-label"], mt = {
-	key: 1,
-	class: "iw-art-pill shrink-0 whitespace-nowrap !bg-[rgba(182,46,42,0.86)] !text-[#fff6f5]"
-}, ht = {
-	key: 2,
-	class: "iw-art-pill shrink-0 whitespace-nowrap"
-}, gt = { class: "iw-art-scrim pointer-events-none" }, _t = { class: "min-w-0 flex flex-col gap-0.5" }, vt = { class: "text-[13px] font-medium leading-tight truncate" }, yt = { class: "iw-mono text-[11px] text-white/75 truncate" }, bt = {
+}, st = { class: "text-xs font-semibold" }, ct = { class: "iw-art-overlay-top flex-wrap pointer-events-none" }, lt = { class: "flex items-center gap-1.5 pointer-events-auto" }, ut = ["aria-pressed", "aria-label"], dt = ["aria-label"], ft = { class: "ml-auto flex items-center justify-end gap-1 flex-wrap pointer-events-none" }, pt = ["aria-label"], mt = ["aria-label"], ht = { class: "max-md:hidden" }, gt = ["aria-label"], _t = { class: "max-md:hidden" }, vt = { class: "iw-art-scrim pointer-events-none" }, yt = { class: "min-w-0 flex flex-col gap-0.5" }, bt = { class: "text-[13px] font-medium leading-tight truncate" }, xt = { class: "iw-mono text-[11px] text-white/75 truncate" }, St = {
 	key: 0,
 	class: "iw-art-pill shrink-0 whitespace-nowrap max-md:hidden"
-}, xt = /* @__PURE__ */ e({
+}, Ct = /* @__PURE__ */ e({
 	__name: "GalleryTile",
 	props: {
 		record: {},
@@ -473,11 +467,29 @@ var tt = [
 			}, [A(D, {
 				icon: m(_e),
 				size: 12
-			}, null, 8, ["icon"])], 8, pt)) : d("", !0), p.value ? (n(), k("span", mt, g(e.corruptedLabel), 1)) : h.value ? (n(), k("span", ht, g(e.detachedLabel), 1)) : d("", !0)])]),
-			y("div", gt, [y("div", _t, [y("span", vt, g(_.value), 1), y("span", yt, g(E.value), 1)]), j.value === null ? d("", !0) : (n(), k("span", bt, g(j.value), 1))])
+			}, null, 8, ["icon"])], 8, pt)) : d("", !0), p.value ? (n(), k("span", {
+				key: 1,
+				role: "img",
+				class: "iw-art-pill shrink-0 whitespace-nowrap !bg-[rgba(182,46,42,0.86)] !text-[#fff6f5]",
+				"aria-label": e.corruptedLabel
+			}, [A(D, {
+				icon: m(Ee),
+				size: 12,
+				class: "md:hidden"
+			}, null, 8, ["icon"]), y("span", ht, g(e.corruptedLabel), 1)], 8, mt)) : h.value ? (n(), k("span", {
+				key: 2,
+				role: "img",
+				class: "iw-art-pill shrink-0 whitespace-nowrap",
+				"aria-label": e.detachedLabel
+			}, [A(D, {
+				icon: m(he),
+				size: 12,
+				class: "md:hidden"
+			}, null, 8, ["icon"]), y("span", _t, g(e.detachedLabel), 1)], 8, gt)) : d("", !0)])]),
+			y("div", vt, [y("div", yt, [y("span", bt, g(_.value), 1), y("span", xt, g(E.value), 1)]), j.value === null ? d("", !0) : (n(), k("span", St, g(j.value), 1))])
 		], 14, tt));
 	}
-}), St = ["aria-label", "data-marquee"], Ct = 12, wt = 2, Tt = 640, Et = 800, Dt = /* @__PURE__ */ e({
+}), wt = ["aria-label", "data-marquee"], Tt = 12, Et = 2, Dt = 640, Ot = 800, kt = /* @__PURE__ */ e({
 	__name: "ImageGrid",
 	props: {
 		records: {},
@@ -535,11 +547,11 @@ var tt = [
 		}), c(() => {
 			p?.disconnect(), l.removeEventListener("scroll", b, { capture: !0 }), window.removeEventListener("resize", b), g !== null && cancelAnimationFrame(g);
 		});
-		let x = C(() => r.widthOverride ?? u.value), S = C(() => r.selectedIds.size > 0), w = C(() => x.value <= Tt ? wt : Math.max(2, Math.floor((x.value + Ct) / 200))), E = C(() => {
-			let e = w.value, t = Math.max(0, (x.value - Ct * (e - 1)) / e);
-			return $e(r.records, e).map((e) => et(e, t, Ct));
+		let x = C(() => r.widthOverride ?? u.value), S = C(() => r.selectedIds.size > 0), w = C(() => x.value <= Dt ? Et : Math.max(2, Math.floor((x.value + Tt) / 200))), E = C(() => {
+			let e = w.value, t = Math.max(0, (x.value - Tt * (e - 1)) / e);
+			return $e(r.records, e).map((e) => et(e, t, Tt));
 		}), D = C(() => Math.max(0, ...E.value.map((e) => e.height))), A = C(() => {
-			let e = f.value.top - Et, t = f.value.bottom + Et;
+			let e = f.value.top - Ot, t = f.value.bottom + Ot;
 			return E.value.map((n) => n.tiles.filter((n) => n.top + n.height >= e && n.top <= t));
 		});
 		return (t, r) => (n(), k("div", {
@@ -548,7 +560,7 @@ var tt = [
 			class: "relative flex w-full min-w-0 select-none",
 			style: O({
 				height: `${String(D.value)}px`,
-				gap: `${Ct}px`
+				gap: `${Tt}px`
 			}),
 			role: "list",
 			"aria-label": e.gridLabel,
@@ -568,7 +580,7 @@ var tt = [
 			key: r,
 			class: "relative flex-1 min-w-0 m-0 p-0 list-none",
 			role: "none"
-		}, [(n(!0), k(h, null, a(t, (t) => (n(), v(xt, {
+		}, [(n(!0), k(h, null, a(t, (t) => (n(), v(Ct, {
 			key: t.item.id,
 			role: "listitem",
 			style: O({
@@ -609,23 +621,23 @@ var tt = [
 			"onOpen",
 			"onPreview",
 			"onToggleSelect"
-		]))), 128))]))), 128))], 44, St));
+		]))), 128))]))), 128))], 44, wt));
 	}
-}), Ot = { class: "flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 shrink-0" }, kt = { class: "flex items-center gap-2.5 min-w-0" }, At = { class: "text-sm font-semibold truncate max-sm:hidden" }, jt = {
+}), At = { class: "flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 shrink-0" }, jt = { class: "flex items-center gap-2.5 min-w-0" }, Mt = { class: "text-sm font-semibold truncate max-sm:hidden" }, Nt = {
 	key: 0,
 	class: "iw-badge iw-mono !bg-white/12 !text-[#f4f2ec]"
-}, Mt = { class: "flex items-center gap-1.5 flex-wrap justify-end shrink-0" }, Nt = ["aria-label", "disabled"], Pt = ["aria-label"], Ft = ["aria-label", "disabled"], It = ["aria-label", "aria-pressed"], Lt = { class: "hidden sm:inline" }, Rt = ["aria-label"], zt = ["aria-pressed", "aria-label"], Bt = { class: "flex flex-1 min-h-0 overflow-hidden" }, Vt = ["aria-label"], Ht = ["src"], Ut = {
+}, Pt = { class: "flex items-center gap-1.5 flex-wrap justify-end shrink-0" }, Ft = ["aria-label", "disabled"], It = ["aria-label"], Lt = ["aria-label", "disabled"], Rt = ["aria-label", "aria-pressed"], zt = { class: "hidden sm:inline" }, Bt = ["aria-label"], Vt = ["aria-pressed", "aria-label"], Ht = { class: "flex flex-1 min-h-0 overflow-hidden" }, Ut = ["aria-label"], Wt = ["src"], Gt = {
 	key: 1,
 	class: "flex flex-col items-center justify-center gap-2 p-8 rounded-[var(--iw-r-card)] bg-white/5 text-white/75 text-sm"
-}, Wt = {
+}, Kt = {
 	key: 2,
 	class: "iw-skeleton-block w-64 h-64 rounded-[var(--iw-r-art)] animate-pulse",
 	"data-testid": "preview-skeleton",
 	"aria-hidden": "true"
-}, Gt = ["aria-label"], Kt = {
+}, qt = ["aria-label"], Jt = {
 	key: 0,
 	class: "hidden md:flex flex-col w-[360px] shrink-0 border-l border-[var(--iw-hairline)] bg-[var(--iw-surface)] text-[var(--iw-text)] overflow-y-auto p-4"
-}, $ = 1, qt = 4, Jt = .25, Yt = /* @__PURE__ */ e({
+}, $ = 1, Yt = 4, Xt = .25, Zt = /* @__PURE__ */ e({
 	__name: "ImagePreviewDialog",
 	props: {
 		open: { type: Boolean },
@@ -649,14 +661,14 @@ var tt = [
 			M.value = $, N.value = 0, P.value = 0, F.value = !1;
 		}
 		function z(e) {
-			let t = Math.min(qt, Math.max($, Math.round(e * 100) / 100));
+			let t = Math.min(Yt, Math.max($, Math.round(e * 100) / 100));
 			M.value = t, t <= $ && (N.value = 0, P.value = 0);
 		}
 		u(() => [a.open, a.record?.id], () => {
 			R();
 		});
 		function he(e) {
-			a.open && (e.preventDefault(), z(M.value + (e.deltaY < 0 ? Jt : -.25)));
+			a.open && (e.preventDefault(), z(M.value + (e.deltaY < 0 ? Xt : -.25)));
 		}
 		function ge(e) {
 			if (M.value <= $ || e.button !== 0) return;
@@ -671,7 +683,7 @@ var tt = [
 			F.value = !1;
 		}
 		function B(e) {
-			!a.open || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || Ae(e) || (e.key === "ArrowLeft" && a.hasPrevious ? (e.preventDefault(), s("previous")) : e.key === "ArrowRight" && a.hasNext ? (e.preventDefault(), s("next")) : e.key === "+" || e.key === "=" ? (e.preventDefault(), z(M.value + Jt)) : e.key === "-" ? (e.preventDefault(), z(M.value - Jt)) : e.key === "0" && (e.preventDefault(), R()));
+			!a.open || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || Ae(e) || (e.key === "ArrowLeft" && a.hasPrevious ? (e.preventDefault(), s("previous")) : e.key === "ArrowRight" && a.hasNext ? (e.preventDefault(), s("next")) : e.key === "+" || e.key === "=" ? (e.preventDefault(), z(M.value + Xt)) : e.key === "-" ? (e.preventDefault(), z(M.value - Xt)) : e.key === "0" && (e.preventDefault(), R()));
 		}
 		o(ke(B));
 		let V = C(() => `${String(Math.round(M.value * 100))}%`), H = C(() => ({ transform: `translate3d(${String(N.value)}px, ${String(P.value)}px, 0) scale(${String(M.value)})` })), U = C(() => a.currentIndex < 0 || a.totalCount <= 0 ? "" : `${String(a.currentIndex + 1)} / ${String(a.totalCount)}`), Ce = C(() => {
@@ -705,33 +717,33 @@ var tt = [
 							default: i(() => [f(g(m(c)("gallery.metadata_inspector.title")), 1)]),
 							_: 1
 						}),
-						e.record ? (n(), k(h, { key: 0 }, [y("header", Ot, [y("div", kt, [y("strong", At, g(Ce.value), 1), U.value === "" ? d("", !0) : (n(), k("span", jt, g(U.value), 1))]), y("div", Mt, [
+						e.record ? (n(), k(h, { key: 0 }, [y("header", At, [y("div", jt, [y("strong", Mt, g(Ce.value), 1), U.value === "" ? d("", !0) : (n(), k("span", Nt, g(U.value), 1))]), y("div", Pt, [
 							y("button", {
 								type: "button",
 								class: "inline-flex items-center justify-center h-9 px-2.5 rounded-[10px] border border-white/15 bg-white/8 text-[#f5f3ee] hover:bg-white/16 transition-colors",
 								"aria-label": m(c)("gallery.preview.zoom_out"),
 								disabled: M.value <= $,
-								onClick: r[0] ||= (e) => z(M.value - Jt)
+								onClick: r[0] ||= (e) => z(M.value - Xt)
 							}, [A(D, {
 								icon: m(pe),
 								size: 15
-							}, null, 8, ["icon"])], 8, Nt),
+							}, null, 8, ["icon"])], 8, Ft),
 							y("button", {
 								type: "button",
 								class: "inline-flex items-center justify-center h-9 px-2.5 rounded-[10px] border border-white/15 bg-white/8 text-[#f5f3ee] hover:bg-white/16 iw-mono text-xs font-medium transition-colors",
 								"aria-label": m(c)("gallery.preview.zoom_reset"),
 								onClick: R
-							}, g(V.value), 9, Pt),
+							}, g(V.value), 9, It),
 							y("button", {
 								type: "button",
 								class: "inline-flex items-center justify-center h-9 px-2.5 rounded-[10px] border border-white/15 bg-white/8 text-[#f5f3ee] hover:bg-white/16 transition-colors",
 								"aria-label": m(c)("gallery.preview.zoom_in"),
-								disabled: M.value >= qt,
-								onClick: r[1] ||= (e) => z(M.value + Jt)
+								disabled: M.value >= Yt,
+								onClick: r[1] ||= (e) => z(M.value + Xt)
 							}, [A(D, {
 								icon: m(W),
 								size: 15
-							}, null, 8, ["icon"])], 8, Ft),
+							}, null, 8, ["icon"])], 8, Lt),
 							y("button", {
 								type: "button",
 								class: S(["inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[10px] border text-xs font-medium transition-colors", e.record.pinned ? "bg-[var(--iw-accent)] text-[var(--iw-on-accent)] border-transparent" : "border-white/15 bg-white/8 text-[#f5f3ee] hover:bg-white/16"]),
@@ -741,7 +753,7 @@ var tt = [
 							}, [A(D, {
 								icon: e.record.pinned ? m(Se) : m(_e),
 								size: 15
-							}, null, 8, ["icon"]), y("span", Lt, g(e.record.pinned ? m(c)("gallery.unpin_action") : m(c)("gallery.pin_action")), 1)], 10, It),
+							}, null, 8, ["icon"]), y("span", zt, g(e.record.pinned ? m(c)("gallery.unpin_action") : m(c)("gallery.pin_action")), 1)], 10, Rt),
 							y("button", {
 								type: "button",
 								class: "hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[10px] border border-white/15 bg-white/8 text-[#f5f3ee] hover:bg-white/16 text-xs font-medium transition-colors",
@@ -750,7 +762,7 @@ var tt = [
 							}, [A(D, {
 								icon: m(me),
 								size: 15
-							}, null, 8, ["icon"]), y("span", null, g(m(c)("gallery.download_action")), 1)], 8, Rt),
+							}, null, 8, ["icon"]), y("span", null, g(m(c)("gallery.download_action")), 1)], 8, Bt),
 							y("button", {
 								type: "button",
 								class: S(["hidden md:inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[10px] border text-xs font-medium transition-colors", I.value ? "bg-white/20 border-white/30 text-white" : "border-white/15 bg-white/8 text-[#f5f3ee] hover:bg-white/16"]),
@@ -760,7 +772,7 @@ var tt = [
 							}, [A(D, {
 								icon: m(Fe),
 								size: 15
-							}, null, 8, ["icon"]), y("span", null, g(m(c)("gallery.preview.toggle_inspector")), 1)], 10, zt),
+							}, null, 8, ["icon"]), y("span", null, g(m(c)("gallery.preview.toggle_inspector")), 1)], 10, Vt),
 							A(m(ue), {
 								class: "inline-flex items-center justify-center w-9 h-9 rounded-[10px] border border-white/15 bg-white/8 text-[#f5f3ee] hover:bg-white/16 transition-colors",
 								"aria-label": m(c)("common.actions.close")
@@ -771,7 +783,7 @@ var tt = [
 								}, null, 8, ["icon"])]),
 								_: 1
 							}, 8, ["aria-label"])
-						])]), y("div", Bt, [y("div", {
+						])]), y("div", Ht, [y("div", {
 							class: "relative flex-1 min-w-0 flex items-center justify-center overflow-hidden p-4 select-none",
 							onWheel: he
 						}, [
@@ -784,7 +796,7 @@ var tt = [
 							}, [A(D, {
 								icon: m(de),
 								size: 20
-							}, null, 8, ["icon"])], 8, Vt)) : d("", !0),
+							}, null, 8, ["icon"])], 8, Ut)) : d("", !0),
 							y("div", {
 								class: S(["max-w-full max-h-full flex items-center justify-center", [M.value > $ ? F.value ? "cursor-grabbing" : "cursor-grab" : "cursor-zoom-in", !F.value && "transition-transform duration-150"]]),
 								style: O(H.value),
@@ -800,10 +812,10 @@ var tt = [
 								draggable: "false",
 								class: "max-w-[min(86vw,1080px)] max-h-[82dvh] object-contain rounded-[var(--iw-r-art)] shadow-2xl",
 								decoding: "async"
-							}, null, 8, Ht)) : m(ee) === "error" ? (n(), k("div", Ut, [A(D, {
+							}, null, 8, Wt)) : m(ee) === "error" ? (n(), k("div", Gt, [A(D, {
 								icon: m(Pe),
 								size: 24
-							}, null, 8, ["icon"]), y("span", null, g(m(c)("gallery.thumbnail_failed")), 1)])) : (n(), k("div", Wt))], 38),
+							}, null, 8, ["icon"]), y("span", null, g(m(c)("gallery.thumbnail_failed")), 1)])) : (n(), k("div", Kt))], 38),
 							e.hasNext ? (n(), k("button", {
 								key: 1,
 								type: "button",
@@ -813,8 +825,8 @@ var tt = [
 							}, [A(D, {
 								icon: m(fe),
 								size: 20
-							}, null, 8, ["icon"])], 8, Gt)) : d("", !0)
-						], 32), I.value ? (n(), k("aside", Kt, [A(xe, {
+							}, null, 8, ["icon"])], 8, qt)) : d("", !0)
+						], 32), I.value ? (n(), k("aside", Jt, [A(xe, {
 							record: e.record,
 							"read-bytes": e.readBytes,
 							"show-preview": !1,
@@ -828,20 +840,20 @@ var tt = [
 			_: 1
 		}, 8, ["open", "onInteractOutside"]));
 	}
-}), Xt = {
+}), Qt = {
 	class: "iw-gallery-shell",
 	"data-testid": "gallery-view"
-}, Zt = { class: "iw-gallery-canvas" }, Qt = ["aria-label"], $t = { class: "flex items-center flex-wrap gap-2.5 min-w-0" }, en = { class: "flex-1 basis-[220px] min-w-[160px] max-md:basis-full" }, tn = { class: "w-[152px] max-md:flex-1 max-md:basis-[calc(50%-5px)] min-w-[124px]" }, nn = { class: "w-[144px] max-md:flex-1 max-md:basis-[calc(50%-5px)] min-w-[120px]" }, rn = { class: "w-[156px] max-md:flex-1 max-md:basis-full min-w-[126px]" }, an = { class: "flex items-center justify-between flex-wrap gap-2.5 min-w-0" }, on = { class: "flex items-center flex-wrap gap-2 min-w-0" }, sn = ["aria-pressed"], cn = { class: "iw-badge iw-badge--pill iw-num tc-tabular-nums" }, ln = {
+}, $t = { class: "iw-gallery-canvas" }, en = ["aria-label"], tn = { class: "flex items-center flex-wrap gap-2.5 min-w-0" }, nn = { class: "flex-1 basis-[220px] min-w-[160px] max-md:basis-full" }, rn = { class: "w-[152px] max-md:flex-1 max-md:basis-[calc(50%-5px)] min-w-[124px]" }, an = { class: "w-[144px] max-md:flex-1 max-md:basis-[calc(50%-5px)] min-w-[120px]" }, on = { class: "w-[156px] max-md:flex-1 max-md:basis-full min-w-[126px]" }, sn = { class: "flex items-center justify-between flex-wrap gap-2.5 min-w-0" }, cn = { class: "flex items-center flex-wrap gap-2 min-w-0" }, ln = ["aria-pressed"], un = { class: "iw-badge iw-badge--pill iw-num tc-tabular-nums" }, dn = {
 	key: 0,
-	class: "flex items-center gap-3 px-3 py-1.5 rounded-[var(--iw-r-control)] bg-[var(--iw-sunken)] border border-[var(--iw-hairline)] max-md:w-full max-md:justify-between min-w-0",
+	class: "flex items-center gap-3 px-3 py-1.5 rounded-[var(--iw-r-control)] bg-[var(--iw-sunken)] border border-[var(--iw-hairline)] max-md:w-full max-md:flex-wrap max-md:justify-between max-md:gap-y-1.5 min-w-0",
 	"data-testid": "gallery-cache-meter"
-}, un = { class: "text-xs text-[var(--iw-text-muted)] whitespace-nowrap" }, dn = {
-	class: "iw-meter-track w-24 max-md:flex-1 shrink-0",
+}, fn = { class: "text-xs text-[var(--iw-text-muted)] whitespace-nowrap" }, pn = {
+	class: "iw-meter-track w-24 max-md:order-last max-md:w-full shrink-0",
 	"aria-hidden": "true"
-}, fn = { class: "text-xs font-semibold text-[var(--iw-text-secondary)] iw-mono tc-tabular-nums whitespace-nowrap" }, pn = {
+}, mn = { class: "text-xs font-semibold text-[var(--iw-text-secondary)] iw-mono tc-tabular-nums whitespace-nowrap" }, hn = {
 	class: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 w-full",
 	"aria-hidden": "true"
-}, mn = { class: "iw-row justify-center" }, hn = { class: "iw-stack iw-stack--sm" }, gn = { class: "flex items-center justify-between flex-wrap gap-3 p-4 rounded-[var(--iw-r-card)] bg-[var(--iw-sunken)] border border-dashed border-[var(--iw-border-hover)]" }, _n = { class: "min-w-0" }, vn = { class: "block text-[13.5px] font-medium text-[var(--iw-text)]" }, yn = "all", bn = /* @__PURE__ */ e({
+}, gn = { class: "iw-row justify-center" }, _n = { class: "iw-stack iw-stack--sm" }, vn = { class: "flex items-center justify-between flex-wrap gap-3 p-4 rounded-[var(--iw-r-card)] bg-[var(--iw-sunken)] border border-dashed border-[var(--iw-border-hover)]" }, yn = { class: "min-w-0" }, bn = { class: "block text-[13.5px] font-medium text-[var(--iw-text)]" }, xn = "all", Sn = /* @__PURE__ */ e({
 	__name: "GalleryView",
 	props: {
 		state: {},
@@ -850,7 +862,7 @@ var tt = [
 	},
 	setup(e) {
 		let r = e, { t: o, locale: s } = b(), c = M(), l = P(), _ = N(), w = ee(), j = ge(), te = t(Oe, !1), ne = C(() => [{
-			value: yn,
+			value: xn,
 			label: o("gallery.filters.all_providers")
 		}, ...c.available_providers.map((e) => ({
 			value: e,
@@ -889,7 +901,7 @@ var tt = [
 				value: "corrupted",
 				label: o("gallery.filters.status_corrupted")
 			}
-		]), oe = C(() => c.search_query.trim() !== "" || c.provider_filter !== yn || c.time_filter !== "all" || c.status_filter !== "all"), se = C(() => c.records.filter((e) => e.pinned).length), ce = C(() => c.records.filter((e) => e.corrupted).length), ue = C(() => c.records.filter((e) => !e.corrupted && (e.detached_from_message || e.quarantined)).length), de = C(() => o("gallery.summary", {
+		]), oe = C(() => c.search_query.trim() !== "" || c.provider_filter !== xn || c.time_filter !== "all" || c.status_filter !== "all"), se = C(() => c.records.filter((e) => e.pinned).length), ce = C(() => c.records.filter((e) => e.corrupted).length), ue = C(() => c.records.filter((e) => !e.corrupted && (e.detached_from_message || e.quarantined)).length), de = C(() => o("gallery.summary", {
 			total: c.records.length,
 			pinned: se.value,
 			detached: ue.value,
@@ -988,13 +1000,13 @@ var tt = [
 			});
 			J.value = !1, n && (K.value = !1, q.value = "", w.success(o("gallery.selection.tag_applied", { n: e.length })));
 		}
-		let Y = T(!1), X = T(null), We = T(""), Z = T(""), Ke = T(!1), Q = T(!1), qe = T(null);
+		let Y = T(!1), X = T(null), We = T(""), Ge = T(""), Z = T(!1), Q = T(!1), qe = T(null);
 		function Je(e) {
 			let t = e.target;
 			X.value = t.files?.[0] ?? null;
 		}
 		function Ye() {
-			X.value = null, We.value = "", Z.value = "", Ke.value = !1, Y.value = !0;
+			X.value = null, We.value = "", Ge.value = "", Z.value = !1, Y.value = !0;
 		}
 		async function Xe() {
 			let e = X.value;
@@ -1006,7 +1018,7 @@ var tt = [
 						w.error(o("gallery.import.failed", { reason: o("gallery.import.unsupported") }));
 						return;
 					}
-					let i = z(n), a = Z.value.split(/[,，、]/u).map((e) => e.trim()).filter((e) => e !== ""), s = i?.steps ? Number.parseInt(i.steps, 10) : null, l = await c.import_image({
+					let i = z(n), a = Ge.value.split(/[,，、]/u).map((e) => e.trim()).filter((e) => e !== ""), s = i?.steps ? Number.parseInt(i.steps, 10) : null, l = await c.import_image({
 						bytes: n,
 						media_type: r,
 						...i === null ? {} : { provider_id: i.source },
@@ -1019,7 +1031,7 @@ var tt = [
 						steps: s !== null && Number.isFinite(s) ? s : null,
 						sampler: i?.sampler ?? null
 					});
-					Ke.value && await c.pin(l.id, !0), Y.value = !1, c.select_record(l.id, !0), w.success(o("gallery.import.success"));
+					Z.value && await c.pin(l.id, !0), Y.value = !1, c.select_record(l.id, !0), w.success(o("gallery.import.success"));
 				} catch (e) {
 					w.error(o("gallery.import.failed", { reason: I(o, e) }));
 				} finally {
@@ -1037,8 +1049,8 @@ var tt = [
 			}
 		}
 		let Qe = C(() => l.loading.has("gallery") || r.state?.loading.has("gallery") === !0), $e = C(() => Qe.value ? "loading" : c.filtered_records.length === 0 ? "empty" : "ready");
-		return (t, r) => (n(), k("div", Xt, [
-			y("div", Zt, [
+		return (t, r) => (n(), k("div", Qt, [
+			y("div", $t, [
 				A(m(we), {
 					title: m(o)("nav.gallery"),
 					subtitle: de.value
@@ -1067,8 +1079,8 @@ var tt = [
 				y("section", {
 					class: "iw-card !p-3.5 !gap-3 shrink-0",
 					"aria-label": m(o)("gallery.filters.title")
-				}, [y("div", $t, [
-					y("div", en, [A(V, {
+				}, [y("div", tn, [
+					y("div", nn, [A(V, {
 						modelValue: m(c).search_query,
 						"onUpdate:modelValue": r[0] ||= (e) => m(c).search_query = e,
 						type: "search",
@@ -1082,7 +1094,7 @@ var tt = [
 						"placeholder",
 						"aria-label"
 					])]),
-					y("div", tn, [(n(), v(L, {
+					y("div", rn, [(n(), v(L, {
 						key: `provider-${m(s)}`,
 						"model-value": m(c).provider_filter,
 						options: ne.value,
@@ -1098,7 +1110,7 @@ var tt = [
 						"placeholder",
 						"aria-label"
 					]))]),
-					y("div", nn, [(n(), v(L, {
+					y("div", an, [(n(), v(L, {
 						key: `time-${m(s)}`,
 						"model-value": m(c).time_filter,
 						options: re.value,
@@ -1114,7 +1126,7 @@ var tt = [
 						"placeholder",
 						"aria-label"
 					]))]),
-					y("div", rn, [(n(), v(L, {
+					y("div", on, [(n(), v(L, {
 						key: `status-${m(s)}`,
 						"model-value": m(c).status_filter,
 						options: ae.value,
@@ -1130,7 +1142,7 @@ var tt = [
 						"placeholder",
 						"aria-label"
 					]))])
-				]), y("div", an, [y("div", on, [
+				]), y("div", sn, [y("div", cn, [
 					y("button", {
 						type: "button",
 						class: S(["iw-chip", m(c).status_filter === "pinned" && "is-active"]),
@@ -1140,8 +1152,8 @@ var tt = [
 					}, [A(D, {
 						icon: m(_e),
 						size: 14
-					}, null, 8, ["icon"]), f(" " + g(m(o)("gallery.filters.pinned_only_label")), 1)], 10, sn),
-					y("span", cn, g(m(o)("gallery.filters.summary", {
+					}, null, 8, ["icon"]), f(" " + g(m(o)("gallery.filters.pinned_only_label")), 1)], 10, ln),
+					y("span", un, g(m(o)("gallery.filters.summary", {
 						shown: m(c).filtered_records.length,
 						total: m(c).records.length
 					})), 1),
@@ -1154,26 +1166,26 @@ var tt = [
 						"data-testid": "gallery-reset-filters",
 						onClick: r[4] ||= (e) => m(c).reset_filters()
 					}, null, 8, ["icon", "label"])) : d("", !0)
-				]), pe.value ? (n(), k("div", ln, [
-					y("span", un, g(m(o)("gallery.cache_occupancy.label")), 1),
-					y("div", dn, [y("div", {
+				]), pe.value ? (n(), k("div", dn, [
+					y("span", fn, g(m(o)("gallery.cache_occupancy.label")), 1),
+					y("div", pn, [y("div", {
 						class: "iw-meter-fill",
 						style: O({ width: `${String(Math.max(2, Math.round(pe.value.fraction * 100)))}%` })
 					}, null, 4)]),
-					y("span", fn, g(pe.value.label), 1)
-				])) : d("", !0)])], 8, Qt),
+					y("span", mn, g(pe.value.label), 1)
+				])) : d("", !0)])], 8, en),
 				A(le, {
 					status: $e.value,
 					"empty-title": m(c).records.length === 0 ? m(o)("gallery.empty_title") : m(o)("common.labels.no_match"),
 					"empty-message": m(c).records.length === 0 ? m(o)("gallery.empty_description") : m(o)("gallery.filters.no_match_hint"),
 					"min-height": "240px"
 				}, {
-					skeleton: i(() => [y("div", pn, [(n(), k(h, null, a(12, (e) => y("div", {
+					skeleton: i(() => [y("div", hn, [(n(), k(h, null, a(12, (e) => y("div", {
 						key: e,
 						class: "iw-skeleton-block aspect-[3/4] rounded-[var(--iw-r-art)] animate-pulse",
 						"data-testid": "gallery-skeleton-tile"
 					})), 64))])]),
-					action: i(() => [y("div", mn, [oe.value ? (n(), v(H, {
+					action: i(() => [y("div", gn, [oe.value ? (n(), v(H, {
 						key: 0,
 						icon: m(R),
 						label: m(o)("gallery.filters.reset"),
@@ -1187,7 +1199,7 @@ var tt = [
 						size: "sm",
 						onClick: Ye
 					}, null, 8, ["icon", "label"])])]),
-					default: i(() => [A(Dt, {
+					default: i(() => [A(kt, {
 						records: m(c).filtered_records,
 						"selected-ids": m(c).checked_ids,
 						"active-id": m(l).inspector_open ? m(c).selected_record_id : null,
@@ -1249,7 +1261,7 @@ var tt = [
 				"title",
 				"close-label"
 			])),
-			m(c).checked_ids.size > 0 ? (n(), v(Ge, {
+			m(c).checked_ids.size > 0 ? (n(), v(Ke, {
 				key: 1,
 				"selected-count-label": he.value,
 				"select-all-label": m(o)("common.actions.select_all"),
@@ -1277,7 +1289,7 @@ var tt = [
 				"clear-label",
 				"can-detach"
 			])) : d("", !0),
-			A(Yt, {
+			A(Zt, {
 				open: m(c).preview_record !== null,
 				record: m(c).preview_record,
 				"current-index": G.value,
@@ -1365,9 +1377,9 @@ var tt = [
 					"pending",
 					"disabled"
 				])]),
-				default: i(() => [y("div", hn, [
-					y("div", gn, [
-						y("div", _n, [y("strong", vn, g(X.value?.name ?? m(o)("gallery.import.no_file")), 1), r[32] ||= y("span", { class: "iw-hint" }, "PNG / WebP / JPEG", -1)]),
+				default: i(() => [y("div", _n, [
+					y("div", vn, [
+						y("div", yn, [y("strong", bn, g(X.value?.name ?? m(o)("gallery.import.no_file")), 1), r[32] ||= y("span", { class: "iw-hint" }, "PNG / WebP / JPEG", -1)]),
 						y("input", {
 							ref_key: "import_file_input",
 							ref: qe,
@@ -1400,8 +1412,8 @@ var tt = [
 					A(U, { label: m(o)("gallery.import.tags_label") }, {
 						default: i(({ fieldId: e }) => [A(V, {
 							id: e,
-							modelValue: Z.value,
-							"onUpdate:modelValue": r[27] ||= (e) => Z.value = e,
+							modelValue: Ge.value,
+							"onUpdate:modelValue": r[27] ||= (e) => Ge.value = e,
 							placeholder: m(o)("gallery.import.tags_placeholder")
 						}, null, 8, [
 							"id",
@@ -1411,8 +1423,8 @@ var tt = [
 						_: 1
 					}, 8, ["label"]),
 					A(je, {
-						modelValue: Ke.value,
-						"onUpdate:modelValue": r[28] ||= (e) => Ke.value = e,
+						modelValue: Z.value,
+						"onUpdate:modelValue": r[28] ||= (e) => Z.value = e,
 						label: m(o)("gallery.import.pin_label")
 					}, null, 8, ["modelValue", "label"])
 				])]),
@@ -1427,4 +1439,4 @@ var tt = [
 	}
 });
 //#endregion
-export { bn as default };
+export { Sn as default };

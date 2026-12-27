@@ -124,7 +124,7 @@ var G = b("feather", [
 		controller: {}
 	},
 	setup(e) {
-		let t = c(() => import("./GalleryView-Drhkf0yy.js")), n = c(() => import("./SettingsView-UamYf0wS.js")), i = c(() => import("./AssetsView-DI8cK723.js")), a = c(() => import("./CreateView-RhqUVN_N.js")), o = c(() => import("./OpeningView-iSPCLsCq.js"));
+		let t = c(() => import("./GalleryView-CWzEyIPT.js")), n = c(() => import("./SettingsView-UamYf0wS.js")), i = c(() => import("./AssetsView-DI8cK723.js")), a = c(() => import("./CreateView-RhqUVN_N.js")), o = c(() => import("./OpeningView-iSPCLsCq.js"));
 		return (s, c) => e.state.route === "gallery" ? (r(), h(d(t), {
 			key: 0,
 			state: e.state,

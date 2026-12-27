@@ -51,6 +51,25 @@ test.describe("Studio overflow: zh-CN at the narrowest viewport", () => {
   }
 });
 
+test.describe("Studio overflow: every settings tab at the narrowest viewport", () => {
+  for (const locale of ["en", "zh-CN"] as const) {
+    test(`settings tabs (${locale}): no overflow, overlap, or clipped text`, async ({ page }) => {
+      await goto_studio(page, { viewport: MOBILE_SMALL, scenario: "full", locale });
+      await navigate_to_route(page, "settings", locale);
+      const tabs = page.getByTestId("settings-view").getByRole("tablist").first().getByRole("tab");
+      const names = await tabs.allInnerTexts();
+      expect(names.length).toBeGreaterThan(1);
+      for (const [index, name] of names.entries()) {
+        await tabs.nth(index).click();
+        await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
+        await page.waitForTimeout(150);
+        const findings = await run_all_layout_checks(page);
+        expect(findings, `${name}: ${JSON.stringify(findings, null, 2)}`).toEqual([]);
+      }
+    });
+  }
+});
+
 test.describe("Studio overflow: dark mode at the widest viewport", () => {
   const viewport = DESKTOP_LARGE;
   for (const route of ROUTES) {

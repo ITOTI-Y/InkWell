@@ -502,13 +502,16 @@ const grid_status = computed(() => {
 
           <div
             v-if="cache_occupancy"
-            class="flex items-center gap-3 px-3 py-1.5 rounded-[var(--iw-r-control)] bg-[var(--iw-sunken)] border border-[var(--iw-hairline)] max-md:w-full max-md:justify-between min-w-0"
+            class="flex items-center gap-3 px-3 py-1.5 rounded-[var(--iw-r-control)] bg-[var(--iw-sunken)] border border-[var(--iw-hairline)] max-md:w-full max-md:flex-wrap max-md:justify-between max-md:gap-y-1.5 min-w-0"
             data-testid="gallery-cache-meter"
           >
             <span class="text-xs text-[var(--iw-text-muted)] whitespace-nowrap">
               {{ t("gallery.cache_occupancy.label") }}
             </span>
-            <div class="iw-meter-track w-24 max-md:flex-1 shrink-0" aria-hidden="true">
+            <div
+              class="iw-meter-track w-24 max-md:order-last max-md:w-full shrink-0"
+              aria-hidden="true"
+            >
               <div
                 class="iw-meter-fill"
                 :style="{

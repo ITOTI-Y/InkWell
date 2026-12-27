@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertTriangle, Check, ImageOff, Pin, ZoomIn } from "lucide-vue-next";
+import { AlertTriangle, Check, ImageOff, Pin, Unlink, ZoomIn } from "lucide-vue-next";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -193,12 +193,21 @@ onBeforeUnmount(() => {
         </span>
         <span
           v-if="is_corrupted"
+          role="img"
           class="iw-art-pill shrink-0 whitespace-nowrap !bg-[rgba(182,46,42,0.86)] !text-[#fff6f5]"
+          :aria-label="corruptedLabel"
         >
-          {{ corruptedLabel }}
+          <AppIcon :icon="AlertTriangle" :size="12" class="md:hidden" />
+          <span class="max-md:hidden">{{ corruptedLabel }}</span>
         </span>
-        <span v-else-if="is_detached" class="iw-art-pill shrink-0 whitespace-nowrap">
-          {{ detachedLabel }}
+        <span
+          v-else-if="is_detached"
+          role="img"
+          class="iw-art-pill shrink-0 whitespace-nowrap"
+          :aria-label="detachedLabel"
+        >
+          <AppIcon :icon="Unlink" :size="12" class="md:hidden" />
+          <span class="max-md:hidden">{{ detachedLabel }}</span>
         </span>
       </div>
     </div>

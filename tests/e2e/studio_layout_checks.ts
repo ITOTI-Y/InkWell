@@ -64,6 +64,68 @@ export async function find_overflow_violations(page: Page): Promise<LayoutFindin
   });
 }
 
+/** Contents that stick out of their card, or labels drawn over each other on a picture. */
+export async function find_card_content_violations(page: Page): Promise<LayoutFinding[]> {
+  return page.evaluate(() => {
+    const root = document.getElementById("tavern-canvas-root")?.shadowRoot;
+    if (!root) {
+      return [{ kind: "card-content", detail: "Shadow Root not found" }];
+    }
+    const findings: { kind: string; detail: string }[] = [];
+
+    function is_clipped_inside(element: Element, card: Element): boolean {
+      for (
+        let current = element.parentElement;
+        current && current !== card;
+        current = current.parentElement
+      ) {
+        if (getComputedStyle(current).overflowX !== "visible") {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    for (const card of root.querySelectorAll<HTMLElement>(".iw-card")) {
+      const edge = card.getBoundingClientRect();
+      for (const element of card.querySelectorAll<HTMLElement>("*")) {
+        const rect = element.getBoundingClientRect();
+        if (rect.width <= 1 || rect.height <= 1 || !element.checkVisibility()) {
+          continue;
+        }
+        const past = Math.max(rect.right - edge.right, edge.left - rect.left);
+        if (past > 1 && !is_clipped_inside(element, card)) {
+          findings.push({
+            kind: "card-content",
+            detail: `<${element.tagName.toLowerCase()} class="${element.className}"> "${element.textContent.trim().slice(0, 60)}" extends ${String(Math.round(past))}px past its card`,
+          });
+        }
+      }
+    }
+
+    for (const tile of root.querySelectorAll<HTMLElement>(".iw-art-tile")) {
+      const captions = [...tile.querySelectorAll<HTMLElement>(".iw-art-scrim span")];
+      const marks = [...tile.querySelectorAll<HTMLElement>(".iw-art-overlay-top .iw-art-pill")];
+      for (const mark of marks) {
+        const a = mark.getBoundingClientRect();
+        for (const caption of captions) {
+          const b = caption.getBoundingClientRect();
+          if (
+            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+          ) {
+            findings.push({
+              kind: "card-content",
+              detail: `"${mark.textContent.trim()}" covers "${caption.textContent.trim()}"`,
+            });
+          }
+        }
+      }
+    }
+    return findings;
+  });
+}
+
 export async function find_clipped_text_violations(page: Page): Promise<LayoutFinding[]> {
   return page.evaluate(() => {
     const host = document.getElementById("tavern-canvas-root");
@@ -334,15 +396,16 @@ export async function find_fixed_nav_overlap(page: Page): Promise<LayoutFinding[
 }
 
 export async function run_all_layout_checks(page: Page): Promise<LayoutFinding[]> {
-  const [overflow, clipped, overlap, portal, images, fixed_nav] = await Promise.all([
+  const [overflow, card_content, clipped, overlap, portal, images, fixed_nav] = await Promise.all([
     find_overflow_violations(page),
+    find_card_content_violations(page),
     find_clipped_text_violations(page),
     find_overlapping_controls(page),
     find_portal_escapes(page),
     find_blank_or_zero_dimension_images(page),
     find_fixed_nav_overlap(page),
   ]);
-  return [...overflow, ...clipped, ...overlap, ...portal, ...images, ...fixed_nav];
+  return [...overflow, ...card_content, ...clipped, ...overlap, ...portal, ...images, ...fixed_nav];
 }
 
 export async function measure_box(
