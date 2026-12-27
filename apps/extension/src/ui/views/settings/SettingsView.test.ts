@@ -254,9 +254,7 @@ describe("SettingsView provider profiles", () => {
       build_controller(create_unavailable_capabilities()),
     );
     const section = wrapper.get('[data-testid="provider-profiles"]');
-    expect(section.text()).toContain(
-      "Add an image provider profile to connect an image generation backend.",
-    );
+    expect(section.text()).toContain("Add an image provider to generate images.");
     expect(wrapper.get('[data-testid="settings-onboarding"]').text()).toContain(
       "Set up the service that will generate your images",
     );
@@ -385,9 +383,7 @@ describe("SettingsView provider profiles", () => {
 
     expect(writes).toEqual([{ profile_id: PROFILE_ID, plaintext_value: plaintext }]);
     expect(document.body.innerHTML).not.toContain(plaintext);
-    expect(wrapper.get('[data-testid="provider-profile-row"]').text()).toContain(
-      "API key configured",
-    );
+    expect(wrapper.get('[data-testid="provider-profile-row"]').text()).toContain("API key set");
   });
 
   it("defers removing a provider profile with Undo and commits on flush", async () => {
@@ -563,7 +559,7 @@ describe("SettingsView illustration settings", () => {
         .findAll(".iw-seg-btn")
         .find((candidate) => candidate.text().trim() === label);
 
-    await segment("One book")?.trigger("click");
+    await segment("Chosen books")?.trigger("click");
     await flushPromises();
     expect(list_worldbooks).toHaveBeenCalledOnce();
     const books = wrapper.get('[data-testid="worldbook-list"]').findAll(".iw-check-row");
@@ -681,7 +677,7 @@ describe("SettingsView translation & community vocabulary sources", () => {
 
     expect(wrapper.findAll('[data-testid="community-vocab-source"]')).toHaveLength(4);
     expect(wrapper.text()).toContain("deepghs/site_tags");
-    expect(wrapper.text()).toContain("amenorira/danbooru-tags-data-zh");
+    expect(wrapper.text()).toContain("ame-la/danbooru-tags-data-zh");
 
     const catalog = wrapper.get('[data-testid="vocabulary-catalog-input"]');
     await catalog.setValue("owner/name");
@@ -736,7 +732,7 @@ describe("SettingsView translation & community vocabulary sources", () => {
 
     expect(imported).toEqual([file]);
     expect(wrapper.find('[data-testid="vocabulary-import-success"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain("Imported 1 records successfully");
+    expect(wrapper.text()).toContain("Imported 1 tags");
   });
 
   it("opens interactive column-mapping preview for a local CSV file and imports via vocabulary capability", async () => {
@@ -775,11 +771,37 @@ describe("SettingsView translation & community vocabulary sources", () => {
 
     expect(mapped_imports).toHaveLength(1);
     expect(mapped_imports[0]?.mapping).toMatchObject({
+      has_header: true,
       tag_col: 0,
       zh_col: 1,
       category_col: 2,
       count_col: 3,
     });
+  });
+
+  it("keeps the first data row when the local CSV has no header", async () => {
+    const capabilities = create_unavailable_capabilities();
+    const mapped = vi
+      .fn<StudioCapabilities["vocabulary"]["import_csv_or_jsonl"]>()
+      .mockResolvedValue(undefined);
+    const controller = build_controller({
+      ...capabilities,
+      settings: recording_settings_capability([]),
+      vocabulary: {
+        ...capabilities.vocabulary,
+        import_csv_or_jsonl: mapped,
+        installed: () => Promise.resolve(null),
+      },
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+    const file = new File(["cat,猫\nfox,狐狸"], "pairs.csv");
+    const input = wrapper.get('[data-testid="vocabulary-import-input"]');
+    Object.defineProperty(input.element, "files", { value: [file] });
+    await input.trigger("change");
+    await flushPromises();
+    expect(wrapper.get('[data-testid="csv-mapping-preview"]').text()).toContain("猫");
+    await wrapper.get('[data-testid="csv-mapping-confirm"]').trigger("click");
+    expect(mapped.mock.calls[0]?.[1]).toMatchObject({ tag_col: 0, zh_col: 1, has_header: false });
   });
 });
 
@@ -838,7 +860,7 @@ describe("SettingsView general, appearance, credential vault, archive & diagnost
 
     const browser_option = section
       .findAll(".iw-seg-btn")
-      .find((option) => option.text().includes("Encrypted browser"));
+      .find((option) => option.text().includes("with passphrase"));
     await browser_option?.trigger("click");
     await flushPromises();
     expect(updates).toContainEqual({ credential_storage_mode: "browser_encrypted" });
@@ -849,7 +871,7 @@ describe("SettingsView general, appearance, credential vault, archive & diagnost
     await confirmation_input.setValue("mismatched passphrase");
     const initialize_button = section
       .findAll("button")
-      .find((button) => button.text().trim() === "Create encrypted vault");
+      .find((button) => button.text().trim() === "Set passphrase");
     await initialize_button?.trigger("click");
     expect(initialize_calls).toEqual([]);
     expect(section.text()).toContain("The passphrases do not match");
@@ -883,11 +905,9 @@ describe("SettingsView general, appearance, credential vault, archive & diagnost
     const revoke_object_url = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
     const section = wrapper.get('[data-testid="data-settings"]');
-    expect(section.find('[data-testid="host-pointer-badge"]').exists()).toBe(true);
-
     const export_button = section
       .findAll("button")
-      .find((b) => b.text().trim() === "Export archive");
+      .find((b) => b.text().trim() === "Export backup");
     await export_button?.trigger("click");
     await flushPromises();
 
@@ -906,6 +926,6 @@ describe("SettingsView general, appearance, credential vault, archive & diagnost
     await flushPromises();
 
     expect(imported).toHaveLength(1);
-    expect(section.text()).toContain("Importing merges records");
+    expect(section.text()).toContain("Importing adds the backup");
   });
 });

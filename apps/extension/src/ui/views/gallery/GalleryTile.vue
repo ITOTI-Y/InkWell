@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { AlertTriangle, Check, ImageOff, Pin, ZoomIn } from "lucide-vue-next";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import AppIcon from "../../components/AppIcon.vue";
 import type { GalleryRecordSummary } from "../../contracts/ui_capabilities.js";
+import { provider_type_label } from "../settings/provider_labels.js";
 
 const props = withDefaults(
   defineProps<{
@@ -25,9 +27,9 @@ const props = withDefaults(
   {
     active: false,
     hasSelection: false,
-    detachedLabel: "Detached",
-    corruptedLabel: "Corrupted",
-    corruptedTitle: "Corrupted",
+    detachedLabel: "No message",
+    corruptedLabel: "Damaged",
+    corruptedTitle: "Image damaged",
     previewLabel: "Preview",
   },
 );
@@ -68,13 +70,15 @@ const caption_title = computed(() => {
   return props.record.id.slice(0, 8);
 });
 
+const { t } = useI18n();
+
 const dimensions_label = computed(() => {
   const { width, height } = props.record;
   const dims =
     width !== null && height !== null && width > 0 && height > 0
       ? `${String(width)}×${String(height)} · `
       : "";
-  return `${dims}${props.record.provider_id}`;
+  return `${dims}${provider_type_label(t, props.record.provider_id)}`;
 });
 
 const first_tag = computed(() => props.record.tags[0] ?? null);

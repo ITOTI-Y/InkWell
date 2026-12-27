@@ -180,7 +180,9 @@ function handle_keydown(event: KeyboardEvent, item: CrudRailItem): void {
         </div>
 
         <slot name="item-trailing" :item="item">
-          <span v-if="item.badge" class="iw-badge iw-badge--pill shrink-0">{{ item.badge }}</span>
+          <span v-if="item.badge" class="iw-badge iw-badge--pill max-w-[30%]" :title="item.badge">
+            <span class="truncate">{{ item.badge }}</span>
+          </span>
         </slot>
 
         <div v-if="reorderable" class="flex items-center gap-0.5 shrink-0" @click.stop>

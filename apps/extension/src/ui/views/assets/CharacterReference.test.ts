@@ -85,7 +85,7 @@ describe("CharacterReference", () => {
       send: true,
       mode: "vibe",
     });
-    expect(vibe.text()).toContain("Vibe reference strength");
+    expect(vibe.text()).toContain("Vibe transfer strength");
     expect(vibe.text()).toContain("Information extracted");
 
     const img2img = mount_reference(null, {
@@ -94,7 +94,7 @@ describe("CharacterReference", () => {
       mode: "img2img",
     });
     expect(img2img.text()).toContain("Image to image strength");
-    expect(img2img.text()).toContain("Additional noise");
+    expect(img2img.text()).toContain("Extra noise");
 
     const precise = mount_reference(null, {
       image: "data:image/jpeg;base64,AAAA",

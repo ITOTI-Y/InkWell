@@ -59,26 +59,22 @@ const mood_options = computed<
   readonly {
     readonly value: UiMood;
     readonly label: string;
-    readonly code: string;
     readonly swatch: string;
   }[]
 >(() => [
   {
     value: "atelier",
     label: t("settings.appearance.mood_atelier"),
-    code: "Atelier",
     swatch: "linear-gradient(135deg, #e2a94b, #9c5612)",
   },
   {
     value: "mist",
     label: t("settings.appearance.mood_mist"),
-    code: "Mist",
     swatch: "linear-gradient(135deg, #6e8efb, #3656d6)",
   },
   {
     value: "sage",
     label: t("settings.appearance.mood_sage"),
-    code: "Sage",
     swatch: "linear-gradient(135deg, #58b895, #1c7356)",
   },
 ]);
@@ -203,7 +199,6 @@ function reset_window_bounds(): void {
             <span class="truncate text-[13px] font-semibold text-[var(--iw-text)]">{{
               item.label
             }}</span>
-            <span class="iw-hint text-[11px]">{{ item.code }}</span>
           </span>
         </button>
       </div>

@@ -134,7 +134,7 @@ describe("OpeningBooks: zero localStorage, entries first, collapsed synced slim 
     // Slim config is collapsed by default and shows synced slim entry counts (1 / 2)
     const trigger = slim_el.querySelector("button");
     expect(trigger?.getAttribute("aria-expanded")).toBe("false");
-    expect(slim_el.textContent).toContain("Slimmed 1 / 2");
+    expect(slim_el.textContent).toContain("Condensed 1 / 2");
   });
 });
 

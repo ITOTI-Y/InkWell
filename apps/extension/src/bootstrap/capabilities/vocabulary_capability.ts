@@ -23,6 +23,7 @@ import type {
   VocabularySearchPageView,
 } from "../../ui/contracts/ui_capabilities.js";
 import { capability_unavailable_error } from "../capability_resolution.js";
+import { VocabularyImportError } from "./_vocabulary_import_error.js";
 import {
   start_community_source_sync,
   start_vocabulary_import,
@@ -324,6 +325,8 @@ export function create_vocabulary_capability(deps: VocabularyCapabilityDeps): Vo
     },
     async install(entry: VocabularyCatalogEntry, on_progress) {
       const catalog = await deps.load_catalog();
+      if (active_import || installing)
+        throw new VocabularyImportError("vocabulary_import_busy", "Vocabulary import in progress");
       installing = catalog;
       try {
         await catalog.install(entry, (progress) => {
@@ -395,6 +398,8 @@ export function create_vocabulary_capability(deps: VocabularyCapabilityDeps): Vo
       deps.on_vocabulary_mutated?.();
     },
     async sync_community_source(source, on_progress) {
+      if (active_import || installing)
+        throw new VocabularyImportError("vocabulary_import_busy", "Vocabulary import in progress");
       const remote = deps.remote_settings?.();
       const operation = start_community_source_sync(
         {
@@ -418,6 +423,8 @@ export function create_vocabulary_capability(deps: VocabularyCapabilityDeps): Vo
       deps.on_vocabulary_mutated?.();
     },
     async import_csv_or_jsonl(file, mapping, on_progress) {
+      if (active_import || installing)
+        throw new VocabularyImportError("vocabulary_import_busy", "Vocabulary import in progress");
       const operation = start_vocabulary_import(
         database,
         file,

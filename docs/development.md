@@ -125,6 +125,14 @@ Worth knowing before concluding that something is broken in production, or fixed
 - **No bundle gates run.** `assert_bundle.mjs`, the bundle budget, and the first-party source
   policy all read `dist/`, which no dev server writes. Run `pnpm check` before trusting a change.
 
+## Updating the NovelAI model list
+
+The model list ships with the extension. Regenerate it with:
+
+```bash
+pnpm exec tsx packages/contracts/scripts/update_novelai_model_ids.ts
+```
+
 ## Before opening a PR
 
 ```bash

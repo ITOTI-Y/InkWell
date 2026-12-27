@@ -34,7 +34,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-const detail_open = ref(false);
+const detail_open = ref(props.state.prompt.draft !== null);
 const saved_snapshot = ref<PromptPresetDraft | null>(null);
 const awaiting_baseline = ref(false);
 const pending_action = ref<{ kind: "select"; presetId: Uuid } | { kind: "new" } | null>(null);

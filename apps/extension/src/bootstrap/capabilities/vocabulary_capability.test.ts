@@ -168,8 +168,8 @@ describe("create_vocabulary_capability", () => {
     expect(created).toHaveLength(2);
 
     await capability.sync_community_source({
-      id: "amenorira_danbooru_zh",
-      url: "https://huggingface.co/datasets/amenorira/danbooru-tags-data-zh/resolve/main/danbooru_tags_zh.csv",
+      id: "custom-example",
+      url: "https://example.org/tags.csv",
       format: "csv",
     });
     expect(created[1]?.disposed.count).toBe(1);

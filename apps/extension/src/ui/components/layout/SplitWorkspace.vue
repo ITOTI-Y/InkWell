@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft } from "lucide-vue-next";
-import { computed, useSlots } from "vue";
+import { computed, ref, useSlots } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "../AppIcon.vue";
@@ -32,6 +32,7 @@ const emit = defineEmits<{
 }>();
 
 const slots = useSlots();
+const returned_to_list = ref(false);
 const { t } = useI18n();
 
 const split_classes = computed(() => [
@@ -43,6 +44,7 @@ const split_classes = computed(() => [
 ]);
 
 function handle_back(): void {
+  returned_to_list.value = true;
   emit("update:detailOpen", false);
   emit("back");
 }
@@ -51,10 +53,20 @@ function handle_back(): void {
 <template>
   <div :class="split_classes">
     <aside v-if="slots.rail" class="iw-rail" :aria-label="railAriaLabel">
+      <button
+        v-if="mode === 'drawer' && returned_to_list && detailTitle"
+        type="button"
+        class="iw-btn iw-btn--soft min-[821px]:hidden shrink-0 m-2"
+        @click="emit('update:detailOpen', true)"
+      >
+        <span class="truncate">{{
+          t("common.actions.resume_detail", { title: detailTitle })
+        }}</span>
+      </button>
       <slot name="rail" />
     </aside>
 
-    <div class="iw-split-detail flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
+    <div class="iw-split-detail">
       <div class="iw-main" :class="flushMain && 'iw-main--flush'">
         <div v-if="mode === 'drawer'" class="iw-drawer-bar">
           <button type="button" class="iw-btn iw-btn--ghost iw-btn--sm" @click="handle_back">

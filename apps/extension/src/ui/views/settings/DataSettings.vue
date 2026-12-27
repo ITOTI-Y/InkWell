@@ -36,26 +36,6 @@ const file_input = ref<HTMLInputElement | null>(null);
 const glossary_count = computed(() => props.settings?.translation.glossary.length ?? 0);
 const size_set_count = computed(() => props.settings?.illustration.size_sets.length ?? 0);
 
-/** Lightweight host pointer estimate (< 4 KiB) persisted inside SillyTavern extensionSettings. */
-const host_pointer_kib = computed(() => {
-  const s = props.settings;
-  if (s === null) {
-    return "0.40 KiB";
-  }
-  const pointer = {
-    schema_version: s.schema_version,
-    active_namespace: s.active_namespace,
-    locale: s.locale,
-    credential_storage_mode: s.credential_storage_mode,
-    active_provider_profile_id: s.active_provider_profile_id,
-    global_concurrency: s.global_concurrency,
-    auto_generation_enabled: s.auto_generation_enabled,
-    ui: s.ui,
-  };
-  const bytes = new TextEncoder().encode(JSON.stringify(pointer)).byteLength;
-  return `${(bytes / 1024).toFixed(2)} KiB`;
-});
-
 async function export_archive(): Promise<void> {
   if (archive_export_pending.value) {
     return;
@@ -110,20 +90,6 @@ async function handle_import_file(event: Event): Promise<void> {
     :subtitle="t('settings.data.archive_subtitle')"
     data-testid="data-settings"
   >
-    <template #header-action>
-      <div class="iw-row">
-        <span class="iw-badge iw-badge--success iw-badge--pill">
-          {{ t("settings.data.idb_badge") }}
-        </span>
-        <span
-          class="iw-badge iw-badge--accent iw-badge--pill iw-mono"
-          data-testid="host-pointer-badge"
-        >
-          {{ t("settings.data.host_pointer_badge", { size: host_pointer_kib }) }}
-        </span>
-      </div>
-    </template>
-
     <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
       <div
         class="flex flex-col gap-0.5 rounded-lg border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] px-3.5 py-2.5"

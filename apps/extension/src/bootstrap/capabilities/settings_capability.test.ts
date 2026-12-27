@@ -42,7 +42,9 @@ vi.mock("@tavern-canvas/vocabulary", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tavern-canvas/vocabulary")>();
   return {
     ...actual,
-    ImportBuilder: FakeImportBuilder,
+    get ImportBuilder() {
+      return FakeImportBuilder;
+    },
     VocabularyPackageStore: class {
       readonly mock = true;
     },

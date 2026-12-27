@@ -49,7 +49,7 @@ import type {
 } from "../../../apps/extension/src/ui/contracts/ui_capabilities.js";
 import { BITMAP_FIXTURES, read_bitmap_fixture_bytes } from "./bitmap_fixtures.js";
 
-export type ScenarioName = "full" | "empty" | "loading" | "partial" | "error";
+export type ScenarioName = "full" | "empty" | "loading" | "partial" | "error" | "large";
 
 function uuid(seq: number): Uuid {
   return `00000000-0000-4000-8000-${seq.toString().padStart(12, "0")}`;
@@ -283,7 +283,7 @@ const TIMELINE: readonly TaskTimelineEntry[] = [
   {
     event_id: "evt-1",
     occurred_at: "2026-07-06T08:00:00.000Z",
-    event_code: "generation.job_submitted",
+    event_code: "generation.submitting",
     module_id: "generation",
     generation_anchor: null,
     request_id: null,
@@ -294,7 +294,7 @@ const TIMELINE: readonly TaskTimelineEntry[] = [
   {
     event_id: "evt-2",
     occurred_at: "2026-07-06T08:00:12.000Z",
-    event_code: "generation.job_failed",
+    event_code: "generation.failed",
     module_id: "generation",
     generation_anchor: null,
     request_id: null,
@@ -1484,8 +1484,27 @@ export function create_mock_capabilities(scenario: ScenarioName): StudioCapabili
       [PRESET_SHORT, PRESET_LONG_NAME, PRESET_LONG_NAME_ZH],
       PRESET_DRAFTS,
     ),
-    assets: create_assets_capability(ASSET_RECORDS),
-    gallery: create_gallery_capability(GALLERY_RECORDS),
+    assets: create_assets_capability(
+      scenario === "large"
+        ? {
+            ...ASSET_RECORDS,
+            character: Array.from({ length: 17 }, (_, index) => ({
+              ...CHARACTER_ASSET,
+              id: uuid(8000 + index),
+              record_key: "review-" + String(index),
+              display_name: "角色 " + String(index + 1),
+            })),
+          }
+        : ASSET_RECORDS,
+    ),
+    gallery: create_gallery_capability(
+      scenario === "large"
+        ? Array.from({ length: 120 }, (_, index) => ({
+            ...required(GALLERY_RECORDS[index % GALLERY_RECORDS.length], "gallery record"),
+            id: uuid(200 + index),
+          }))
+        : GALLERY_RECORDS,
+    ),
     vocabulary: create_vocabulary_capability(),
     diagnostics: create_diagnostics_capability(),
     novelai: create_novelai_capability(),

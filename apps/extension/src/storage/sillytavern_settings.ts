@@ -15,6 +15,7 @@ import {
   type JsonValue,
   type StorageDatabase,
 } from "@tavern-canvas/storage";
+import { find_community_vocabulary_source } from "@tavern-canvas/vocabulary";
 import type { z } from "zod";
 
 import type { SillyTavernSettingsHostOptions } from "./settings_port.js";
@@ -400,6 +401,37 @@ function recover_settings(
   };
 }
 
+function migrate_vocabulary_sources(settings: TavernCanvasSettings): TavernCanvasSettings {
+  const remote = settings.vocabulary_remote;
+  const sources = remote.sources.flatMap((source) => {
+    if (source.kind === "custom_csv" || source.kind === "custom_jsonl") return [source];
+    const url = new URL(source.url);
+    if (url.search || url.hash || url.username || url.password) return [source];
+    if (
+      source.id === "wangjue520-danbooru-zh-dict" &&
+      url.origin === "https://github.com" &&
+      url.pathname === "/wangjue520/danbooru-zh-dict/raw/main/danbooru.csv"
+    )
+      return [];
+    if (url.origin !== "https://huggingface.co") return [source];
+    const moved =
+      (source.id === "amenorira-danbooru-zh" &&
+        url.pathname ===
+          "/datasets/amenorira/danbooru-tags-data-zh/resolve/main/danbooru_tags_zh.csv") ||
+      (source.id === "newtextdoc1111-danbooru-tag-csv" &&
+        url.pathname === "/datasets/newtextdoc1111/danbooru-tag-csv/resolve/main/danbooru.csv");
+    const preset = moved && find_community_vocabulary_source(source.id);
+    return preset ? [{ ...source, url: preset.url, name: preset.name }] : [source];
+  });
+  if (
+    sources.length === remote.sources.length &&
+    sources.every((s, i) => s === remote.sources[i])
+  ) {
+    return settings;
+  }
+  return { ...settings, vocabulary_remote: { ...remote, sources } };
+}
+
 function assert_within_host_limit(value: unknown): void {
   const bytes = measure_serialized_bytes(value);
   if (bytes === null || bytes > MAX_SETTINGS_SERIALIZED_BYTES) {
@@ -418,7 +450,8 @@ export function create_sillytavern_settings(
   const raw_initial = extension_settings[TAVERN_CANVAS_SETTINGS_KEY];
   const was_pointer = is_plain_record(raw_initial) && raw_initial.storage_backed === true;
   // When IndexedDB is available, legacy host payloads exceeding 64 KiB are still migrated losslessly.
-  let current = recover_settings(raw_initial, diagnostics, documents === null);
+  const initial = recover_settings(raw_initial, diagnostics, documents === null);
+  let current = migrate_vocabulary_sources(initial);
   extension_settings[TAVERN_CANVAS_SETTINGS_KEY] =
     documents === null ? current : build_host_boot_pointer(current);
 
@@ -458,7 +491,8 @@ export function create_sillytavern_settings(
     });
   }
 
-  function apply(next: TavernCanvasSettings): TavernCanvasSettings {
+  function apply(candidate: TavernCanvasSettings): TavernCanvasSettings {
+    const next = migrate_vocabulary_sources(candidate);
     if (documents !== null) {
       const pointer = build_host_boot_pointer(next);
       assert_within_host_limit(pointer);
@@ -479,10 +513,24 @@ export function create_sillytavern_settings(
     if (documents === null) {
       return current;
     }
-    const stored = await documents.get(current.active_namespace, SETTINGS_DOCUMENT_KEY);
+    const namespace = current.active_namespace;
+    const stored = await documents.get(namespace, SETTINGS_DOCUMENT_KEY);
     if (stored !== null) {
       const recovered = recover_settings(stored.payload, [], false);
-      current = recovered;
+      current = migrate_vocabulary_sources(recovered);
+      if (
+        current !== recovered &&
+        is_plain_record(stored.payload) &&
+        is_plain_record(stored.payload.vocabulary_remote)
+      ) {
+        await documents.upsert(namespace, SETTINGS_DOCUMENT_KEY, {
+          ...stored.payload,
+          vocabulary_remote: {
+            ...stored.payload.vocabulary_remote,
+            sources: current.vocabulary_remote.sources,
+          },
+        } as JsonValue);
+      }
       extension_settings[TAVERN_CANVAS_SETTINGS_KEY] = build_host_boot_pointer(current);
       return current;
     }
@@ -499,6 +547,11 @@ export function create_sillytavern_settings(
       }
     }
     return current;
+  }
+
+  if (documents === null && current !== initial) {
+    dirty = true;
+    schedule_flush();
   }
 
   return {

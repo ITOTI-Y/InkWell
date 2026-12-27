@@ -585,7 +585,7 @@ const editor_title = computed(
                 data-testid="vibe-cached-model"
               >
                 <span class="iw-dot" aria-hidden="true" />
-                {{ t("assets.vibe.cached_model_badge", { model: model_id }) }}
+                {{ model_id }}
               </span>
             </div>
             <p v-else class="iw-hint m-0">{{ t("assets.vibe.cached_models_empty") }}</p>

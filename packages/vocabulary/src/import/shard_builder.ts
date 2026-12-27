@@ -112,21 +112,17 @@ function alias_search_texts(record: VocabularyRecord): string[] {
 }
 
 export function build_alias_shards(records: readonly VocabularyRecord[]): DraftShard[] {
-  const seen_ids_by_key = new Map<string, Set<number>>();
   const entries_by_partition = new Map<string, PrefixOrAliasEntry[]>();
 
   for (const record of records) {
+    const seen = new Set<string>();
     for (const text of alias_search_texts(record)) {
       const normalized_key = normalize_vocabulary_search_key(text);
       if (normalized_key.length === 0) {
         continue;
       }
-      const seen_ids = seen_ids_by_key.get(normalized_key) ?? new Set<number>();
-      seen_ids_by_key.set(normalized_key, seen_ids);
-      if (seen_ids.has(record.record_id)) {
-        continue;
-      }
-      seen_ids.add(record.record_id);
+      if (seen.has(normalized_key)) continue;
+      seen.add(normalized_key);
 
       const partition = vocabulary_alias_shard_partition(
         code_point_group_key(normalized_key, VOCABULARY_ALIAS_SHARD_GROUP_CODE_POINTS),
@@ -149,34 +145,27 @@ function extract_trigrams(text: string): string[] {
   return trigrams;
 }
 
-function delta_encode(sorted_ids: readonly number[]): number[] {
-  const deltas: number[] = [];
-  let previous = 0;
-  sorted_ids.forEach((id, index) => {
-    deltas.push(index === 0 ? id : id - previous);
-    previous = id;
-  });
-  return deltas;
-}
-
-// Only the normalized tag is trigram-indexed; aliases and translations have the alias index.
+// Import assigns increasing IDs; the last ID also deduplicates repeated trigrams in a tag.
 export function build_trigram_shards(records: readonly VocabularyRecord[]): DraftShard[] {
-  const ids_by_trigram = new Map<string, Set<number>>();
+  const postings = new Map<string, { last: number; deltas: number[] }>();
   for (const record of records) {
     const normalized_tag = normalize_vocabulary_search_key(record.tag);
     for (const trigram of extract_trigrams(normalized_tag)) {
-      const ids = ids_by_trigram.get(trigram) ?? new Set<number>();
-      ids.add(record.record_id);
-      ids_by_trigram.set(trigram, ids);
+      const current = postings.get(trigram);
+      if (!current) {
+        postings.set(trigram, { last: record.record_id, deltas: [record.record_id] });
+      } else if (current.last !== record.record_id) {
+        current.deltas.push(record.record_id - current.last);
+        current.last = record.record_id;
+      }
     }
   }
 
   const entries_by_group = new Map<string, [trigram: string, deltas: number[]][]>();
-  for (const [trigram, ids] of ids_by_trigram) {
+  for (const [trigram, { deltas }] of postings) {
     const group_key = code_point_group_key(trigram, GROUP_CODE_POINT_COUNT);
-    const sorted_ids = [...ids].sort((left, right) => left - right);
     const entries = entries_by_group.get(group_key) ?? [];
-    entries.push([trigram, delta_encode(sorted_ids)]);
+    entries.push([trigram, deltas]);
     entries_by_group.set(group_key, entries);
   }
 

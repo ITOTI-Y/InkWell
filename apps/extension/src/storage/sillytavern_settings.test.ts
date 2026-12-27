@@ -1,6 +1,11 @@
 import "fake-indexeddb/auto";
 
-import { DATABASE_NAME, dispose_database, open_database } from "@tavern-canvas/storage";
+import {
+  DATABASE_NAME,
+  SettingsDocumentRepository,
+  dispose_database,
+  open_database,
+} from "@tavern-canvas/storage";
 import { deleteDB } from "idb";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -8,6 +13,7 @@ import type { TavernCanvasSettings } from "@tavern-canvas/contracts";
 
 import {
   DEFAULT_TAVERN_CANVAS_SETTINGS,
+  SETTINGS_DOCUMENT_KEY,
   MAX_HOST_BOOT_POINTER_BYTES,
   MAX_SETTINGS_SERIALIZED_BYTES,
   SettingsSizeLimitError,
@@ -282,6 +288,68 @@ describe("SillyTavern settings adapter", () => {
     const second = create_sillytavern_settings(host);
     expect(second.get_settings().vocabulary_remote).toEqual(vocabulary_remote);
   });
+  it("migrates only obsolete built-in addresses in stored settings and restored backups", async () => {
+    const database = await open_database();
+    const documents = new SettingsDocumentRepository(database);
+    const retired = {
+      id: "wangjue520-danbooru-zh-dict",
+      kind: "wangjue520_danbooru_zh_dict" as const,
+      enabled: true,
+      name: "wangjue520",
+      url: "https://github.com/wangjue520/danbooru-zh-dict/raw/main/danbooru.csv",
+    };
+    const custom = {
+      ...retired,
+      kind: "custom_csv" as const,
+      id: "custom-1",
+      url: "https://example.org/tags.csv",
+    };
+    const remote = {
+      catalog_url: "",
+      token_saved: true,
+      sources: [
+        retired,
+        {
+          id: "amenorira-danbooru-zh",
+          kind: "amenorira_danbooru_zh" as const,
+          enabled: true,
+          name: "amenorira",
+          url: "https://huggingface.co/datasets/amenorira/danbooru-tags-data-zh/resolve/main/danbooru_tags_zh.csv",
+        },
+        {
+          id: "newtextdoc1111-danbooru-tag-csv",
+          kind: "newtextdoc1111_danbooru_csv" as const,
+          enabled: false,
+          name: "newtextdoc1111",
+          url: "https://huggingface.co/datasets/newtextdoc1111/danbooru-tag-csv/resolve/main/danbooru.csv",
+        },
+        custom,
+      ],
+    };
+    await documents.upsert("primary", SETTINGS_DOCUMENT_KEY, {
+      vocabulary_remote: remote,
+      extra: "keep",
+    });
+    const adapter = create_sillytavern_settings(create_host(), { database });
+    const { vocabulary_remote } = await adapter.hydrate();
+    expect(vocabulary_remote.sources).toMatchObject([
+      {
+        url: expect.stringContaining("/ame-la/danbooru-tags-data-zh/resolve/main/tags/general.csv"),
+        enabled: true,
+      },
+      { url: expect.stringContaining("/main/danbooru_tags.csv"), enabled: false },
+      custom,
+    ]);
+    expect((await documents.get("primary", SETTINGS_DOCUMENT_KEY))?.payload).toEqual({
+      vocabulary_remote,
+      extra: "keep",
+    });
+    expect(
+      adapter.replace_settings(settings({ vocabulary_remote: remote })).vocabulary_remote,
+    ).toEqual(vocabulary_remote);
+    await adapter.flush();
+  });
+
   it("coalesces multiple same-task changes into one host save", async () => {
     const host = create_host();
     const adapter = create_sillytavern_settings(host);

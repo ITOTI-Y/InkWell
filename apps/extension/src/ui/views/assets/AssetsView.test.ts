@@ -306,7 +306,7 @@ describe("AssetsView 8 consolidated Library tabs", () => {
     expect(tab_text).toContain("Vibe transfer");
     expect(tab_text).toContain("Workflow");
     expect(tab_text).toContain("Prompt presets");
-    expect(tab_text).toContain("Quality and UC");
+    expect(tab_text).toContain("Quality and negative tags");
     expect(tab_text).toContain("Vocabulary");
   });
 
@@ -328,7 +328,7 @@ describe("Character panel CRUD, batch promote/delete, reorder, and reference rea
     await dom().find('input[placeholder="Name"]').setValue("Kaede");
     const all_chips_btn = dom()
       .findAll(".iw-seg-btn")
-      .find((btn) => btn.text().trim() === "All chips");
+      .find((btn) => btn.text().trim() === "Show all as tags");
     await all_chips_btn?.trigger("click");
     await flushPromises();
 
@@ -502,7 +502,7 @@ describe("Character panel CRUD, batch promote/delete, reorder, and reference rea
     await dom().find('input[placeholder="Name"]').setValue("Ren");
     const all_chips_btn = dom()
       .findAll(".iw-seg-btn")
-      .find((btn) => btn.text().trim() === "All chips");
+      .find((btn) => btn.text().trim() === "Show all as tags");
     await all_chips_btn?.trigger("click");
     await flushPromises();
 
@@ -719,11 +719,11 @@ describe("ComfyUI workflow panel with JsonCodeEditor and character_prompt_mode",
 
     const name_input = dom().find<HTMLInputElement>('input[placeholder="Name"]');
     expect(name_input.element.value).toBe("my_workflow");
-    expect(dom().text()).toContain("All required mappings ready");
+    expect(dom().text()).toContain("Required items set");
 
     const tags_mode_btn = dom()
       .findAll('[data-testid="asset-editor"] .iw-seg-btn')
-      .find((btn) => btn.text().includes("Comma Danbooru tags"));
+      .find((btn) => btn.text().includes("Comma-separated tags"));
     await tags_mode_btn?.trigger("click");
     await flushPromises();
 
@@ -753,7 +753,7 @@ describe("ComfyUI workflow panel with JsonCodeEditor and character_prompt_mode",
       JSON.stringify({ "1": { class_type: "CLIPTextEncode", inputs: { text: "a cat" } } }),
       "bare.json",
     );
-    expect(dom().text()).toContain("Still to map: Positive prompt, Image count, Output node");
+    expect(dom().text()).toContain("Still to set: Positive prompt, Image count, Output node");
 
     await import_workflow(JSON.stringify({ nodes: [], links: [] }), "editor.json");
     expect(dom().text()).toContain("not in API format");
@@ -791,7 +791,7 @@ describe("Consolidated Prompt presets & Quality/UC tabs inside Library", () => {
 
   it("inspects built-in NovelAI presets and clones one to custom presets", async () => {
     const { controller } = mount_assets_view();
-    await click_tab("Quality and UC");
+    await click_tab("Quality and negative tags");
 
     expect(dom().text()).toContain("Built-in NovelAI presets");
     await dom().find('[data-testid="clone-builtin-preset"]').trigger("click");
@@ -899,7 +899,7 @@ describe("Vocabulary panel: search, category chips, custom tag CRUD, install, NS
     await flushPromises();
 
     expect(dom().find('[data-testid="vocabulary-installed"]').text()).toContain(
-      "tavern-canvas-baseline",
+      "Bundled vocabulary",
     );
     expect(controller.load_vocabulary_catalog).not.toHaveBeenCalled();
     expect(controller.install_vocabulary_package).not.toHaveBeenCalled();

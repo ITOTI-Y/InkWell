@@ -27,6 +27,7 @@ import PromptCodeEditor from "../../components/editors/PromptCodeEditor.vue";
 import { CREATION_KEY } from "../../contracts/creation_port.js";
 import type { GalleryRecordSummary } from "../../contracts/ui_capabilities.js";
 import { useGalleryStore, useToastStore } from "../../stores/index.js";
+import { provider_type_label } from "../settings/provider_labels.js";
 import {
   extract_generation_parameters,
   type ExtractedGenerationParameters,
@@ -400,7 +401,7 @@ async function delete_record(): Promise<void> {
   <div v-if="resolved_record" class="flex flex-col gap-4 min-w-0" data-testid="gallery-inspector">
     <div class="flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center flex-wrap gap-1.5 min-w-0">
-        <span class="iw-badge">{{ resolved_record.provider_id }}</span>
+        <span class="iw-badge">{{ provider_type_label(t, resolved_record.provider_id) }}</span>
         <span v-if="resolved_record.pinned" class="iw-badge iw-badge--accent">
           {{ t("gallery.filters.status_pinned") }}
         </span>
@@ -496,7 +497,9 @@ async function delete_record(): Promise<void> {
         <dt class="text-[11.5px] text-[var(--iw-text-muted)]">
           {{ t("gallery.metadata_inspector.provider_label") }}
         </dt>
-        <dd class="m-0 text-[13px] font-medium truncate">{{ resolved_record.provider_id }}</dd>
+        <dd class="m-0 text-[13px] font-medium truncate">
+          {{ provider_type_label(t, resolved_record.provider_id) }}
+        </dd>
       </div>
 
       <div v-if="display_size" class="flex flex-col gap-0.5 min-w-0">

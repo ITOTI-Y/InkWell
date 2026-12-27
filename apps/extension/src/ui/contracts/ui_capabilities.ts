@@ -376,6 +376,7 @@ export interface VocabularyColumnMapping {
 
 export interface CommunityVocabularySourceInput {
   readonly id: string;
+  readonly minimum_posts?: number;
   readonly url: string;
   readonly format: "csv" | "jsonl" | "auto";
   readonly mapping?: VocabularyColumnMapping;
@@ -447,7 +448,7 @@ export interface VocabularyCapability {
   upsert_custom_tag(draft: CustomVocabularyTagDraft): Promise<CustomVocabularyTag>;
   delete_custom_tag(tag: string): Promise<void>;
   sync_community_source(
-    source: CommunityVocabularySourceInput,
+    source: CommunityVocabularySourceInput | readonly CommunityVocabularySourceInput[],
     on_progress?: (progress: VocabularyImportProgressView) => void,
   ): Promise<void>;
   import_csv_or_jsonl(

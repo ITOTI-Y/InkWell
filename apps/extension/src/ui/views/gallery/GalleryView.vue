@@ -25,6 +25,7 @@ import {
   type GalleryStatusFilter,
   type GalleryTimeFilter,
 } from "../../stores/index.js";
+import { provider_type_label } from "../settings/provider_labels.js";
 import BulkActionBar from "./BulkActionBar.vue";
 import ImageGrid from "./ImageGrid.vue";
 import ImageMetadataInspector from "./ImageMetadataInspector.vue";
@@ -50,7 +51,7 @@ const provider_options = computed<readonly AppSelectOption[]>(() => [
   { value: ALL_PROVIDERS, label: t("gallery.filters.all_providers") },
   ...gallery.available_providers.map((provider_id) => ({
     value: provider_id,
-    label: provider_id,
+    label: provider_type_label(t, provider_id),
   })),
 ]);
 

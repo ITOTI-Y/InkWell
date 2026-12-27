@@ -130,7 +130,7 @@ function build_timeline(count: number): TaskTimelineEntry[] {
   return Array.from({ length: count }, (_unused, index) => ({
     event_id: `event-${String(index)}`,
     occurred_at: "2026-08-07T12:00:00.000Z",
-    event_code: index % 7 === 0 ? "generation_failed" : "generation_completed",
+    event_code: index % 7 === 0 ? "generation.failed" : "generation.completed",
     module_id: index % 2 === 0 ? "generation" : "vocabulary",
     generation_anchor: null,
     request_id: null,
@@ -348,7 +348,7 @@ describe("DiagnosticsView task timeline", () => {
       build_controller(create_unavailable_capabilities()),
     );
     const timeline = wrapper.get('[data-testid="task-timeline"]');
-    expect(timeline.text()).toContain("Generation and sync activity");
+    expect(timeline.text()).toContain("Entries appear here after images are generated");
     expect(timeline.findAll('[data-testid="timeline-row"]')).toHaveLength(0);
   });
 
@@ -366,7 +366,7 @@ describe("DiagnosticsView task timeline", () => {
     const list = wrapper.get('[role="list"]');
     expect((list.element as HTMLElement).style.height).toBe("320px");
     const sizer = list.element.firstElementChild as HTMLElement;
-    expect(sizer.style.height).toBe("32000px");
+    expect(sizer.style.height).toBe("44000px");
     expect(wrapper.findAll('[data-testid="timeline-row"]').length).toBeLessThan(1000);
   });
 
@@ -383,8 +383,9 @@ describe("DiagnosticsView task timeline", () => {
       props: { entries: build_timeline(5) },
       global: { plugins: [i18n], stubs: { VirtualList: VirtualListStub } },
     });
-    expect(wrapper.text()).toContain("generation_completed");
-    expect(wrapper.text()).toContain("provider_unavailable");
+    expect(wrapper.text()).toContain("Image generated");
+    expect(wrapper.text()).toContain("Image failed: the provider is unavailable");
+    expect(wrapper.html()).toContain("provider_unavailable");
     expect(wrapper.html()).not.toContain(SECRET_PROMPT);
     expect(wrapper.html()).not.toContain(SECRET_MESSAGE_CONTENT);
   });
@@ -454,15 +455,6 @@ describe("DiagnosticsView storage usage", () => {
       build_controller(create_unavailable_capabilities()),
     );
     expect(wrapper.find('[data-testid="storage-quota-high-pressure"]').exists()).toBe(true);
-  });
-
-  it("shows cache references as an honest unavailable state, never a fabricated count", () => {
-    const { wrapper } = mount_view(
-      build_state(),
-      build_controller(create_unavailable_capabilities()),
-    );
-    const value = wrapper.get('[data-testid="cache-references-value"]');
-    expect(value.text()).not.toMatch(/^\d+$/u);
   });
 });
 

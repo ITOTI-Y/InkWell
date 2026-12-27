@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-export type ScenarioName = "full" | "empty" | "loading" | "partial" | "error";
+export type ScenarioName = "full" | "empty" | "loading" | "partial" | "error" | "large";
 export type StudioLocale = "en" | "zh-CN";
 export type ColorMode = "light" | "dark";
 export type StudioRoute = "settings" | "gallery" | "library";

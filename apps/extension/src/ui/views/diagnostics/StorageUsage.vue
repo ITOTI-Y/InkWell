@@ -114,14 +114,5 @@ function format_bytes(value: number): string {
       <AppIcon :icon="AlertTriangle" :size="15" class="mt-0.5 shrink-0 text-[var(--iw-warning)]" />
       <span>{{ t("diagnostics.storage_usage.quota_high_pressure") }}</span>
     </div>
-
-    <div class="flex items-center justify-between gap-3 pt-1">
-      <span class="text-[13px] text-[var(--iw-text-secondary)]">
-        {{ t("diagnostics.storage_usage.cache_references_label") }}
-      </span>
-      <span class="iw-badge iw-badge--warning" data-testid="cache-references-value">
-        {{ t("diagnostics.storage_usage.cache_references_unavailable") }}
-      </span>
-    </div>
   </SectionCard>
 </template>

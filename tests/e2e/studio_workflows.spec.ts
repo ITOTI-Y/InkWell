@@ -49,7 +49,7 @@ test.describe("Studio workflow: vocabulary search", () => {
 });
 
 test.describe("Studio workflow: workflow import", () => {
-  test("imports a ComfyUI API workflow and names what is still to map", async ({ page }) => {
+  test("imports a ComfyUI API workflow and names what is still to set", async ({ page }) => {
     await goto_studio(page, { viewport: DESKTOP_LARGE, scenario: "full" });
     await navigate_to_route(page, "library", "en");
     await page.locator('[role="tab"]', { hasText: "Workflow" }).click();
@@ -62,7 +62,7 @@ test.describe("Studio workflow: workflow import", () => {
     });
     await expect(page.locator('[data-testid="asset-editor"]')).toBeVisible();
     await page.getByRole("button", { name: "Detect nodes" }).click();
-    await expect(page.getByText("Still to map: Positive prompt", { exact: false })).toBeVisible();
+    await expect(page.getByText("Still to set: Positive prompt", { exact: false })).toBeVisible();
   });
 });
 
@@ -91,7 +91,7 @@ test.describe("Studio workflow: archive export/import", () => {
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Export archive" }).click(),
+      page.getByRole("button", { name: "Export backup" }).click(),
     ]);
     expect(download.suggestedFilename()).toBe("inkwell-archive.zip");
 

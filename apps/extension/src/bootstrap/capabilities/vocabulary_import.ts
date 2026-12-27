@@ -5,8 +5,8 @@ import {
 import type { StorageDatabase } from "@tavern-canvas/storage";
 import {
   DEFAULT_MAX_BATCH_PAYLOAD_LENGTH,
-  DEFAULT_MAX_TOTAL_RECORDS,
   extract_csv_header,
+  preview_community_csv,
   ImportBuilder,
   VocabularyPackageStore,
   type ExtendedVocabularyImportFormat,
@@ -26,8 +26,7 @@ const LOCAL_IMPORT_PACKAGE_ID = "local-import";
 const LOCAL_IMPORT_DATA_VERSION = "1.0.0";
 const LOCAL_IMPORT_MINIMUM_EXTENSION_VERSION = "3.0.0";
 const LOCAL_IMPORT_CHANGELOG = "Imported from a local file";
-const MAX_IMPORT_BATCH_PAYLOAD_LENGTH = DEFAULT_MAX_BATCH_PAYLOAD_LENGTH;
-const MAX_REMOTE_SOURCE_BYTES = 64 * 1024 * 1024;
+const MAX_REMOTE_SOURCE_BYTES = 256 * 1024 * 1024;
 
 export interface VocabularyImportOperation {
   readonly completed: Promise<void>;
@@ -139,86 +138,6 @@ function infer_import_format(
   );
 }
 
-function split_line_batches(text: string): readonly string[] {
-  const lines = text.replace(/\r\n?/gu, "\n").split("\n");
-  const batches: string[] = [];
-  let current_lines: string[] = [];
-  let current_length = 0;
-
-  for (const line of lines) {
-    if (line.length > MAX_IMPORT_BATCH_PAYLOAD_LENGTH) {
-      throw new VocabularyImportError(
-        "vocabulary_import_size_limit",
-        "A vocabulary import line exceeds the maximum batch size",
-      );
-    }
-    const separator_length = current_lines.length === 0 ? 0 : 1;
-    if (
-      current_lines.length > 0 &&
-      current_length + separator_length + line.length > MAX_IMPORT_BATCH_PAYLOAD_LENGTH
-    ) {
-      batches.push(current_lines.join("\n"));
-      current_lines = [];
-      current_length = 0;
-    }
-    current_lines.push(line);
-    current_length += (current_lines.length === 1 ? 0 : 1) + line.length;
-  }
-
-  if (current_lines.length > 0) {
-    batches.push(current_lines.join("\n"));
-  }
-  return batches;
-}
-
-function to_import_progress_view(progress: {
-  readonly phase: string;
-  readonly batch_index?: number;
-  readonly batch_count?: number;
-  readonly accepted_records?: number;
-  readonly malformed_records?: number;
-  readonly shard_index?: number;
-  readonly shard_count?: number;
-  readonly data_version?: string;
-  readonly record_count?: number;
-  readonly package_record_id?: string;
-  readonly merge_conflicts?: number;
-}): VocabularyImportProgressView | null {
-  switch (progress.phase) {
-    case "batch":
-      return {
-        phase: "batch",
-        batch_index: progress.batch_index ?? 0,
-        batch_count: progress.batch_count ?? 0,
-        accepted_records: progress.accepted_records ?? 0,
-        malformed_records: progress.malformed_records ?? 0,
-      };
-    case "indexing":
-      return { phase: "indexing" };
-    case "staging_shard":
-      return {
-        phase: "staging_shard",
-        shard_index: progress.shard_index ?? 0,
-        shard_count: progress.shard_count ?? 0,
-      };
-    case "activating":
-      return { phase: "activating" };
-    case "complete":
-      return {
-        phase: "complete",
-        data_version: progress.data_version ?? LOCAL_IMPORT_DATA_VERSION,
-        record_count: progress.record_count ?? 0,
-        package_record_id: progress.package_record_id ?? "",
-        malformed_records: progress.malformed_records ?? 0,
-        merge_conflicts: progress.merge_conflicts ?? 0,
-      };
-    case "cancelled":
-      return { phase: "cancelled" };
-    default:
-      return null;
-  }
-}
-
 function normalize_import_error(error: unknown): VocabularyImportError {
   if (error instanceof VocabularyImportError) {
     return error;
@@ -250,64 +169,152 @@ function sanitize_package_id(raw: string | undefined): string {
   return normalized.length > 0 ? normalized : LOCAL_IMPORT_PACKAGE_ID;
 }
 
-async function import_text_into_database(
+const STREAM_BATCH = 256 * 1024;
+type ProgressListener = (progress: VocabularyImportProgressView) => void;
+
+function create_builder(
   database: StorageDatabase,
-  text: string,
-  name_hint: string,
   options: VocabularyImportOptions,
-  state: {
-    readonly is_cancelled: () => boolean;
-    readonly set_builder: (builder: ImportBuilder) => void;
-    readonly on_progress?: (progress: VocabularyImportProgressView) => void;
-  },
-): Promise<void> {
-  if (text.trim().length === 0) {
-    throw new VocabularyImportError(
-      "vocabulary_import_invalid_file",
-      "The vocabulary file is empty",
-    );
-  }
-  const format = infer_import_format(name_hint, text, options);
-  let header_columns: readonly string[] | undefined;
-  let body = text;
-  if (format === "community_csv") {
-    const extracted = extract_csv_header(text, options.column_mapping);
-    header_columns = extracted.header_columns;
-    body = extracted.body;
-  }
-  const batches = format === "legacy_v2" ? [body] : split_line_batches(body);
-  const builder = new ImportBuilder({
+  on_progress?: ProgressListener,
+): ImportBuilder {
+  return new ImportBuilder({
     store: new VocabularyPackageStore(database, VOCABULARY_NAMESPACE),
     package_id: sanitize_package_id(options.package_id),
     data_version: LOCAL_IMPORT_DATA_VERSION,
     minimum_extension_version: LOCAL_IMPORT_MINIMUM_EXTENSION_VERSION,
     changelog: options.changelog ?? LOCAL_IMPORT_CHANGELOG,
-    max_batch_payload_length: MAX_IMPORT_BATCH_PAYLOAD_LENGTH,
-    max_total_records: DEFAULT_MAX_TOTAL_RECORDS,
-    on_progress: (progress) => {
-      const view = to_import_progress_view(progress);
-      if (view !== null) {
-        state.on_progress?.(view);
-      }
-    },
+    max_total_records: 2_000_000,
+    ...(on_progress ? { on_progress } : {}),
   });
-  state.set_builder(builder);
-  if (state.is_cancelled()) {
-    builder.cancel();
-    throw new VocabularyImportError("vocabulary_import_cancelled", "Vocabulary import cancelled");
-  }
-  for (const [batch_index, payload] of batches.entries()) {
-    await builder.import_batch({
-      format,
-      batch_index,
-      batch_count: batches.length,
-      payload,
-      ...(options.column_mapping === undefined ? {} : { column_mapping: options.column_mapping }),
-      ...(header_columns === undefined ? {} : { header_columns }),
-    });
-    if (state.is_cancelled()) {
-      throw new VocabularyImportError("vocabulary_import_cancelled", "Vocabulary import cancelled");
+}
+
+async function append_stream(
+  builder: ImportBuilder,
+  stream: ReadableStream<Uint8Array>,
+  name: string,
+  options: VocabularyImportOptions,
+  total: number,
+  signal: AbortSignal,
+  on_progress?: ProgressListener,
+  minimum_posts = 0,
+  byte_limit = Infinity,
+): Promise<void> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let received = 0;
+  let accepted = 0;
+  let format: ExtendedVocabularyImportFormat | undefined;
+  let headers: readonly string[] | undefined;
+  let mapping = options.column_mapping;
+  let first = true;
+  let pending = "";
+  let scanned = 0;
+  let boundary = 0;
+  let quoted = false;
+  let field_start = true;
+  const csv =
+    options.format_override === "csv" ||
+    (options.format_override !== "jsonl" && !/\.(?:jsonl|ndjson)$/iu.test(name));
+
+  function flush(end: number): void {
+    let payload = pending.slice(0, end);
+    pending = pending.slice(end);
+    scanned -= end;
+    boundary = 0;
+    if (!payload.trim()) return;
+    format ??= infer_import_format(name, payload, options);
+    if (first && format === "community_csv") {
+      const header = extract_csv_header(payload.trimStart(), options.column_mapping);
+      headers = header.header_columns;
+      payload = header.body;
+      if (!headers) {
+        const inferred = preview_community_csv(payload, {
+          column_mapping: { has_header: false },
+        }).resolved_mapping;
+        mapping = {
+          tag_col: inferred.tag_col ?? 0,
+          zh_col: inferred.zh_col ?? -1,
+          aliases_col: inferred.aliases_col ?? -1,
+          count_col: inferred.count_col ?? -1,
+          category_col: inferred.category_col ?? -1,
+          notes_col: inferred.notes_col ?? -1,
+          ...mapping,
+          has_header: false,
+        };
+      }
     }
+    first = false;
+    if (!payload.trim()) return;
+    const result = builder.append(
+      {
+        format,
+        payload,
+        ...(mapping ? { column_mapping: mapping } : {}),
+        ...(headers ? { header_columns: headers } : {}),
+      },
+      minimum_posts,
+    );
+    accepted += result.records.length;
+  }
+
+  const cancel = (): void => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    for (;;) {
+      signal.throwIfAborted();
+      const { value, done } = await reader.read();
+      signal.throwIfAborted();
+      received += value?.byteLength ?? 0;
+      if (received > byte_limit) {
+        throw new VocabularyImportError(
+          "vocabulary_import_size_limit",
+          "Download: " + String(received) + " / " + String(byte_limit) + " bytes",
+        );
+      }
+      pending += decoder.decode(value, { stream: !done });
+      // Only a newline outside a quoted CSV field ends a record. Escaped quotes may span chunks.
+      while (scanned < pending.length) {
+        const ch = pending[scanned];
+        if (csv && ch === '"' && (quoted || field_start)) {
+          if (quoted && scanned + 1 === pending.length && !done) break;
+          if (quoted && pending[scanned + 1] === '"') scanned++;
+          else quoted = !quoted;
+          field_start = false;
+        } else if (!quoted) {
+          field_start = ch === "," || ch === "\r" || ch === "\n";
+          if (ch === "\n" || ch === "\r") boundary = scanned + 1;
+        }
+        scanned++;
+        if (scanned > DEFAULT_MAX_BATCH_PAYLOAD_LENGTH)
+          throw new VocabularyImportError(
+            "vocabulary_import_size_limit",
+            "Record length: " +
+              String(scanned) +
+              " / " +
+              String(DEFAULT_MAX_BATCH_PAYLOAD_LENGTH) +
+              " characters",
+          );
+        if (boundary >= STREAM_BATCH || (scanned >= STREAM_BATCH && boundary > 0)) flush(boundary);
+      }
+      on_progress?.({ phase: "reading", received_bytes: received, total_bytes: total });
+      if (done) break;
+    }
+    if (quoted)
+      throw new VocabularyImportError(
+        "vocabulary_import_invalid_format",
+        "Unclosed quoted CSV field",
+      );
+    flush(pending.length);
+    if (!accepted)
+      throw new VocabularyImportError("vocabulary_import_invalid_file", "No valid tags to import");
+  } catch (error) {
+    cancel();
+    throw error;
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    reader.releaseLock();
   }
 }
 
@@ -317,16 +324,16 @@ export function start_vocabulary_import(
   on_progress?: (progress: VocabularyImportProgressView) => void,
   options: VocabularyImportOptions = {},
 ): VocabularyImportOperation {
-  let cancelled = false;
+  const controller = new AbortController();
   let builder: ImportBuilder | null = null;
 
   function cancel(): void {
-    cancelled = true;
+    controller.abort();
     builder?.cancel();
   }
 
   function throw_if_cancelled(): void {
-    if (cancelled) {
+    if (controller.signal.aborted) {
       throw new VocabularyImportError("vocabulary_import_cancelled", "Vocabulary import cancelled");
     }
   }
@@ -347,18 +354,39 @@ export function start_vocabulary_import(
 
     on_progress?.({ phase: "reading", received_bytes: 0, total_bytes: file.size });
     throw_if_cancelled();
-    const text = await file.text();
-    throw_if_cancelled();
-    on_progress?.({ phase: "reading", received_bytes: file.size, total_bytes: file.size });
-
     try {
-      await import_text_into_database(database, text, file_name(file), options, {
-        is_cancelled: () => cancelled,
-        set_builder: (instance) => {
-          builder = instance;
-        },
-        ...(on_progress === undefined ? {} : { on_progress }),
+      const name = file_name(file);
+      if (
+        /\.(csv|tsv)$/iu.test(name) ||
+        (file.size > STREAM_BATCH && /\.(jsonl|ndjson)$/iu.test(name))
+      ) {
+        builder = create_builder(database, options, on_progress);
+        await append_stream(
+          builder,
+          file.stream(),
+          name,
+          options,
+          file.size,
+          controller.signal,
+          on_progress,
+        );
+        throw_if_cancelled();
+        await builder.finish();
+        return;
+      }
+      const text = await file.text();
+      throw_if_cancelled();
+      on_progress?.({ phase: "reading", received_bytes: file.size, total_bytes: file.size });
+      const format = infer_import_format(name, text, options);
+      builder = create_builder(database, options, on_progress);
+      await builder.import_batch({
+        format,
+        batch_index: 0,
+        batch_count: 1,
+        payload: text,
+        ...(options.column_mapping ? { column_mapping: options.column_mapping } : {}),
       });
+      throw_if_cancelled();
     } catch (error) {
       throw normalize_import_error(error);
     }
@@ -374,141 +402,96 @@ export interface CommunitySourceSyncDeps {
   readonly fetch_impl?: typeof fetch;
 }
 
-async function read_bounded_text_response(
-  response: Response,
-  on_progress: ((progress: VocabularyImportProgressView) => void) | undefined,
-  is_cancelled: () => boolean,
-): Promise<string> {
-  const header_length = Number.parseInt(response.headers.get("content-length") ?? "", 10);
-  const total_bytes = Number.isFinite(header_length) && header_length > 0 ? header_length : 0;
-  if (response.body === null) {
-    const text = await response.text();
-    const byte_length = new TextEncoder().encode(text).byteLength;
-    if (byte_length > MAX_REMOTE_SOURCE_BYTES) {
-      throw new VocabularyImportError(
-        "vocabulary_import_size_limit",
-        "Remote vocabulary dataset exceeds the 64 MiB download limit",
-      );
-    }
-    on_progress?.({ phase: "reading", received_bytes: byte_length, total_bytes: byte_length });
-    return text;
-  }
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let received_bytes = 0;
-  for (;;) {
-    if (is_cancelled()) {
-      await reader.cancel("cancelled").catch(() => undefined);
-      throw new VocabularyImportError("vocabulary_import_cancelled", "Vocabulary import cancelled");
-    }
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    received_bytes += value.byteLength;
-    if (received_bytes > MAX_REMOTE_SOURCE_BYTES) {
-      await reader.cancel("size_limit").catch(() => undefined);
-      throw new VocabularyImportError(
-        "vocabulary_import_size_limit",
-        "Remote vocabulary dataset exceeds the 64 MiB download limit",
-      );
-    }
-    chunks.push(value);
-    on_progress?.({
-      phase: "reading",
-      received_bytes,
-      total_bytes: Math.max(total_bytes, received_bytes),
-    });
-  }
-  const combined = new Uint8Array(received_bytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    combined.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder("utf-8").decode(combined);
-}
-
-/** Downloads and imports a community Danbooru CSV or JSONL source over HTTPS into IndexedDB. */
 export function start_community_source_sync(
   deps: CommunitySourceSyncDeps,
-  source: CommunityVocabularySourceInput,
-  on_progress?: (progress: VocabularyImportProgressView) => void,
+  source: CommunityVocabularySourceInput | readonly CommunityVocabularySourceInput[],
+  on_progress?: ProgressListener,
 ): VocabularyImportOperation {
-  let cancelled = false;
-  let builder: ImportBuilder | null = null;
+  const sources: readonly CommunityVocabularySourceInput[] = Array.isArray(source)
+    ? source
+    : [source];
   const controller = new AbortController();
-
-  function cancel(): void {
-    cancelled = true;
-    controller.abort();
-    builder?.cancel();
-  }
-
+  const { signal } = controller;
+  let builder: ImportBuilder | null = null;
   async function run(): Promise<void> {
-    if (deps.database === null) {
+    if (!deps.database)
       throw new VocabularyImportError(
         "vocabulary_import_unavailable",
-        "Vocabulary import needs IndexedDB, which is unavailable on this host",
+        "Vocabulary import requires IndexedDB",
       );
-    }
-    let parsed_url: URL;
-    try {
-      parsed_url = new URL(source.url);
-    } catch {
-      throw new VocabularyImportError(
-        "vocabulary_import_invalid_format",
-        "Community vocabulary source URL is invalid",
-      );
-    }
-    if (parsed_url.protocol !== "https:") {
-      throw new VocabularyImportError(
-        "vocabulary_import_invalid_format",
-        "Community vocabulary source URL must use https:",
-      );
-    }
-
+    const first = sources[0];
+    if (!first)
+      throw new VocabularyImportError("vocabulary_import_invalid_file", "Select a source");
     let fetch_fn: typeof fetch = deps.fetch_impl ?? ((input, init) => fetch(input, init));
-    if (deps.remote?.token_saved === true && deps.secrets !== undefined && deps.secrets !== null) {
-      const token = await deps.secrets.resolve_secret(VOCABULARY_TOKEN_REFERENCE).catch(() => null);
-      if (token !== null && token.trim().length > 0) {
-        fetch_fn = with_hub_token(fetch_fn, token);
-      }
+    if (deps.remote?.token_saved && deps.secrets) {
+      const token = await deps.secrets.resolve_secret(VOCABULARY_TOKEN_REFERENCE);
+      if (token.trim()) fetch_fn = with_hub_token(fetch_fn, token);
     }
-
-    try {
-      on_progress?.({ phase: "reading", received_bytes: 0, total_bytes: 0 });
-      const response = await fetch_fn(parsed_url.href, { signal: controller.signal });
-      if (!response.ok) {
+    builder = create_builder(
+      deps.database,
+      {
+        package_id: sources.every((s) => s.id === first.id) ? first.id : "community-merged",
+        changelog:
+          "Community vocabulary: " +
+          [...new Set(sources.map((s) => s.id))].join(", ").slice(0, 4000),
+      },
+      on_progress,
+    );
+    for (const entry of sources) {
+      signal.throwIfAborted();
+      if (!URL.canParse(entry.url) || new URL(entry.url).protocol !== "https:")
         throw new VocabularyImportError(
-          "vocabulary_import_failed",
-          `Community source request failed with status ${String(response.status)}`,
+          "vocabulary_import_invalid_format",
+          "Community vocabulary sources require HTTPS",
         );
-      }
-      const text = await read_bounded_text_response(response, on_progress, () => cancelled);
-      const path_name = parsed_url.pathname.split("/").at(-1) ?? "";
-      await import_text_into_database(
-        deps.database,
-        text,
-        path_name,
-        {
-          format_override: source.format,
-          package_id: source.id,
-          changelog: `Synced from ${parsed_url.hostname}`,
-          ...(source.mapping === undefined ? {} : { column_mapping: source.mapping }),
-        },
-        {
-          is_cancelled: () => cancelled,
-          set_builder: (instance) => {
-            builder = instance;
+      const url = new URL(entry.url);
+      try {
+        on_progress?.({ phase: "reading", received_bytes: 0, total_bytes: 0 });
+        const response = await fetch_fn(url.href, { signal });
+        if (!response.ok || !response.body) {
+          await response.body?.cancel();
+          throw new VocabularyImportError(
+            "vocabulary_import_failed",
+            "HTTP " + String(response.status),
+          );
+        }
+        const total = Number(response.headers.get("content-length")) || 0;
+        if (total > MAX_REMOTE_SOURCE_BYTES) {
+          await response.body.cancel();
+          throw new VocabularyImportError(
+            "vocabulary_import_size_limit",
+            "Download: " + String(total) + " / " + String(MAX_REMOTE_SOURCE_BYTES) + " bytes",
+          );
+        }
+        await append_stream(
+          builder,
+          response.body,
+          url.pathname,
+          {
+            format_override: entry.format,
+            ...(entry.mapping ? { column_mapping: entry.mapping } : {}),
           },
-          ...(on_progress === undefined ? {} : { on_progress }),
-        },
-      );
-    } catch (error) {
-      throw normalize_import_error(error);
+          total,
+          signal,
+          on_progress,
+          entry.minimum_posts,
+          MAX_REMOTE_SOURCE_BYTES,
+        );
+      } catch (error) {
+        const failure = normalize_import_error(error);
+        throw new VocabularyImportError(failure.code, entry.id + ": " + failure.message);
+      }
     }
+    signal.throwIfAborted();
+    await builder.finish();
   }
-
-  return { cancel, completed: run() };
+  return {
+    cancel() {
+      controller.abort();
+      builder?.cancel();
+    },
+    completed: run().catch((error: unknown) => {
+      throw normalize_import_error(error);
+    }),
+  };
 }

@@ -370,7 +370,7 @@ const editor_title = computed(() => {
   >
     <template #rail>
       <CrudRail
-        :title="t('prompt_tags.panel_title')"
+        :title="t('assets.tabs.prompt_tags')"
         :items="rail_items"
         :selected-id="active_rail_id"
         :checked-ids="checked_ids"

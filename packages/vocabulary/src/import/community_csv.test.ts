@@ -47,7 +47,7 @@ describe("community Danbooru CSV & JSONL parsers", () => {
     ]);
   });
 
-  it("parses amenorira/danbooru-tags-data-zh CSV with aliases, zh, count, and notes", () => {
+  it("parses bilingual CSV with aliases, zh, count, and notes", () => {
     const csv = [
       "tag,category,aliases,zh,count,notes",
       'blue_eyes,0,"aqua_eyes,cyan_eyes",蓝眼睛,980000,"common eye color"',
@@ -75,7 +75,7 @@ describe("community Danbooru CSV & JSONL parsers", () => {
     ]);
   });
 
-  it("parses headerless tagcomplete CSV (wangjue520 & newtextdoc1111 formats)", () => {
+  it("parses headerless tagcomplete CSV", () => {
     const csv = [
       '1girl,0,5123456,"one_girl,single_girl"',
       "long_hair,0,4100000,longhair",
@@ -205,8 +205,8 @@ describe("community Danbooru CSV & JSONL parsers", () => {
     expect(normalize_danbooru_category("custom_cat")).toBe("custom_cat");
     expect(COMMUNITY_VOCABULARY_SOURCES.map((source) => source.repo)).toEqual([
       "deepghs/site_tags",
-      "amenorira/danbooru-tags-data-zh",
-      "wangjue520/danbooru-zh-dict",
+      "ame-la/danbooru-tags-data-zh",
+      "StoryAura/Danbooru-Dataset-csv",
       "newtextdoc1111/danbooru-tag-csv",
     ]);
     expect(find_community_vocabulary_source("deepghs-site-tags")?.url).toContain(

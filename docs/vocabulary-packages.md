@@ -175,8 +175,8 @@ clearance.
 
 ## The remote catalog
 
-Settings > General has a Remote vocabulary catalog field. It is empty by default, and while it is
-empty the extension uses only the package that ships with it and makes no network request. The
+**Settings > Translation** has a **Vocabulary download address** field. It is empty by default, and
+while it is empty the extension uses only the package that ships with it and makes no network request. The
 field accepts the address of a `catalog.json`, a Hugging Face dataset page, or an `owner/name`
 dataset id; a dataset page or id is saved as that dataset's catalog address:
 
@@ -185,11 +185,11 @@ https://huggingface.co/datasets/<owner>/<name>/resolve/main/catalog.json
 ```
 
 A private dataset needs a Hugging Face read token, entered in the Hugging Face token field below
-the catalog field. The token is stored in the selected credential backend, and settings record only
-whether one is saved. It is sent as an `Authorization: Bearer` header with requests to
+the catalog field. The token is stored in the place chosen under **Settings > General > Save keys in**, and settings
+record only whether one is saved. It is sent as an `Authorization: Bearer` header with requests to
 `huggingface.co`, `hf.co` and their subdomains, and with no other host, so a catalog entry whose
 `base_url` points elsewhere never receives it. The browser drops the header when Hugging Face
-redirects a file to its storage CDN. With the SillyTavern secret store as the backend, reading the
+redirects a file to its storage CDN. With the SillyTavern secret store selected, reading the
 token back requires `allowKeysExposure` in SillyTavern's `config.yaml`.
 
 HTTPS is enforced twice, at the client and in the
@@ -249,20 +249,19 @@ report and records as a workflow artifact, and leaves the dataset untouched.
 
 ## Importing your own package
 
-The import pipeline is implemented but **not wired to any UI in this release**. The Worker answers an
-`import_source` request with `import_source is not wired in this build`. The "Import package" button
-in the Library's vocabulary tab installs a catalog entry rather than a local file.
+Use **Settings > Translation** to preview a local CSV, check its header and column mapping, or
+import JSONL or a legacy v2 JSON document. The Library's vocabulary tab installs catalog entries.
 
-For reference, the implemented pipeline accepts two formats. `tavern_canvas_jsonl` is newline
-delimited JSON, one record per line, skipping blank lines and collecting malformed lines as
-positioned errors without aborting the batch. `legacy_v2` is a single JSON object of the v2 tag group
-shape, where a shape failure rejects the whole batch.
+**Download ticked** merges all ticked sources before replacing the active vocabulary.
+**Use only this** installs only that source. The Chinese dataset includes five category files.
+The deepghs preset downloads the entire file and initially selects records with at least ten
+posts. Clear the filter to index every valid record; building the full index needs more memory.
 
-Source records must omit `record_id`, which is reassigned deterministically after merging. A batch
-payload is capped at 8 MB and a total import at 200,000 records. Duplicate, out of range, or repeated
-batch indices, and a `batch_count` that changes mid import, are all rejected. The assembled manifest
-is validated against the same schema as any other package. Merging is tolerant, keeping the first
-occurrence and counting later conflicts, unlike the command line builder which throws.
+Remote files are limited to 256 MiB each. CSV and JSONL streams are split at record boundaries;
+a batch can contain at most 33,554,432 UTF-16 code units. Studio accepts up to 2,000,000 distinct
+normalized tags per import. Duplicate tags keep the first nonempty text fields, merge aliases,
+and use the highest post count. Failed downloads, cancellation before activation, or a file with
+no valid records leave the previous vocabulary active.
 
 ## Storage
 

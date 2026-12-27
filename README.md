@@ -6,11 +6,11 @@ tags for each; Inkwell turns them into image prompts, generates the images with 
 configure, and shows each image under its paragraph. The images are stored in the browser next to
 the message that produced them.
 
-The extension is a Vue application mounted in a Shadow Root. Its Studio has five top-level views:
-**Opening**, **Create**, **Library**, **Gallery**, and **Settings** (with Diagnostics embedded in
-**Settings > General**). On desktop it opens as a resizable, maximizable floating window with
-persisted bounds; on mobile it switches to a full-bleed shell with bottom navigation and a slide-up
-inspector sheet.
+The Inkwell window has five pages: **Opening**, **Create**, **Library**, **Gallery**, and
+**Settings**. On desktop it is a window you can move, resize and maximize; on a phone it fills the
+screen, with the pages listed along the bottom.
+
+A step-by-step guide is available in Chinese: [docs/usage-guide.zh-CN.md](docs/usage-guide.zh-CN.md).
 
 ## Requirements
 
@@ -18,13 +18,11 @@ inspector sheet.
 | --------------- | ---------------------------------------------------------------------- |
 | SillyTavern     | 1.18.0 or newer (`minimum_client_version`), or TauriTavern             |
 | JS Slash Runner | 4.11.1 or newer (`minimum_tavern_helper_version`, enforced at startup) |
-| Advanced Preset | Optional; needed only for analysis within the story reply (see below)  |
+| Advanced Preset | Optional; needed only to plan images while the reply is written        |
 
-JS Slash Runner is a hard dependency, declared in `manifest.json` as
-`dependencies: ["third-party/JS-Slash-Runner"]`. Paragraph analysis, message editing and world info
-access all go through its TavernHelper API. At startup the extension probes the host for the
-capabilities it needs; if the probe fails, it renders a blocked screen naming the required version
-and linking to https://github.com/N0VI028/JS-Slash-Runner instead of starting.
+Inkwell uses JS Slash Runner to analyze paragraphs, edit messages and read world info. If it is
+missing, disabled or too old, Inkwell shows a page with the required version and a link to
+https://github.com/N0VI028/JS-Slash-Runner instead of starting.
 
 ## Installation
 
@@ -39,11 +37,10 @@ The host clones the repository root and reads `manifest.json`, which points at `
 
 ## Opening Inkwell
 
-There are three entry points. The Extensions panel gets an Inkwell block with a button that opens
-the Studio, the `/inkwell` slash command opens it from the chat input, and a draggable floating
-button can be turned on under **Settings > General**. When the host has no Extensions panel, the
-floating button is always shown. The Studio is a full viewport overlay inside an open Shadow
-Root on `#tavern-canvas-root`.
+There are three ways to open the Inkwell window: the button in the Inkwell block of the Extensions
+panel, the `/inkwell` command in the chat input, and a floating button you can turn on with
+**Settings > General > Show the floating button**. When the page has no Extensions panel, the
+floating button is always shown.
 
 ## Illustrating a reply
 
@@ -56,118 +53,100 @@ in it suggests vocabulary tags with their Chinese names; Tab or a click inserts 
 vocabulary takes about a minute to install the bundled tag package on first use, and suggestions
 appear once it is ready.
 
-The dialog also lists the reply's paragraphs that have no slot yet. Ticking some and choosing
-**Write prompts for the chosen paragraphs** asks the analysis model for those paragraphs only and
-adds them as new slots; a paragraph the model leaves out is added with empty prompts. A failed
-analysis request or an unparsable reply is retried after 2 and then 4 seconds; when all three
-attempts fail, the reply shows the reason with an **Analyze again** button.
+The dialog also lists the paragraphs that have no image yet. Tick some and choose **Write prompts for
+the chosen paragraphs** to have the model write prompts for those only; if it leaves one out, the
+paragraph is added with empty prompts for you to fill in. A failed analysis is retried
+automatically. If every attempt fails, the reply shows the reason with an **Analyze again** button.
 
-The analysis uses either Inkwell's built-in lean preset, the default, or a SillyTavern chat
-completion preset, by default the one currently loaded. The built-in preset sends a short task
-instruction, the character card, persona, world info and the chosen chat history, without the chat
-preset's writing rules, so the request is about half the size. A SillyTavern preset applies its
-jailbreak, obfuscation and output format to the request as is. Either one runs over the current API,
-a proxy preset, or a custom OpenAI compatible API. The illustration
-settings also choose how much chat history and which world info the analysis sees: the world info
-SillyTavern activates for the current chat (the default), the entries one chosen book activates for
-the analyzed reply, or none. Two separate text boxes, Illustration guidance and Wardrobe guidance,
-carry standing direction such as art style, season, era, or place: the first is appended to every
-paragraph analysis, the second to every wardrobe update, and what the reply states takes precedence.
+The analysis uses either Inkwell's built-in preset, the default, or a SillyTavern chat completion
+preset. The built-in preset sends only a short task description, the character card, persona, world
+info and recent chat messages. A SillyTavern preset is sent in full, so its jailbreak, obfuscation
+and output format also affect the analysis. Either one can use the current API, a proxy preset, or a
+custom OpenAI-compatible API.
 
-With automatic illustration on, the wardrobe update for a new reply travels in the same request as
-its paragraph analysis, so each reply costs one analysis call; with it off, the wardrobe update is
-sent on its own through the wardrobe model.
+**Settings > Illustration** also sets how many chat messages and which world info the model sees: the
+world info SillyTavern activates for the current chat (the default), chosen books only, or none. Two
+text boxes hold standing requests such as art style, season, era or place: **Image instructions**
+are sent whenever paragraphs are chosen, and **Outfit instructions** whenever outfits are checked.
+When they conflict with the reply, the reply wins.
 
-### Analysis within the story reply
+With automatic illustration on, the outfit update for a new reply is part of the same request as its
+paragraph analysis, so each reply costs one analysis call. With it off, the outfit update is sent on
+its own and uses the **Outfit update model**.
 
-**Settings > Illustration > Analyze illustrations within the story reply** removes the analysis
-request that follows each reply. It depends on the Advanced Preset extension
-(https://github.com/mirrorange/advanced-preset) with one of its built-in presets selected as the
-chat completion preset. While the setting is on, Inkwell puts a copy of that built-in preset in
-Advanced Preset's installed presets, with the same id and version and one addition: a hidden custom
-structure, `inkwell_illustrations`, and an always-on module that asks for it. Advanced Preset then
-requests the structure through its own submit tool, so the story model returns the picture plan and
-the wardrobe update together with the reply, and Advanced Preset saves them in the message's
-sidecar, where Inkwell reads them. The module's text is a SillyTavern macro,
-`{{inkwell_illustration_request}}`, which Inkwell fills before every generation with the same
-instructions, library and wardrobe state the separate analysis would send.
+### Planning images while the reply is written
 
-The copy keeps the preset's configuration, user modules and carrier, which Advanced Preset stores by
-preset id. Inkwell rebuilds it from the built-in preset whenever Advanced Preset ships a new
-version, follows a switch to another Advanced Preset preset before the next generation, and removes
-its copies when the setting is turned off. A copy of the preset that you installed yourself is left
-untouched, and inline analysis does not run with it; nor does it run without Advanced Preset or with
-a preset Advanced Preset does not manage. A reply that comes back without the structure gets no
-illustrations and a notice, and its wardrobe update is sent on its own; **Illustrate this reply**
-still runs the separate analysis. Each reply then costs no analysis call, while the story request
-grows by the illustration and wardrobe instructions. Turn the setting off before removing Inkwell: the copy stays in Advanced
-Preset's settings until Inkwell removes it.
+**Settings > Illustration > Plan images while the reply is written** removes the separate analysis
+request. The story model returns the image plan and the outfit update together with the reply, so
+each reply costs no analysis call, while the story request becomes longer.
 
-NovelAI answers 429 to image requests that reach one account together, so Inkwell starts NovelAI
-requests at least 1.5 seconds apart and lets them run in parallel where the account allows it. A
-subscription account rejects new requests while an image is generating; a rejected request is sent
-again after a wait that starts near 2 seconds and doubles up to 15 seconds, or after a longer
-Retry-After from NovelAI, and fails only when all six retries are rejected. A rejected request generates nothing and costs no Anlas.
+This needs the Advanced Preset extension (https://github.com/mirrorange/advanced-preset) with one of
+its built-in presets selected. While the setting is on, Inkwell replaces that preset with a copy
+that also asks for the image plan. The copy keeps your settings and modules, is rebuilt when
+Advanced Preset updates, and is removed when the setting is turned off. A copy of the preset that
+you installed yourself is left untouched, and image planning does not run with it. Turn the setting
+off before removing Inkwell, because the copy stays in Advanced Preset until Inkwell removes it.
 
-Each chosen paragraph gets an image slot below it. A slot keeps every image generated for it, with
-regenerate, prompt editing and paging between images. For NovelAI images a slot also offers image
-to image, inpainting, 2x upscaling and the Director tools.
+A reply that comes back without an image plan gets no images and shows a notice; **Illustrate this
+reply** still analyzes it separately.
+
+### Generated images
+
+Each chosen paragraph keeps every image generated for it. Below the paragraph you can page between
+images, regenerate, and edit the prompt. NovelAI images also offer image to image, inpainting, 2x
+upscaling and the Director tools.
+
+NovelAI rejects requests that reach one account at the same time. Inkwell starts NovelAI requests at
+least 1.5 seconds apart and retries a rejected request up to six times, with longer waits each time.
+A rejected request generates nothing and costs no Anlas.
 
 ## The Library
 
-**Library** holds reusable assets, prompt rules, quality/UC presets, and vocabulary resources:
+**Library** holds everything you reuse between images:
 
-| Tab            | Content                                                                        |
-| -------------- | ------------------------------------------------------------------------------ |
-| Characters     | Aliases, appearance tags by slot, excluded traits, default outfit, reference   |
-| Outfits        | Outfit tags by slot, optionally linked to a character                          |
-| LoRA           | LoRA file name, weight and trigger words, linked to a character                |
-| Vibe transfer  | NovelAI vibe transfer images, chosen per NovelAI profile under Image providers |
-| Workflow       | ComfyUI API-format workflow JSON and the node inputs Inkwell writes to         |
-| Prompt presets | Fixed positive/negative prompts, replacement rules, and regex rewrite rules    |
-| Quality & UC   | Reusable custom quality tag and undesired content (UC) presets                 |
-| Vocabulary     | Community Danbooru CSV/JSONL sources, tag packages, and custom tag entries     |
+| Tab                       | Content                                                                    |
+| ------------------------- | -------------------------------------------------------------------------- |
+| Characters                | Aliases, appearance tags, traits to avoid, default outfit, reference image |
+| Outfits                   | Outfit tags by body part, optionally linked to a character                 |
+| LoRA                      | LoRA file name, weight and trigger words, linked to a character            |
+| Vibe transfer             | Images for NovelAI vibe transfer and Google reference images               |
+| Workflow                  | ComfyUI workflows and the nodes Inkwell writes to                          |
+| Prompt presets            | Fixed prompts, text replacement rules, and regular expression rules        |
+| Quality and negative tags | Your own sets of quality tags and negative tags                            |
+| Vocabulary                | Tag search, your own tags and translations, and vocabulary updates         |
 
-A character's appearance is split into nine slots: character tag, age, body, skin, hair, eyes,
-makeup, expression and other features. The character tag holds the Danbooru tag of a character from
-an existing anime, manga or game and is placed first; a tag the wardrobe model proposes is stored
-only when the bundled vocabulary lists it as a character with at least 50 posts. An outfit is split
-into slots such as headwear, top, bottom, full body, outerwear, legwear, footwear and accessories.
-When a paragraph names a library character or one of its aliases, or the analysis reports one, the
-character's appearance replaces whatever the model wrote about its looks, and the outfit the
-character currently wears is added. On NovelAI V4 and later each character gets its own character
-prompt with its excluded traits as that character's negative prompt, which keeps several characters
-from blending.
+A character's appearance has nine fields: character tag, age, body, skin, hair, eyes, makeup,
+expression and other features. The character tag is only for characters from an existing anime, manga
+or game and holds their Danbooru tag; a tag suggested by the model is saved only when the vocabulary
+lists it as a character with at least 50 posts.
 
-### Wardrobe tracking
+When a paragraph names a character from the Library, or one of its aliases, Inkwell uses the saved
+appearance in place of the model's own description and adds the outfit the character is wearing. On
+NovelAI V4 and later each character gets its own prompt, with **Traits to avoid** as that character's
+negative prompt, which keeps several characters from blending.
 
-After every new assistant reply, a short structured request through the analysis preset records
-what each character wears in that reply: the outfit, slots taken off or replaced, and passing
-states such as wet clothes. The record is stored on the reply's swipe, and a reply without its own
-record inherits the latest earlier one, so an outfit change carries forward until the story changes
-it again. A character the chat has not recorded yet starts in its default outfit, or else its first
-linked outfit. When the reply names a character that has no outfit at all, the request's schema
-requires the model to return what that character wears, from the story or its character
-description, and that becomes the character's first outfit. The request uses the analysis connection; **Settings > Illustration > Wardrobe
-update model** can name a different model when the connection is not the current SillyTavern API.
+### Outfit tracking
 
-The same request creates library entries for named characters and outfits the library lacks. These
-entries are marked as created by the analysis and belong to the current chat only; their edit form
-has a button that moves them into the global library. The model may fill an empty appearance slot
-of a known character, but never one the user has edited. The illustrate dialog shows an outfit
-picker and a passing states field under each library character's prompt; a correction there
-rewrites the prompts and is saved as the reply's record.
+After every new reply, Inkwell records what each character wears: the outfit, any part taken off or
+replaced, and temporary states such as wet clothes. Later replies keep that outfit until the story
+changes it. A character who appears in a chat for the first time wears its default outfit, or its
+first outfit when no default is set. For a character without any outfit, the model writes one from
+the story or the character description.
 
-A character's reference image, at the top of its form, is uploaded or generated with the default image
-provider profile from an editable prompt built from the character's gender, appearance, and default
-outfit, framed as a full-body view on a white background. When the character has no outfit yet, a generated
-reference is followed by an offer to read the outfit from it: the wardrobe update model, which must
-accept images, sorts the clothing into outfit slots, and the outfit becomes the character's default.
-An uploaded reference is followed by an offer to read the whole character from it: the same model
-fills the appearance fields that are still empty and a gender left unset or "other", and saves the clothing as the
-default outfit. The image is always sent, whatever the preset's inline media setting, and a model or
-provider without image input fails with its own error. The reference is sent only when its "send with
-NovelAI requests" box is ticked, and then in the use chosen for it:
+Named characters and outfits the Library lacks are added automatically and are used in the current
+chat only; **Use in all chats** makes them available everywhere. For a character you already have, the
+model fills empty appearance fields but never changes one you edited. The illustrate dialog shows
+each character's outfit and temporary state; a correction there also applies to later replies.
+
+### Reference images
+
+You can upload a character's reference image or generate one from the character's gender, appearance
+and default outfit. Inkwell then offers to read the outfit, or for an uploaded image the whole
+character, from the picture. This uses the **Outfit update model**, which must accept images, and
+fills only empty fields.
+
+The image is sent to NovelAI only when **Send this image when NovelAI draws this character** is on,
+in the way you choose:
 
 - **Vibe transfer** adds the image as a vibe reference. V5 models have no vibe transfer, so the
   image is skipped there.
@@ -177,40 +156,29 @@ NovelAI requests" box is ticked, and then in the use chosen for it:
   costs 5 extra Anlas per image and cannot be combined with vibe transfer, so vibes are dropped
   while it is in use. Several references blend into one person, so only the first is sent.
 
-LoRAs apply to SD WebUI and ComfyUI requests: a LoRA linked to a character in the picture is
-added together with its trigger words, as `<lora:file_name:weight>` for SD WebUI and as a loader
-node for ComfyUI.
+A LoRA linked to a character is added, with its trigger words, whenever SD WebUI or ComfyUI draws
+that character.
 
-## Providers and transports
+## Image providers
 
-Five image providers have adapters:
+Inkwell works with five image providers. SD WebUI and ComfyUI run on your own computer or server;
+NovelAI, OpenAI Image and Google Image are online services that need an API key. Add them under
+**Settings > Image providers**.
 
-| Provider id    | Name         | Endpoint kind             | Illustrates replies |
-| -------------- | ------------ | ------------------------- | ------------------- |
-| `sd_webui`     | SD WebUI     | A server you run yourself | Yes                 |
-| `comfyui`      | ComfyUI      | A server you run yourself | Yes                 |
-| `novelai`      | NovelAI      | Cloud vendor              | Yes                 |
-| `openai_image` | OpenAI Image | Cloud vendor              | Yes                 |
-| `google_image` | Google Image | Cloud vendor              | Yes                 |
+### SD WebUI and ComfyUI
 
-The active profile's provider and endpoint decide which transport carries a request.
-
-**Self-hosted providers.** `sd_webui` and `comfyui` are reached over a direct browser call to the
-`base_url` on the active profile, an HTTP or HTTPS origin set in the profile's **Server address**
-field. Their APIs take no credential and prompts go to that host, so point it at a machine you
-control. The browser enforces CORS on these calls, so start SD WebUI with
+Enter the server's address, such as `http://127.0.0.1:7860`, as the **Server address**. Neither
+service checks who is calling and prompts are sent to that address, so use only a machine you
+control. Browsers block these requests by default. Start SD WebUI with
 `--api --cors-allow-origins=http://tauri.localhost` and ComfyUI with `--enable-cors-header`; in
-standard SillyTavern, allow the origin SillyTavern is served from instead.
+standard SillyTavern, use the address of the SillyTavern page in place of `http://tauri.localhost`.
 
-A ComfyUI profile renders one workflow from **Library > Workflow**. Inkwell writes the prompt,
-negative prompt, seed, canvas size and image count into the node inputs the workflow maps, and the
-profile's steps, CFG, sampler, scheduler, diffusion model, text encoder and VAE replace the
-workflow's own when set; the file and sampler names are chosen from what the server lists. The
-profile's LoRAs and those of the characters in the picture are loaded by `LoraLoaderModelOnly`
-nodes Inkwell chains in front of the model input the workflow maps, so a workflow takes any number
-of LoRAs without holding a LoRA node. Each workflow chooses its character prompt mode between
-natural-language sentences (such as `On the far left is a girl with red hair, squatting.`) and
-comma-separated Danbooru tags.
+ComfyUI also needs a workflow from **Library > Workflow**. Inkwell writes the prompts, seed, image
+size and image count into the nodes chosen there. Steps, CFG, sampler, scheduler and model files
+keep the workflow's own values unless you set them in the provider. LoRAs are loaded at the
+workflow's **LoRA position**, so the workflow needs no LoRA node of its own. **Character prompt
+style** chooses between full sentences (such as `On the far left is a girl with red hair,
+squatting.`) and comma-separated Danbooru tags.
 
 ComfyUI reads emphasis as `(tag:1.2)`, while Inkwell's prompts and quality tags use NovelAI's
 `{tag}`, `[tag]` and `1.5::tag::`. The repository's `custom_nodes/comfyui_nai_prompt` folder holds a
@@ -218,98 +186,71 @@ ComfyUI custom node that converts one into the other; the extension does not ins
 folder into `ComfyUI/custom_nodes/` on the server, restart ComfyUI and put the node between the
 prompt text and its text encoder, as its README describes.
 
-**Cloud providers.** `novelai`, `openai_image`, and `google_image` are called directly from the
-browser to the vendor's own origin, with a credential from the credential backend. The routes and
-auth headers are fixed by a built in catalog, so a cloud profile cannot be pointed at an arbitrary
-host.
+### Where API keys are kept
 
-### Credential backends
+**Settings > General > Save keys in** chooses where API keys are kept. Backups never contain them.
 
-**Settings > General** chooses where API keys are kept. Settings, profiles and archives only ever
-hold a reference to a key.
+| Option                       | Where the key is kept                                   | When it can be used                 |
+| ---------------------------- | ------------------------------------------------------- | ----------------------------------- |
+| This device (default)        | This browser, encrypted                                 | Always, in this browser             |
+| SillyTavern secret store     | SillyTavern's `secrets.json`                            | With `allowKeysExposure: true`      |
+| This device, with passphrase | This browser, encrypted with a key from your passphrase | After unlocking, once per page load |
 
-| Backend                       | Where the key lives                                          | Reading it back                     |
-| ----------------------------- | ------------------------------------------------------------ | ----------------------------------- |
-| On-device encrypted (default) | IndexedDB, encrypted with a non-extractable browser key      | Always possible on this browser     |
-| SillyTavern secret store      | The host's `secrets.json`                                    | Needs `allowKeysExposure: true`     |
-| Passphrase vault              | IndexedDB, encrypted with a key derived from your passphrase | After unlocking, once per page load |
-
-A direct cloud call has to read the key back. With the SillyTavern secret store, the host refuses
-that until `allowKeysExposure: true` is set in `config.yaml`, and the flag lets any page script in
-the session read every stored key in plaintext. TauriTavern keeps the same flag off by default,
-which is why the on-device backend is the default. Switching backends does not move existing keys;
-enter them again after switching.
+SillyTavern does not let extensions read stored keys until `allowKeysExposure: true` is set in
+`config.yaml`, and that setting lets any script on the page read every stored key. This is why keys
+are kept on this device by default. Changing the option does not move existing keys; enter them
+again afterwards.
 
 ### NovelAI
 
-The NovelAI profile drives NAI Diffusion V3, V4, V4.5 and V5 through `image.novelai.net`:
-text-to-image with multi-character prompts, img2img, inpainting, vibe transfer, character
-references, the Director tools (background removal, line art, sketch, colourise, emotion,
-declutter) and 2x upscaling. Each model only exposes what NovelAI's own client offers for it; V5,
-for example, has no vibe transfer or character references. The profile's saved parameters, under
-**Settings > Image providers**, apply to every illustration; quality tags and UC come from the
-profile's presets described below.
+Inkwell supports NAI Diffusion V3, V4, V4.5 and V5: text to image with separate character prompts,
+image to image, inpainting, vibe transfer, character references, the Director tools and 2x
+upscaling. Settings the chosen model does not support are listed and ignored; V5, for example, has no
+vibe transfer or character references. The defaults under **Settings > Image providers** apply to
+every image.
 
-Vibe images are encoded once per model and `information_extracted` value and cached in the
-browser, because NovelAI bills every encoding (2 Anlas). Source images, masks and references are
-resized or padded to the sizes NovelAI expects before the job is queued.
+NovelAI charges 2 Anlas the first time a vibe image is used with a model. The result is kept in the
+browser, so later images do not pay again.
 
-The account view reads the subscription tier, Anlas balance and the Opus V5 allowance from
-`/user/subscription`, and the cost estimate follows the formula NovelAI's web client shows,
-including the Opus free image (up to 1024x1024 pixels and 28 steps). NovelAI's server remains the
-authority on what is charged. The model list ships with the extension and is regenerated with
-`pnpm exec tsx packages/contracts/scripts/update_novelai_model_ids.ts`.
+The account area shows the subscription tier and Anlas balance. The cost shown before generating is
+an estimate based on NovelAI's web client; NovelAI decides the actual charge.
 
-### Quality tags and UC presets
+### Quality tags and negative tags
 
-Every provider profile carries a quality tag preset and an undesired content (UC) preset, shown as
-chips under the prompt boxes of the illustrate dialog and on each profile under **Settings > Image
-providers**. Opening a chip lists NovelAI's built-in presets for every model, with their full
-text, followed by your own; the check mark switches the preset on or off. Quality tags are appended
-to the positive prompt and UC tags put before the negative prompt when the request is built, for
-every provider, so the tags never appear in the prompt boxes. A change made in any chip is saved to
-the active profile and applies to every later image, automatic illustration included.
+Quality tags are added to the end of the prompt. Negative tags, which NovelAI calls Undesired Content
+(UC), are added to the start of the negative prompt. Each image provider has one set of each, chosen
+under the prompt boxes of the illustrate dialog or under **Settings > Image providers**. A change in
+either place applies to every later image.
 
-A NovelAI profile starts with its model's Standard quality tags and Heavy UC; other providers start
-with both switched off. Your own quality and UC presets are managed under **Library > Quality & UC**,
-and prompt replacement and regex presets under **Library > Prompt presets**. A NovelAI model that
-fixes its own UC preset keeps it, and no UC is injected there.
+NovelAI starts with its model's Standard quality tags and Heavy negative tags; other providers start
+with both off. Save your own sets under **Library > Quality and negative tags**. Some NovelAI models
+have fixed negative tags, and Inkwell adds none there.
 
 ## TauriTavern
 
-TauriTavern is supported directly. When its chat DOM virtualization is on (TauriTavern settings,
-Performance), Inkwell registers as a ChatSurface participant through the `chatSurface` hook in
-`manifest.json`, so image slots are restored whenever a virtualized message is mounted again.
-TauriTavern has no `/proxy` route; NovelAI generation and the account lookup work because
-`image.novelai.net` answers cross origin requests.
+TauriTavern is supported directly. When chat DOM virtualization is on in TauriTavern's performance
+settings, images are restored whenever a message scrolls back into view. NovelAI works without a
+proxy.
 
 ## Your data stays local
 
-Generated images, prompts, presets, library assets, vocabulary packages, custom vocabulary tags,
-full settings documents, world-info slim caches, and job records live in the browser, in an
-IndexedDB database named `tavern_canvas_v3`. Image bytes and character reference images are stored
-content addressed by SHA-256 in that same database. The host's extension settings key `tavern_canvas`
-keeps only a lightweight (< 4 KiB) boot pointer so full configurations never hit SillyTavern's
-settings payload cap. Provider payloads are checked for credential shaped keys and rejected if any
-are found.
+Images, settings, the Library, vocabularies and keys saved on this device are kept in the browser.
+Clearing the browser's site data deletes them, so export a backup from time to time.
 
-There is no telemetry and no analytics. The only requests the extension makes are to the provider
-endpoints you configure, plus the vocabulary catalog or community Danbooru sources you trigger from
-the vocabulary panel; see [docs/vocabulary-packages.md](docs/vocabulary-packages.md). The support
-bundle in **Settings > General** (Diagnostics) is generated locally, redacts settings, and is
-downloaded as a file.
+Inkwell collects no usage data. It connects only to the image providers, analysis API and DeepL you
+set up, and to the vocabulary sources you set or choose to download; see
+[docs/vocabulary-packages.md](docs/vocabulary-packages.md). The **Diagnostic report** under
+**Settings > General** is created on your device and contains no prompts, messages, keys or image
+names.
 
 ## Backups
 
-**Settings > General** exports a ZIP archive containing a manifest, checksums, JSONL files for all
-record stores (including full settings documents, custom vocabulary tags, and world-info slim
-caches), and content addressed image assets. Credentials, logs, and support bundles are excluded.
-The archive covers the active namespace only.
+**Settings > General > Export backup** saves settings, the Library and the Gallery as one ZIP file. Keys
+and the activity log are not included.
 
-Importing an archive merges its records into the active namespace and never deletes existing data;
-a record with the same id as an archived one is replaced by the archived version. Every record and
-asset is verified against the checksums in a staging namespace first, so a damaged or cancelled
-import leaves the current data unchanged.
+**Import backup** adds the backup to your current data. When an item exists in both, the backup's
+version is used; nothing else is deleted. Files are checked first, so a damaged file or a cancelled
+import leaves your data unchanged.
 
 ## Building from source
 

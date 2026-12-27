@@ -157,25 +157,6 @@ const total_asset_count = computed(() => {
   return asset_sum + props.state.prompt.presets.length;
 });
 
-const host_pointer_kib = computed(() => {
-  const s = props.state.settings.settings;
-  if (s === null) {
-    return "0.40 KiB";
-  }
-  const pointer = {
-    schema_version: s.schema_version,
-    active_namespace: s.active_namespace,
-    locale: s.locale,
-    credential_storage_mode: s.credential_storage_mode,
-    active_provider_profile_id: s.active_provider_profile_id,
-    global_concurrency: s.global_concurrency,
-    auto_generation_enabled: s.auto_generation_enabled,
-    ui: s.ui,
-  };
-  const bytes = new TextEncoder().encode(JSON.stringify(pointer)).byteLength;
-  return `${(bytes / 1024).toFixed(2)} / 4 KiB`;
-});
-
 /* Scroll smoothly to Diagnostics when routed via legacy "diagnostics" anchor */
 const diagnostics_anchor = ref<HTMLElement | null>(null);
 watch(
@@ -253,10 +234,6 @@ watch(
               <span>{{ t("settings.rail.open_library") }}</span>
               <AppIcon :icon="ArrowRight" :size="13" />
             </button>
-          </div>
-          <div class="flex items-center justify-between px-1 pt-0.5 text-[11.5px]">
-            <span>{{ t("settings.rail.host_pointer_label") }}</span>
-            <span class="iw-mono text-[var(--iw-accent-text)]">{{ host_pointer_kib }}</span>
           </div>
         </div>
       </template>

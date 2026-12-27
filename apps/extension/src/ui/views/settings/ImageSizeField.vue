@@ -94,8 +94,8 @@ function set_side(side: "width" | "height", value: number): void {
       @update:model-value="choose"
     />
     <div class="flex flex-wrap items-center gap-3 pt-1">
-      <div class="flex min-w-0 flex-1 items-center justify-between gap-2">
-        <span class="iw-hint">{{ t("settings.novelai.width_label") }}</span>
+      <div class="flex flex-auto items-center justify-between gap-2">
+        <span class="iw-hint whitespace-nowrap">{{ t("settings.novelai.width_label") }}</span>
         <NumberStepper
           :model-value="modelValue.width"
           :label="t('settings.novelai.width_label')"
@@ -113,8 +113,8 @@ function set_side(side: "width" | "height", value: number): void {
         :pressed="locked_ratio !== null"
         @click="toggle_lock"
       />
-      <div class="flex min-w-0 flex-1 items-center justify-between gap-2">
-        <span class="iw-hint">{{ t("settings.novelai.height_label") }}</span>
+      <div class="flex flex-auto items-center justify-between gap-2">
+        <span class="iw-hint whitespace-nowrap">{{ t("settings.novelai.height_label") }}</span>
         <NumberStepper
           :model-value="modelValue.height"
           :label="t('settings.novelai.height_label')"

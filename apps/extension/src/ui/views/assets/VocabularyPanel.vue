@@ -76,7 +76,7 @@ type InstalledState =
   | { readonly status: "failed" };
 
 const installed = ref<InstalledState>({ status: "loading" });
-const detail_open = ref(false);
+const detail_open = ref(true);
 
 async function load_installed(): Promise<void> {
   installed.value = { status: "loading" };
@@ -135,12 +135,16 @@ const filtered_custom_tags = computed(() => {
   );
 });
 
+function category_label(category: string): string {
+  return category_chips.value.find((chip) => chip.id === category)?.label ?? category;
+}
+
 const custom_rail_items = computed<readonly CrudRailItem[]>(() =>
   filtered_custom_tags.value.map((entry) => ({
     id: entry.tag,
     title: entry.tag,
     subtitle: entry.zh,
-    badge: entry.category,
+    badge: category_label(entry.category),
   })),
 );
 
@@ -408,6 +412,8 @@ async function copy_result(result: VocabularySearchResult): Promise<void> {
 /* ---------- Remote Catalog & Opt-in NSFW Disclosure ---------- */
 
 const catalog_checked = ref(false);
+/** `package_id` in `public/vocabulary/baseline/manifest.json`. */
+const BUNDLED_PACKAGE_ID = "tavern-canvas-baseline";
 const NSFW_PATTERN = /nsfw|adult|explicit/iu;
 
 function check_updates(): void {
@@ -511,7 +517,7 @@ onBeforeUnmount(() => {
     mode="drawer"
     rail-width="wide"
     :detail-title="t('assets.tabs.vocabulary')"
-    :back-label="t('common.actions.back')"
+    :back-label="t('assets.vocabulary.custom_title')"
     :rail-aria-label="t('assets.vocabulary.custom_title')"
   >
     <template #rail>
@@ -580,14 +586,12 @@ onBeforeUnmount(() => {
           {{ t("assets.vocabulary.installed_none") }}
         </p>
         <div v-else class="iw-row iw-row--between">
-          <div class="iw-row gap-2">
-            <span class="iw-badge iw-badge--accent">{{
-              t("assets.vocabulary.installed_title")
-            }}</span>
-            <span class="iw-mono font-medium text-[13.5px]">{{
-              installed.package.package_id
-            }}</span>
-          </div>
+          <span v-if="installed.package.package_id === BUNDLED_PACKAGE_ID" class="font-medium">{{
+            t("assets.vocabulary.bundled_name")
+          }}</span>
+          <span v-else class="iw-mono font-medium text-[13.5px]">{{
+            installed.package.package_id
+          }}</span>
           <span class="iw-badge iw-badge--success iw-badge--pill iw-num">
             {{ installed.package.data_version }} ·
             {{ t("assets.vocabulary.tag_count", installed.package.record_count) }}
@@ -726,7 +730,9 @@ onBeforeUnmount(() => {
                 <tr v-for="result in search_results" :key="result.record_id">
                   <td class="iw-mono font-medium">{{ result.display_text }}</td>
                   <td>
-                    <span v-if="result.category" class="iw-badge">{{ result.category }}</span>
+                    <span v-if="result.category" class="iw-badge">{{
+                      category_label(result.category)
+                    }}</span>
                   </td>
                   <td>
                     <div class="iw-row gap-1.5">

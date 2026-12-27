@@ -4,7 +4,7 @@ import type {
   VocabularyRemoteSettings,
   VocabularySourceConfig,
 } from "@tavern-canvas/contracts";
-import { COMMUNITY_VOCABULARY_SOURCES } from "@tavern-canvas/vocabulary";
+import { COMMUNITY_VOCABULARY_SOURCES, preview_community_csv } from "@tavern-canvas/vocabulary";
 import { Plus, RefreshCw, Trash2, Upload } from "lucide-vue-next";
 import { getActivePinia } from "pinia";
 import { computed, ref } from "vue";
@@ -39,9 +39,8 @@ const remote = computed<VocabularyRemoteSettings | null>(
   () => props.settings?.vocabulary_remote ?? null,
 );
 
-const saved_sources = computed<readonly VocabularySourceConfig[]>(
-  () => remote.value?.sources ?? [],
-);
+const saved_sources = computed(() => remote.value?.sources ?? []);
+const frequent_only = ref(true);
 
 const PRESET_IDS = new Set(COMMUNITY_VOCABULARY_SOURCES.map((preset) => preset.id));
 
@@ -55,6 +54,7 @@ interface DisplaySource {
   readonly description: string;
   readonly enabled: boolean;
   readonly is_custom: boolean;
+  readonly additional_urls?: readonly string[];
   readonly mapping?: VocabularyColumnMapping;
 }
 
@@ -80,9 +80,18 @@ function normalize_column_map(
 }
 
 const display_sources = computed<readonly DisplaySource[]>(() => {
+  const descriptions: Record<string, string> = {
+    "deepghs-site-tags": t("settings.vocabulary_sources.deepghs_site_tags"),
+    "amenorira-danbooru-zh": t("settings.vocabulary_sources.amenorira_danbooru_zh"),
+    "storyaura-character-tags": t("settings.vocabulary_sources.storyaura_character_tags"),
+    "newtextdoc1111-danbooru-tag-csv": t(
+      "settings.vocabulary_sources.newtextdoc1111_danbooru_tag_csv",
+    ),
+  };
   const by_id = new Map(saved_sources.value.map((source) => [source.id, source]));
   const presets: DisplaySource[] = COMMUNITY_VOCABULARY_SOURCES.map((preset) => {
     const stored = by_id.get(preset.id);
+    const mapping = normalize_column_map(stored?.column_map) ?? preset.column_mapping;
     return {
       id: preset.id,
       name: preset.name,
@@ -90,10 +99,13 @@ const display_sources = computed<readonly DisplaySource[]>(() => {
       url: stored?.url ?? preset.url,
       format: "csv",
       badge: preset.language === "zh-CN" ? "ZH / CSV" : "EN / CSV",
-      description: preset.description,
+      description: descriptions[preset.id] ?? preset.description,
+      ...(preset.additional_urls && (!stored || stored.url === preset.url)
+        ? { additional_urls: preset.additional_urls }
+        : {}),
       enabled: stored?.enabled ?? false,
       is_custom: false,
-      ...(preset.column_mapping === undefined ? {} : { mapping: preset.column_mapping }),
+      ...(mapping ? { mapping } : {}),
     };
   });
   const customs: DisplaySource[] = saved_sources.value
@@ -132,8 +144,6 @@ function preset_kind(id: string): VocabularySourceConfig["kind"] {
       return "deepghs_site_tags";
     case "amenorira-danbooru-zh":
       return "amenorira_danbooru_zh";
-    case "wangjue520-danbooru-zh-dict":
-      return "wangjue520_danbooru_zh_dict";
     case "newtextdoc1111-danbooru-tag-csv":
       return "newtextdoc1111_danbooru_csv";
     default:
@@ -281,32 +291,53 @@ function error_code_of(error: unknown): string {
     : "vocabulary_import_failed";
 }
 
-async function sync_source(source: DisplaySource): Promise<void> {
-  if (import_pending.value || vocabulary_store === null) {
-    return;
-  }
-  if (!source.enabled) {
-    toggle_source(source, true);
-  }
+function import_failure(error: unknown): string {
+  const code = error_code_of(error);
+  if (code === "vocabulary_import_cancelled")
+    return t("settings.data.vocabulary_import.progress_cancelled");
+  const message = t("settings.data.vocabulary_import_error", { code });
+  if (
+    error instanceof Error &&
+    (code === "vocabulary_import_size_limit" ||
+      code === "vocabulary_import_invalid_file" ||
+      code === "vocabulary_import_invalid_format" ||
+      /: HTTP \d{3}$/u.test(error.message))
+  )
+    return message + " " + error.message;
+  return message;
+}
+
+async function sync_sources(sources: readonly DisplaySource[]): Promise<void> {
+  const first = sources[0];
+  if (!first || import_pending.value || !vocabulary_store) return;
+  if (!first.enabled) toggle_source(first, true);
   import_pending.value = true;
-  active_sync_id.value = source.id;
+  active_sync_id.value = first.id;
   import_success.value = false;
   import_error.value = null;
   import_progress.value = null;
-  const input: CommunityVocabularySourceInput = {
-    id: source.id,
-    url: source.url,
-    format: source.format,
-    ...(source.mapping === undefined ? {} : { mapping: source.mapping }),
-  };
+  const inputs: CommunityVocabularySourceInput[] = sources.flatMap((source) =>
+    [source.url, ...(source.additional_urls ?? [])].map((url) => ({
+      id: source.id,
+      url,
+      format: source.format,
+      ...(source.id === "deepghs-site-tags" && frequent_only.value ? { minimum_posts: 10 } : {}),
+      ...(source.mapping ? { mapping: source.mapping } : {}),
+    })),
+  );
   try {
-    await vocabulary_store.sync_community_source(input, (progress) => {
+    await vocabulary_store.sync_community_source(inputs, (progress) => {
       import_progress.value = progress;
     });
     import_success.value = true;
-    toast_store?.success(t("settings.vocabulary_sources.sync_success", { name: source.repo }));
+    toast_store?.success(
+      t("settings.vocabulary_sources.sync_success", {
+        name: sources.map((s) => s.repo).join(", "),
+      }),
+    );
   } catch (error) {
-    import_error.value = t("settings.data.vocabulary_import_error", { code: error_code_of(error) });
+    import_progress.value = null;
+    import_error.value = import_failure(error);
     toast_store?.error(import_error.value);
   } finally {
     import_pending.value = false;
@@ -314,18 +345,9 @@ async function sync_source(source: DisplaySource): Promise<void> {
   }
 }
 
-async function sync_enabled_sources(): Promise<void> {
-  const enabled = display_sources.value.filter((source) => source.enabled);
-  for (const source of enabled) {
-    await sync_source(source);
-    if (import_error.value !== null) {
-      break;
-    }
-  }
-}
-
 function cancel_import(): void {
-  props.controller.cancel_vocabulary_import();
+  if (vocabulary_store?.importing) vocabulary_store.cancel_install();
+  else props.controller.cancel_vocabulary_import();
 }
 
 /* Local CSV / JSONL / Package Import + Column-Mapping Preview */
@@ -346,95 +368,31 @@ const column_options = computed(() => [
   ...preview_headers.value.map((header, index) => ({ value: String(index), label: header })),
 ]);
 
-function detect_column(headers: readonly string[], candidates: readonly string[]): string {
-  const lower = headers.map((h) => h.trim().toLowerCase());
-  for (const candidate of candidates) {
-    const idx = lower.indexOf(candidate);
-    if (idx !== -1) {
-      return String(idx);
-    }
-  }
-  return NONE_COL;
-}
-
-function stringify_cell(value: unknown): string {
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
-  if (Array.isArray(value)) {
-    return value
-      .filter(
-        (item): item is string | number => typeof item === "string" || typeof item === "number",
-      )
-      .join(",");
-  }
-  return "";
-}
-
-function parse_csv_line(line: string): string[] {
-  const cells: string[] = [];
-  let current = "";
-  let in_quotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i] ?? "";
-    if (ch === '"') {
-      in_quotes = !in_quotes;
-    } else if (ch === "," && !in_quotes) {
-      cells.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  cells.push(current.trim());
-  return cells;
+const has_header = ref(false);
+const sample = ref("");
+function update_preview(header?: boolean): void {
+  const preview = preview_community_csv(sample.value, {
+    max_rows: 4,
+    ...(header === undefined ? {} : { column_mapping: { has_header: header } }),
+  });
+  has_header.value = preview.has_header;
+  preview_headers.value = preview.columns;
+  preview_rows.value = preview.sample_rows;
+  const column = (value: string | number | null): string => {
+    if (value === null) return NONE_COL;
+    return String(typeof value === "number" ? value : preview.columns.indexOf(value));
+  };
+  const mapping = preview.resolved_mapping;
+  map_tag.value = column(mapping.tag_col);
+  map_zh.value = column(mapping.zh_col);
+  map_cat.value = column(mapping.category_col);
+  map_count.value = column(mapping.count_col);
+  map_aliases.value = column(mapping.aliases_col);
 }
 
 async function open_mapping_preview(file: File): Promise<void> {
-  const snippet = await file.slice(0, 8192).text();
-  const lines = snippet
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .slice(0, 6);
-  if (lines.length === 0) {
-    return;
-  }
-  if (/\.(jsonl|ndjson)$/iu.test(file.name)) {
-    const objects = lines
-      .map((line) => {
-        try {
-          return JSON.parse(line) as Record<string, unknown>;
-        } catch {
-          return null;
-        }
-      })
-      .filter((item): item is Record<string, unknown> => item !== null && typeof item === "object");
-    const first = objects[0];
-    if (first === undefined) {
-      return;
-    }
-    const headers = Object.keys(first);
-    preview_headers.value = headers;
-    preview_rows.value = objects
-      .slice(0, 4)
-      .map((obj) => headers.map((h) => stringify_cell(obj[h])));
-  } else {
-    const parsed = lines.map(parse_csv_line);
-    const first = parsed[0] ?? [];
-    const looks_like_header = first.every((cell) => Number.isNaN(Number(cell)));
-    preview_headers.value = looks_like_header
-      ? first
-      : first.map((_, index) => `col_${String(index + 1)}`);
-    preview_rows.value = (looks_like_header ? parsed.slice(1) : parsed).slice(0, 4);
-  }
-  const headers = preview_headers.value;
-  const detected_tag = detect_column(headers, ["tag", "name", "en", "english"]);
-  map_tag.value = detected_tag === NONE_COL ? "0" : detected_tag;
-  map_zh.value = detect_column(headers, ["zh", "zh_cn", "cn", "cn_name", "translation", "chinese"]);
-  map_cat.value = detect_column(headers, ["category", "type", "cat"]);
-  map_count.value = detect_column(headers, ["count", "post_count", "popularity", "freq"]);
-  map_aliases.value = detect_column(headers, ["aliases", "alias"]);
+  sample.value = await file.slice(0, 8192).text();
+  update_preview();
   pending_csv_file.value = file;
 }
 
@@ -458,11 +416,11 @@ async function commit_mapped_import(): Promise<void> {
   }
   const mapping: VocabularyColumnMapping = {
     ...(map_tag.value === NONE_COL ? {} : { tag_col: Number(map_tag.value) }),
-    ...(map_zh.value === NONE_COL ? {} : { zh_col: Number(map_zh.value) }),
-    ...(map_cat.value === NONE_COL ? {} : { category_col: Number(map_cat.value) }),
-    ...(map_count.value === NONE_COL ? {} : { count_col: Number(map_count.value) }),
-    ...(map_aliases.value === NONE_COL ? {} : { aliases_col: Number(map_aliases.value) }),
-    has_header: true,
+    zh_col: map_zh.value === NONE_COL ? -1 : Number(map_zh.value),
+    category_col: map_cat.value === NONE_COL ? -1 : Number(map_cat.value),
+    count_col: map_count.value === NONE_COL ? -1 : Number(map_count.value),
+    aliases_col: map_aliases.value === NONE_COL ? -1 : Number(map_aliases.value),
+    has_header: has_header.value,
   };
   close_mapping_preview();
   import_pending.value = true;
@@ -482,7 +440,8 @@ async function commit_mapped_import(): Promise<void> {
     import_success.value = true;
     toast_store?.success(t("settings.data.vocabulary_import.success"));
   } catch (error) {
-    import_error.value = t("settings.data.vocabulary_import_error", { code: error_code_of(error) });
+    import_progress.value = null;
+    import_error.value = import_failure(error);
     toast_store?.error(import_error.value);
   } finally {
     import_pending.value = false;
@@ -504,7 +463,8 @@ async function import_native_package(file: File): Promise<void> {
     import_success.value = true;
     toast_store?.success(t("settings.data.vocabulary_import.success"));
   } catch (error) {
-    import_error.value = t("settings.data.vocabulary_import_error", { code: error_code_of(error) });
+    import_progress.value = null;
+    import_error.value = import_failure(error);
     toast_store?.error(import_error.value);
   } finally {
     import_pending.value = false;
@@ -555,11 +515,10 @@ function handle_drop(event: DragEvent): void {
         size="sm"
         :pending="import_pending && active_sync_id !== null"
         :disabled="!display_sources.some((s) => s.enabled) || vocabulary_store === null"
-        @click="void sync_enabled_sources()"
+        @click="void sync_sources(display_sources.filter((s) => s.enabled))"
       />
     </template>
 
-    <!-- Live Sync / Import Progress Bar -->
     <div
       v-if="import_pending || progress_label"
       class="flex flex-col gap-2.5 rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-3.5"
@@ -574,7 +533,11 @@ function handle_drop(event: DragEvent): void {
             {{ progress_percent }}%
           </span>
           <AppButton
-            v-if="import_pending"
+            v-if="
+              import_pending &&
+              import_progress?.phase !== 'activating' &&
+              import_progress?.phase !== 'complete'
+            "
             :label="t('settings.data.vocabulary_import.cancel_action')"
             variant="destructive"
             size="xs"
@@ -628,7 +591,13 @@ function handle_drop(event: DragEvent): void {
             />
             <span class="iw-badge iw-badge--pill shrink-0">{{ source.badge }}</span>
           </div>
-          <p class="iw-hint m-0 break-all">{{ source.description }}</p>
+          <p class="iw-hint m-0 wrap-anywhere">{{ source.description }}</p>
+          <AppCheckbox
+            v-if="source.id === 'deepghs-site-tags'"
+            v-model="frequent_only"
+            :disabled="import_pending"
+            :label="t('settings.vocabulary_sources.frequent')"
+          />
         </div>
 
         <div class="iw-row iw-row--between pt-1">
@@ -648,7 +617,7 @@ function handle_drop(event: DragEvent): void {
             size="xs"
             :pending="active_sync_id === source.id"
             :disabled="import_pending || vocabulary_store === null"
-            @click="void sync_source(source)"
+            @click="void sync_sources([source])"
           />
         </div>
       </div>
@@ -773,6 +742,11 @@ function handle_drop(event: DragEvent): void {
         </div>
       </div>
 
+      <AppCheckbox
+        :model-value="has_header"
+        :label="t('settings.vocabulary_sources.has_header')"
+        @update:model-value="update_preview"
+      />
       <div class="iw-grid-4">
         <FieldGroup :label="t('settings.vocabulary_sources.mapping_tag')">
           <template #default="{ fieldId }">

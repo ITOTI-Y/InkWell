@@ -444,12 +444,6 @@ function set_timeout_seconds(seconds: number): void {
     <!-- Row 1: Balanced 2-Column Core Cards -->
     <div class="iw-grid-2">
       <SectionCard :title="t('settings.groups.generation')">
-        <template #header-action>
-          <span class="iw-badge iw-badge--pill">{{
-            t("settings.illustration.hot_reload_badge")
-          }}</span>
-        </template>
-
         <AppSwitch
           :model-value="settings?.auto_generation_enabled ?? false"
           :label="t('settings.illustration.auto_generation_label')"

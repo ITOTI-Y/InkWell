@@ -16,19 +16,22 @@ import {
 } from "./community_csv.js";
 import {
   IMPORT_SOURCE_ADAPTERS,
+  ImportSourceFormatError,
   type ImportBatchParseResult,
   type ImportedRecordDraft,
   type MalformedImportRecord,
 } from "./import_source.js";
 import {
-  build_all_shards,
+  build_prefix_shards,
+  build_alias_shards,
+  build_trigram_shards,
+  build_detail_shards,
+  build_hot_shard,
   compare_by_code_point,
   encode_shard,
   type EncodedShard,
 } from "./shard_builder.js";
 
-// Raised to 32 MiB per batch and 500k records to accommodate full community Danbooru CSV/JSONL tables
-// while preserving path-traversal and decompression-bomb guards on stored shards.
 export const DEFAULT_MAX_BATCH_PAYLOAD_LENGTH = 33_554_432;
 export const DEFAULT_MAX_TOTAL_RECORDS = 500_000;
 const MAX_ALIASES_PER_RECORD = 32;
@@ -185,13 +188,18 @@ class ImportAccumulation {
   }
 
   finalize(): VocabularyRecord[] {
-    return [...this.#records.entries()]
+    const entries = [...this.#records.entries()];
+    this.#records.clear();
+    return entries
       .sort(([left], [right]) => compare_by_code_point(left, right))
       .map(([, accumulated], index) => ({
         record_id: index,
         tag: accumulated.tag,
         ...(accumulated.translation !== undefined ? { translation: accumulated.translation } : {}),
-        aliases: dedupe_and_sort_aliases(accumulated.aliases).slice(0, MAX_ALIASES_PER_RECORD),
+        aliases:
+          accumulated.aliases.length === 0
+            ? accumulated.aliases
+            : dedupe_and_sort_aliases(accumulated.aliases).slice(0, MAX_ALIASES_PER_RECORD),
         ...(accumulated.category !== undefined ? { category: accumulated.category } : {}),
         popularity: accumulated.popularity,
         ...(accumulated.description !== undefined ? { description: accumulated.description } : {}),
@@ -199,7 +207,8 @@ class ImportAccumulation {
   }
 }
 
-function parse_import_batch(request: ImportBatchRequest): ImportBatchParseResult {
+type BatchContent = Omit<ImportBatchRequest, "batch_index" | "batch_count">;
+function parse_import_batch(request: BatchContent): ImportBatchParseResult {
   switch (request.format) {
     case "tavern_canvas_jsonl":
     case "legacy_v2":
@@ -275,22 +284,7 @@ export class ImportBuilder {
         `batch_index ${String(request.batch_index)} was already processed`,
       );
     }
-    if (request.payload.length > this.#max_batch_payload_length) {
-      throw new ImportSizeLimitError(
-        `batch payload of ${String(request.payload.length)} characters exceeds the ${String(this.#max_batch_payload_length)}-character limit`,
-      );
-    }
-
-    const parsed = parse_import_batch(request);
-    for (const draft of parsed.records) {
-      this.#accumulation.add(draft);
-    }
-    if (this.#accumulation.record_count > this.#max_total_records) {
-      throw new ImportSizeLimitError(
-        `import accumulated more than ${String(this.#max_total_records)} records`,
-      );
-    }
-    this.#malformed_total += parsed.malformed.length;
+    const parsed = this.append(request);
     this.#processed_batch_indices.add(request.batch_index);
 
     this.#emit({
@@ -303,11 +297,36 @@ export class ImportBuilder {
 
     let complete = false;
     if (this.#processed_batch_indices.size === request.batch_count) {
-      await this.#finalize();
+      await this.finish();
       complete = true;
     }
 
     return { accepted_records: parsed.records.length, malformed: parsed.malformed, complete };
+  }
+
+  append(request: BatchContent, minimum_posts = 0): ImportBatchParseResult {
+    this.#assert_not_cancelled();
+    if (this.#finalized) throw new ImportBuilderError("this import already completed");
+    if (request.payload.length > this.#max_batch_payload_length) {
+      throw new ImportSizeLimitError(
+        `Batch length: ${String(request.payload.length)} / ${String(this.#max_batch_payload_length)} characters`,
+      );
+    }
+    const parsed = parse_import_batch(request);
+    const records =
+      minimum_posts === 0
+        ? parsed.records
+        : parsed.records.filter((record) => record.popularity >= minimum_posts);
+    for (const draft of records) {
+      this.#accumulation.add(draft);
+      if (this.#accumulation.record_count > this.#max_total_records) {
+        throw new ImportSizeLimitError(
+          `Unique tags: ${String(this.#accumulation.record_count)} / ${String(this.#max_total_records)}`,
+        );
+      }
+    }
+    this.#malformed_total += parsed.malformed.length;
+    return { records, malformed: parsed.malformed };
   }
 
   async report_query_success(): Promise<void> {
@@ -335,27 +354,43 @@ export class ImportBuilder {
     this.#on_progress?.(progress);
   }
 
-  // Sets #finalized up front: whatever the outcome, every batch is already consumed and this
-  // instance accepts no more.
-  async #finalize(): Promise<void> {
+  async finish(): Promise<void> {
+    this.#assert_not_cancelled();
+    if (
+      this.#finalized ||
+      (this.#expected_batch_count !== null &&
+        this.#processed_batch_indices.size !== this.#expected_batch_count)
+    ) {
+      throw new ImportBuilderError("Import is incomplete or already finalized");
+    }
     this.#finalized = true;
+    if (this.#accumulation.record_count === 0)
+      throw new ImportSourceFormatError("No valid tags to import");
     this.#emit({ phase: "indexing" });
     const records = this.#accumulation.finalize();
-    const draft_shards = build_all_shards(records);
-
+    const record_count = records.length;
     try {
       const encoded: EncodedShard[] = [];
-      for (const draft of draft_shards) {
+      for (const build of [
+        build_prefix_shards,
+        build_alias_shards,
+        build_trigram_shards,
+        build_detail_shards,
+        () => [build_hot_shard(records)],
+      ]) {
         this.#assert_not_cancelled();
-        encoded.push(await encode_shard(this.#package_id, draft));
+        for (const draft of build(records)) {
+          this.#assert_not_cancelled();
+          encoded.push(await encode_shard(this.#package_id, draft));
+        }
       }
-
+      records.length = 0;
       const manifest: VocabularyManifest = {
         package_id: this.#package_id,
         schema_version: VOCABULARY_SCHEMA_VERSION,
         data_version: this.#data_version,
         changelog: this.#changelog,
-        record_count: records.length,
+        record_count,
         compressed_size: encoded.reduce((total, shard) => total + shard.entry.byte_length, 0),
         minimum_extension_version: this.#minimum_extension_version,
         shards: encoded.map((shard) => shard.entry),
@@ -377,11 +412,12 @@ export class ImportBuilder {
       this.#assert_not_cancelled();
       await this.#store.mark_ready(this.#staging.record_id);
       this.#emit({ phase: "activating" });
+      this.#assert_not_cancelled();
       await this.#store.activate(this.#staging.record_id);
       this.#emit({
         phase: "complete",
         data_version: this.#data_version,
-        record_count: records.length,
+        record_count,
         package_record_id: this.#staging.record_id,
         malformed_records: this.#malformed_total,
         merge_conflicts: this.#accumulation.conflict_count,

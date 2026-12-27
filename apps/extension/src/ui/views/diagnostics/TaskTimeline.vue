@@ -8,6 +8,8 @@ import StateSurface from "../../components/StateSurface.vue";
 import VirtualList from "../../components/VirtualList.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import type { TaskTimelineEntry } from "../../contracts/ui_capabilities.js";
+import { provider_type_label } from "../settings/provider_labels.js";
+import { entry_label, module_label } from "./timeline_labels.js";
 
 const props = defineProps<{
   readonly entries: readonly TaskTimelineEntry[];
@@ -15,7 +17,7 @@ const props = defineProps<{
 
 const { t, d } = useI18n();
 
-const ROW_HEIGHT = 32;
+const ROW_HEIGHT = 44;
 const LIST_HEIGHT = "320px";
 const ALL = "all";
 
@@ -34,7 +36,7 @@ const module_options = computed(() => {
   );
   return [
     { value: ALL, label: t("diagnostics.task_timeline.module_all") },
-    ...modules.map((name) => ({ value: name, label: name })),
+    ...modules.map((name) => ({ value: name, label: module_label(t, name) })),
   ];
 });
 
@@ -59,6 +61,13 @@ function set_status_filter(value: string): void {
   if (value === "all" || value === "success" || value === "error") {
     status_filter.value = value;
   }
+}
+
+/** The recorded codes, for quoting in a bug report. */
+function code_title(entry: TaskTimelineEntry): string {
+  return entry.error_code === null
+    ? entry.event_code
+    : `${entry.event_code} · ${t("diagnostics.task_timeline.error_code_label")}: ${entry.error_code}`;
 }
 
 function occurred_at_label(iso: string): string {
@@ -105,12 +114,14 @@ function occurred_at_label(iso: string): string {
       >
         <div
           v-if="filtered_entries.length > 0"
-          class="grid grid-cols-[minmax(68px,0.75fr)_minmax(140px,2fr)_minmax(90px,1fr)_minmax(110px,1.2fr)] items-center gap-3 border-b border-[var(--iw-hairline)] bg-[var(--iw-raised)] px-3 py-2 text-[12px] font-semibold text-[var(--iw-text-muted)]"
+          class="grid grid-cols-[minmax(68px,0.75fr)_minmax(140px,2fr)_minmax(90px,1fr)_minmax(110px,1.2fr)] max-[820px]:grid-cols-[62px_minmax(0,1fr)_auto] max-[820px]:gap-2 items-center gap-3 border-b border-[var(--iw-hairline)] bg-[var(--iw-raised)] px-3 py-2 text-[12px] font-semibold text-[var(--iw-text-muted)]"
           data-testid="timeline-header"
         >
           <span class="truncate">{{ t("diagnostics.task_timeline.time_label") }}</span>
           <span class="truncate">{{ t("diagnostics.task_timeline.event_label") }}</span>
-          <span class="truncate">{{ t("diagnostics.task_timeline.module_label") }}</span>
+          <span class="truncate max-[820px]:hidden">{{
+            t("diagnostics.task_timeline.module_label")
+          }}</span>
           <span class="truncate">{{ t("diagnostics.task_timeline.provider_label") }}</span>
         </div>
         <VirtualList
@@ -123,23 +134,24 @@ function occurred_at_label(iso: string): string {
           <template #default="{ item }">
             <div
               v-if="item"
-              class="grid h-8 grid-cols-[minmax(68px,0.75fr)_minmax(140px,2fr)_minmax(90px,1fr)_minmax(110px,1.2fr)] items-center gap-3 border-b border-[var(--iw-hairline)] px-3 text-[12.5px]"
+              class="grid h-11 grid-cols-[minmax(68px,0.75fr)_minmax(140px,2fr)_minmax(90px,1fr)_minmax(110px,1.2fr)] max-[820px]:grid-cols-[62px_minmax(0,1fr)_auto] max-[820px]:gap-2 items-center gap-3 border-b border-[var(--iw-hairline)] px-3 text-[12.5px]"
               data-testid="timeline-row"
             >
               <span class="iw-mono tc-tabular-nums truncate text-[var(--iw-text-muted)]">
                 {{ occurred_at_label(item.occurred_at) }}
               </span>
-              <span class="iw-mono truncate text-[var(--iw-text)]">{{ item.event_code }}</span>
-              <span class="iw-mono truncate text-[var(--iw-text-secondary)]">{{
-                item.module_id
+              <span
+                class="line-clamp-2 leading-4"
+                :class="item.error_code ? 'text-[var(--iw-error)]' : 'text-[var(--iw-text)]'"
+                :title="code_title(item)"
+                >{{ entry_label(t, item) }}</span
+              >
+              <span class="truncate max-[820px]:hidden text-[var(--iw-text-secondary)]">{{
+                module_label(t, item.module_id)
               }}</span>
-              <span v-if="item.error_code" class="iw-mono truncate text-[var(--iw-error)]">
-                {{ t("diagnostics.task_timeline.error_code_label") }}: {{ item.error_code }}
-              </span>
-              <span v-else-if="item.provider_id" class="truncate text-[var(--iw-text-secondary)]">
-                {{ item.provider_id }}
-              </span>
-              <span v-else />
+              <span class="truncate text-[var(--iw-text-secondary)]">{{
+                item.provider_id ? provider_type_label(t, item.provider_id) : ""
+              }}</span>
             </div>
           </template>
         </VirtualList>

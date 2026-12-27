@@ -107,6 +107,15 @@ function make_gallery_capability(overrides: Partial<GalleryCapability> = {}): Ga
   };
 }
 
+function make_i18n() {
+  return createI18n({
+    legacy: false,
+    locale: "en",
+    fallbackLocale: "en",
+    messages: { en: en_messages, "zh-CN": zh_cn_messages },
+  });
+}
+
 interface MountOptions {
   readonly records?: readonly GalleryRecordSummary[];
   readonly galleryCap?: Partial<GalleryCapability>;
@@ -159,12 +168,7 @@ function mount_gallery_view(options: MountOptions = {}) {
 
   const toast_store = useToastStore();
 
-  const i18n = createI18n({
-    legacy: false,
-    locale: "en",
-    fallbackLocale: "en",
-    messages: { en: en_messages, "zh-CN": zh_cn_messages },
-  });
+  const i18n = make_i18n();
 
   const wrapper = mount(GalleryView, {
     props: { gridWidthOverride: 900 },
@@ -206,6 +210,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
       resolve_image = res;
     });
     const wrapper = mount(GalleryTile, {
+      global: { plugins: [make_i18n()] },
       props: {
         record: make_record(),
         selected: false,
@@ -225,6 +230,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
     const create_spy = vi.spyOn(URL, "createObjectURL");
     const revoke_spy = vi.spyOn(URL, "revokeObjectURL");
     const wrapper = mount(GalleryTile, {
+      global: { plugins: [make_i18n()] },
       props: {
         record: make_record(),
         selected: false,
@@ -245,6 +251,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
 
   it("shows a composed fallback (icon + message) when the byte fetch rejects", async () => {
     const wrapper = mount(GalleryTile, {
+      global: { plugins: [make_i18n()] },
       props: {
         record: make_record(),
         selected: false,
@@ -262,6 +269,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
 
   it("separates detached_from_message and corrupted badges cleanly", () => {
     const detached = mount(GalleryTile, {
+      global: { plugins: [make_i18n()] },
       props: {
         record: make_record({ detached_from_message: true, corrupted: false }),
         selected: false,
@@ -279,6 +287,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
     detached.unmount();
 
     const corrupted = mount(GalleryTile, {
+      global: { plugins: [make_i18n()] },
       props: {
         record: make_record({ detached_from_message: false, corrupted: true }),
         selected: false,
@@ -299,6 +308,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
 
   it("emits open on main click, preview on zoom click, and toggle-select on checkbox click", async () => {
     const wrapper = mount(GalleryTile, {
+      global: { plugins: [make_i18n()] },
       props: {
         record: make_record(),
         selected: false,
@@ -443,7 +453,7 @@ describe("GalleryView: search, provider, status (detached vs corrupted), and quo
   it("renders storage usage meter when diagnostics snapshot has storage bytes", () => {
     mount_gallery_view({ storageUsage: { used: 52_428_800, quota: 1_073_741_824 } });
     expect(dom().find('[data-testid="gallery-cache-meter"]').exists()).toBe(true);
-    expect(dom().text()).toContain("Local cache usage");
+    expect(dom().text()).toContain("Space used by images");
   });
 });
 
@@ -500,7 +510,7 @@ describe("GalleryView: contextual EntityInspector, Note/Tags/Prompt CRUD, Redraw
     wrapper.findComponent(ImageGrid).vm.$emit("open", record.id);
     await flushPromises();
     await flushPromises();
-    expect(dom().text()).toContain("No embedded generation parameters were found");
+    expect(dom().text()).toContain("This image contains no generation settings");
 
     await dom().find('button[aria-label="Go to source message"]').trigger("click");
     await flushPromises();

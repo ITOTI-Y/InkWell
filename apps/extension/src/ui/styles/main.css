@@ -1063,6 +1063,7 @@
   }
 
   .iw-rail-item {
+    flex-shrink: 0;
     width: 100%;
     min-height: 44px;
     padding: 8px 10px;
@@ -1348,10 +1349,22 @@
 
   .iw-card-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 18px;
+  }
+
+  .iw-card-heading {
+    flex: 1 1 14rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .iw-card-actions {
+    max-width: 100%;
+    min-width: 0;
   }
 
   .iw-card-title {
@@ -3426,7 +3439,7 @@
   }
 
   @media (max-width: 820px) {
-    :host {
+    .iw-window {
       --iw-ctrl-h: 44px;
       --iw-ctrl-h-sm: 38px;
       --iw-ctrl-h-xs: 36px;
@@ -3437,6 +3450,26 @@
       --iw-pad-card-x: 16px;
       --iw-gap-section: 16px;
       --iw-gap-grid: 14px;
+    }
+
+    .iw-main:not(.iw-main--flush) {
+      padding: var(--iw-pad-main-y) var(--iw-pad-main-x);
+    }
+
+    .iw-card-head {
+      gap: 10px;
+    }
+
+    .iw-card-heading {
+      flex-basis: 100%;
+    }
+
+    .iw-split--drawer .iw-rail {
+      overflow-y: auto;
+    }
+
+    .iw-split--drawer .iw-rail-body {
+      min-height: 132px;
     }
 
     .iw-floating-window {

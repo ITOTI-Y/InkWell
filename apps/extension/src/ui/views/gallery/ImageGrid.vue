@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 
 import { use_marquee_selection } from "../../components/use_marquee_selection.js";
 import type { GalleryRecordSummary } from "../../contracts/ui_capabilities.js";
+import { use_shadow_root } from "../../shell/use_portal_target.js";
 import { layout_masonry_columns, place_column } from "./image_layout.js";
 import GalleryTile from "./GalleryTile.vue";
 
@@ -32,9 +33,9 @@ const props = withDefaults(
   }>(),
   {
     activeId: null,
-    detachedLabel: "Detached",
-    corruptedLabel: "Corrupted",
-    corruptedTitle: "Corrupted",
+    detachedLabel: "No message",
+    corruptedLabel: "Damaged",
+    corruptedTitle: "Image damaged",
     previewLabel: "Preview",
     widthOverride: null,
   },
@@ -48,6 +49,7 @@ const emit = defineEmits<{
 }>();
 
 const container = ref<HTMLElement | null>(null);
+const scroll_root = use_shadow_root();
 const measured_width = ref(0);
 /** The viewport's span in the grid's own coordinates. */
 const visible = ref({ top: 0, bottom: 0 });
@@ -77,7 +79,7 @@ function schedule_measure(): void {
 
 onMounted(() => {
   measure_visible();
-  window.addEventListener("scroll", schedule_measure, { capture: true, passive: true });
+  scroll_root.addEventListener("scroll", schedule_measure, { capture: true, passive: true });
   window.addEventListener("resize", schedule_measure, { passive: true });
   if (!container.value || typeof ResizeObserver === "undefined") {
     return;
@@ -95,7 +97,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   observer?.disconnect();
-  window.removeEventListener("scroll", schedule_measure, { capture: true });
+  scroll_root.removeEventListener("scroll", schedule_measure, { capture: true });
   window.removeEventListener("resize", schedule_measure);
   if (frame !== null) {
     cancelAnimationFrame(frame);
@@ -135,8 +137,8 @@ const mounted_columns = computed(() => {
 <template>
   <div
     ref="container"
-    class="relative flex gap-3 max-md:gap-2.5 w-full min-w-0 select-none"
-    :style="{ height: `${String(grid_height)}px` }"
+    class="relative flex w-full min-w-0 select-none"
+    :style="{ height: `${String(grid_height)}px`, gap: `${TILE_GAP_PX}px` }"
     role="list"
     :aria-label="gridLabel"
     :data-marquee="marquee.box.value === null ? null : ''"

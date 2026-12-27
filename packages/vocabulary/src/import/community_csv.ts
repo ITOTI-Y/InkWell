@@ -19,6 +19,7 @@ export const CommunityImportFormatSchema = z.enum([
 export type CommunityImportFormat = z.infer<typeof CommunityImportFormatSchema>;
 
 export interface VocabularyColumnMapping {
+  readonly default_category?: string;
   readonly tag_col?: string | number;
   readonly zh_col?: string | number;
   readonly category_col?: string | number;
@@ -76,6 +77,7 @@ const TAG_HEADER_ALIASES: readonly string[] = [
 const ZH_HEADER_ALIASES: readonly string[] = [
   "zh",
   "zh_cn",
+  "cn_name",
   "zh-cn",
   "cn",
   "chinese",
@@ -315,6 +317,9 @@ function infer_headerless_indices(
     }
     if (col1_int && has_cjk(first[2] ?? "")) {
       return { tag: 0, category: 1, zh: 2, count: null, aliases: null, notes: null };
+    }
+    if (has_cjk(first[1] ?? "") && col2_int) {
+      return { tag: 0, category: 2, zh: 1, count: null, aliases: null, notes: null };
     }
     return { tag: 0, category: 1, count: 2, zh: null, aliases: null, notes: null };
   }
@@ -602,7 +607,7 @@ export function parse_community_csv(
     const built = build_draft({
       tag: cell_at(row, indices.tag),
       translation: cell_at(row, indices.zh),
-      category: cell_at(row, indices.category),
+      category: cell_at(row, indices.category) ?? options.column_mapping?.default_category,
       popularity: cell_at(row, indices.count),
       aliases: cell_at(row, indices.aliases),
       description: cell_at(row, indices.notes),

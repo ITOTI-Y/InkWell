@@ -5,6 +5,7 @@ export interface CommunityVocabularySourcePreset {
   readonly name: string;
   readonly repo: string;
   readonly url: string;
+  readonly additional_urls?: readonly string[];
   readonly format: CommunityImportFormat;
   readonly language: "en" | "zh-CN";
   readonly description: string;
@@ -32,9 +33,13 @@ export const COMMUNITY_VOCABULARY_SOURCES: readonly CommunityVocabularySourcePre
     },
     {
       id: "amenorira-danbooru-zh",
-      name: "amenorira/danbooru-tags-data-zh",
-      repo: "amenorira/danbooru-tags-data-zh",
-      url: "https://huggingface.co/datasets/amenorira/danbooru-tags-data-zh/resolve/main/danbooru_tags_zh.csv",
+      name: "ame-la/danbooru-tags-data-zh",
+      repo: "ame-la/danbooru-tags-data-zh",
+      url: "https://huggingface.co/datasets/ame-la/danbooru-tags-data-zh/resolve/main/tags/general.csv",
+      additional_urls: ["character", "artist", "copyright", "meta"].map(
+        (kind) =>
+          `https://huggingface.co/datasets/ame-la/danbooru-tags-data-zh/resolve/main/tags/${kind}.csv`,
+      ),
       format: "amenorira_zh_csv",
       language: "zh-CN",
       description: "Bilingual Danbooru tags with Chinese translations, aliases, counts, and notes.",
@@ -49,19 +54,27 @@ export const COMMUNITY_VOCABULARY_SOURCES: readonly CommunityVocabularySourcePre
       },
     },
     {
-      id: "wangjue520-danbooru-zh-dict",
-      name: "wangjue520/danbooru-zh-dict",
-      repo: "wangjue520/danbooru-zh-dict",
-      url: "https://github.com/wangjue520/danbooru-zh-dict/raw/main/danbooru.csv",
-      format: "tagcomplete_csv",
-      language: "zh-CN",
-      description: "Community bilingual Danbooru dictionary in tagcomplete CSV format.",
+      id: "storyaura-character-tags",
+      name: "StoryAura/Danbooru-Dataset-csv",
+      repo: "StoryAura/Danbooru-Dataset-csv",
+      url: "https://huggingface.co/datasets/StoryAura/Danbooru-Dataset-csv/resolve/main/danbooru_character_tags.csv",
+      format: "community_csv",
+      language: "en",
+      description: "Character tags with alternative names, copyrights and post counts.",
+      column_mapping: {
+        tag_col: "character_tag",
+        aliases_col: "other_names",
+        count_col: "post_count",
+        notes_col: "copyright",
+        has_header: true,
+        default_category: "character",
+      },
     },
     {
       id: "newtextdoc1111-danbooru-tag-csv",
       name: "newtextdoc1111/danbooru-tag-csv",
       repo: "newtextdoc1111/danbooru-tag-csv",
-      url: "https://huggingface.co/datasets/newtextdoc1111/danbooru-tag-csv/resolve/main/danbooru.csv",
+      url: "https://huggingface.co/datasets/newtextdoc1111/danbooru-tag-csv/resolve/main/danbooru_tags.csv",
       format: "tagcomplete_csv",
       language: "en",
       description: "Standard Danbooru tagcomplete CSV with categories, post counts, and aliases.",

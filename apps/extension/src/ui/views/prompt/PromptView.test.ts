@@ -218,7 +218,7 @@ describe("PromptView: fixed prompts, duplication, and global toast", () => {
     const positive_box = wrapper.find('[data-testid="fixed-positive-prompt"]');
     const chips_tab = positive_box
       .findAll('[role="tab"]')
-      .find((tab) => tab.text().trim() === "Chips");
+      .find((tab) => tab.text().trim() === "Tags");
     await chips_tab?.trigger("click");
     await flushPromises();
 

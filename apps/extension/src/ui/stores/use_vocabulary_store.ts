@@ -146,15 +146,15 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
   }
 
   async function sync_community_source(
-    source: CommunityVocabularySourceInput,
+    sources: readonly CommunityVocabularySourceInput[],
     on_progress?: (progress: VocabularyImportProgressView) => void,
   ): Promise<void> {
     const runtime = useStudioRuntimeStore();
-    syncing_source_id.value = source.id;
+    syncing_source_id.value = sources[0]?.id ?? null;
     importing.value = true;
     import_progress.value = null;
     try {
-      await runtime.capabilities.vocabulary.sync_community_source(source, (progress) => {
+      await runtime.capabilities.vocabulary.sync_community_source(sources, (progress) => {
         import_progress.value = progress;
         on_progress?.(progress);
       });

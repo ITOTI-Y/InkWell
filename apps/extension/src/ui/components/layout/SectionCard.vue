@@ -38,11 +38,11 @@ const card_classes = computed(() => [
 <template>
   <section :class="card_classes">
     <header v-if="has_header" class="iw-card-head">
-      <div class="min-w-0 flex-1">
+      <div class="iw-card-heading">
         <h2 v-if="title" class="iw-card-title">{{ title }}</h2>
         <p v-if="subtitle" class="iw-card-sub">{{ subtitle }}</p>
       </div>
-      <div v-if="slots['header-action']" class="shrink-0">
+      <div v-if="slots['header-action']" class="iw-card-actions">
         <slot name="header-action" />
       </div>
     </header>

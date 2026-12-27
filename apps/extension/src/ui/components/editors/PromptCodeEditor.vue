@@ -84,8 +84,8 @@ const props = withDefaults(
     id: undefined,
     describedBy: undefined,
     ariaLabel: undefined,
-    sourceLabel: "Source",
-    chipsLabel: "Chips",
+    sourceLabel: "Text",
+    chipsLabel: "Tags",
     resetLabel: "Reset",
   },
 );
