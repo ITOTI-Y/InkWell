@@ -20,7 +20,8 @@ import ParagraphActions from "./ParagraphActions.vue";
 import QuickEditDialog from "./QuickEditDialog.vue";
 import type { QuickEditKind, QuickEditRequest } from "./quick_edit_request.js";
 import SlotCard from "./SlotCard.vue";
-import { slot_error_label } from "./slot_error_label.js";
+import { error_label } from "../error_label.js";
+import { on_page_keydown } from "../keyboard.js";
 import { use_chat_slots, type SlotTarget } from "./use_chat_slots.js";
 import { use_image_urls } from "./use_image_urls.js";
 
@@ -47,7 +48,13 @@ const inpaint = shallowRef<{
   readonly bitmap: ImageBitmap;
 } | null>(null);
 const inpaint_pending = ref(false);
-const hidden_slot_keys = ref<ReadonlySet<string>>(new Set());
+const inpaint_error = ref<string | null>(null);
+/** Slots whose request is still being prepared; the service lists a request only once it is queued. */
+const submitting_slots = ref<ReadonlySet<string>>(new Set());
+
+function show_error(error: unknown): void {
+  toast_store?.error(error_label(t, error));
+}
 
 /** Re-evaluates reactively whenever the active provider profile changes in `useProvidersStore`. */
 const can_edit = computed(() => {
@@ -77,7 +84,13 @@ async function open_quick_edit(
     negative_prompt: slot.negative_prompt,
   };
   if (kind === "inpaint") {
-    inpaint.value = { request, bitmap: await load_bitmap(image_id) };
+    try {
+      const bitmap = await load_bitmap(image_id);
+      close_inpaint();
+      inpaint.value = { request, bitmap };
+    } catch (error) {
+      show_error(error);
+    }
   } else {
     quick_edit.value = request;
   }
@@ -86,6 +99,7 @@ async function open_quick_edit(
 function close_inpaint(): void {
   inpaint.value?.bitmap.close();
   inpaint.value = null;
+  inpaint_error.value = null;
 }
 
 async function submit_inpaint(payload: {
@@ -100,6 +114,7 @@ async function submit_inpaint(payload: {
   }
   const source = { width: current.bitmap.width, height: current.bitmap.height };
   inpaint_pending.value = true;
+  inpaint_error.value = null;
   try {
     await props.service.edit(current.request.location, current.request.slot_id, {
       kind: "inpaint",
@@ -110,11 +125,15 @@ async function submit_inpaint(payload: {
       negative_prompt: payload.negativePrompt,
       strength: payload.denoiseStrength,
     });
-  } catch {
-    // The slot records the submission error and its card shows it.
+    if (inpaint.value === current) {
+      close_inpaint();
+    }
+  } catch (error) {
+    if (inpaint.value === current) {
+      inpaint_error.value = error_label(t, error);
+    }
   } finally {
     inpaint_pending.value = false;
-    close_inpaint();
   }
 }
 
@@ -127,61 +146,68 @@ const { targets, notices } = use_chat_slots({
   },
 });
 
-const visible_targets = computed(() =>
-  targets.value.filter((target) => !hidden_slot_keys.value.has(target.key)),
-);
-
-function hide_slot(key: string): void {
-  const next = new Set(hidden_slot_keys.value);
-  next.add(key);
-  hidden_slot_keys.value = next;
+/** The dialog of a paragraph analysed in the background never replaces one the user is working in. */
+function open_after_paragraph(request: IllustrateRequest, busy_text: string): void {
+  if (dialog_request.value === null && quick_edit.value === null && inpaint.value === null) {
+    dialog_request.value = request;
+  } else {
+    toast_store?.info(busy_text);
+  }
 }
 
-function unhide_slot(key: string): void {
-  if (!hidden_slot_keys.value.has(key)) {
+async function restore_slot(location: HostSwipeLocation, slot: IllustrationSlot): Promise<void> {
+  try {
+    await props.service.restore_slot(location, slot);
+  } catch {
+    toast_store?.error(t("chat.slot.restore_failed"));
+  }
+}
+
+/** Removed from the chat at once, because the slot is out of reach after a switch to another chat. */
+async function delete_slot(target: SlotTarget): Promise<void> {
+  let removed: IllustrationSlot | null;
+  try {
+    removed = await props.service.remove_slot(target.location, target.slot.slot_id);
+  } catch (error) {
+    toast_store?.error(t("app.deletion.failed"), error_label(t, error));
     return;
   }
-  const next = new Set(hidden_slot_keys.value);
-  next.delete(key);
-  hidden_slot_keys.value = next;
-}
-
-function delete_slot(target: SlotTarget): void {
-  hide_slot(target.key);
-  if (toast_store !== null) {
-    toast_store.defer_deletion({
-      subject: { count: 1, label: target.slot.scene },
-      title: t("app.deletion.deleted_named", { name: target.slot.scene }),
-      undo_label: t("app.deletion.undo"),
-      failure_title: t("app.deletion.failed"),
-      commit: async () => {
-        await props.service.remove_slot(target.location, target.slot.slot_id);
-        unhide_slot(target.key);
-      },
-      restore: () => {
-        unhide_slot(target.key);
-      },
-    });
+  if (removed === null) {
     return;
   }
-  void props.service
-    .remove_slot(target.location, target.slot.slot_id)
-    .then(() => {
-      unhide_slot(target.key);
-    })
-    .catch(() => {
-      unhide_slot(target.key);
-    });
-}
-
-function is_pending(request_ids: readonly string[]): boolean {
-  return request_ids.some((request_id) => props.service.is_pending(request_id));
-}
-
-function generate(location: HostSwipeLocation, slot_id: string): void {
-  void props.service.generate(location, slot_id).catch(() => {
-    // The slot records the submission error and re-renders with it.
+  const slot = removed;
+  toast_store?.defer_deletion({
+    subject: { count: 1, label: slot.scene },
+    title: t("app.deletion.deleted_named", { name: slot.scene }),
+    undo_label: t("app.deletion.undo"),
+    commit: () => Promise.resolve(),
+    restore: () => {
+      void restore_slot(target.location, slot);
+    },
   });
+}
+
+function is_pending(target: SlotTarget): boolean {
+  return (
+    submitting_slots.value.has(target.key) ||
+    target.slot.pending_request_ids.some((request_id) => props.service.is_pending(request_id))
+  );
+}
+
+async function generate(target: SlotTarget): Promise<void> {
+  if (is_pending(target)) {
+    return;
+  }
+  submitting_slots.value = new Set([...submitting_slots.value, target.key]);
+  try {
+    await props.service.generate(target.location, target.slot.slot_id);
+  } catch {
+    // The slot records the submission error and re-renders with it.
+  } finally {
+    submitting_slots.value = new Set(
+      [...submitting_slots.value].filter((key) => key !== target.key),
+    );
+  }
 }
 
 /** Automatic illustration runs again on its own; otherwise the dialog reopens for the user to confirm. */
@@ -196,11 +222,15 @@ function retry_analysis(message_id: number): void {
 }
 
 function select(location: HostSwipeLocation, slot_id: string, image_id: Uuid): void {
-  void props.service.select_image(location, slot_id, image_id);
+  void props.service.select_image(location, slot_id, image_id).catch(show_error);
 }
 
 async function preview(image_id: Uuid, title: string): Promise<void> {
-  preview_state.value = { url: await load_image(image_id), title };
+  try {
+    preview_state.value = { url: await load_image(image_id), title };
+  } catch (error) {
+    show_error(error);
+  }
 }
 
 function close_preview_on_escape(event: KeyboardEvent): void {
@@ -209,27 +239,23 @@ function close_preview_on_escape(event: KeyboardEvent): void {
   }
 }
 
+onBeforeUnmount(on_page_keydown(close_preview_on_escape));
 onMounted(() => {
-  document.addEventListener("keydown", close_preview_on_escape);
   props.translator?.prepare().catch(() => undefined);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener("keydown", close_preview_on_escape);
 });
 </script>
 
 <template>
-  <Teleport v-for="target in visible_targets" :key="target.key" :to="target.element">
+  <Teleport v-for="target in targets" :key="target.key" :to="target.element">
     <SlotCard
       :entry="target.slot"
-      :pending="is_pending(target.slot.pending_request_ids)"
+      :pending="is_pending(target)"
       :load-image="load_image"
       :can-edit="can_edit"
-      @generate="generate(target.location, target.slot.slot_id)"
+      @generate="generate(target)"
       @edit="
         dialog_request = { message_id: target.location.message_id, slot_id: target.slot.slot_id }
       "
-      @analyze-again="dialog_request = { message_id: target.location.message_id, slot_id: null }"
       @delete="delete_slot(target)"
       @select="(image_id) => select(target.location, target.slot.slot_id, image_id)"
       @preview="(image_id) => preview(image_id, target.slot.scene)"
@@ -254,11 +280,11 @@ onBeforeUnmount(() => {
         </div>
       </template>
       <template v-else-if="target.notice.status === 'wardrobe_failed'">{{
-        t("chat.wardrobe_failed", { reason: slot_error_label(t, target.notice.message) })
+        t("chat.wardrobe_failed", { reason: error_label(t, target.notice.message) })
       }}</template>
       <template v-else>
         <div>
-          {{ t("chat.analysis_failed", { reason: slot_error_label(t, target.notice.message) }) }}
+          {{ t("chat.analysis_failed", { reason: error_label(t, target.notice.message) }) }}
         </div>
         <pre v-if="target.notice.excerpt !== null" :class="styles.excerpt">{{
           target.notice.excerpt
@@ -305,8 +331,15 @@ onBeforeUnmount(() => {
   <ParagraphActions
     :host="host"
     :service="service"
-    @fallback="(message_id) => (dialog_request = { message_id, slot_id: null })"
-    @edit-prompt="(message_id, slot_id) => (dialog_request = { message_id, slot_id })"
+    @fallback="
+      (message_id) =>
+        open_after_paragraph({ message_id, slot_id: null }, t('chat.paragraph.failed_later'))
+    "
+    @edit-prompt="
+      (message_id, slot_id) =>
+        open_after_paragraph({ message_id, slot_id }, t('chat.paragraph.ready_later'))
+    "
+    @refused="show_error"
   />
   <IllustrateDialog
     :request="dialog_request"
@@ -354,6 +387,7 @@ onBeforeUnmount(() => {
     :chips-label="t('chat.dialog.editor_chips')"
     :translator="translator"
     :pending="inpaint_pending"
+    :error="inpaint_error"
     :initial-positive-prompt="inpaint.request.positive_prompt"
     :initial-negative-prompt="inpaint.request.negative_prompt"
     @update:open="(open) => !open && close_inpaint()"

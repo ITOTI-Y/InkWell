@@ -4,6 +4,7 @@ import {
   clone_request_headers,
   type SillyTavernFetch,
 } from "./sillytavern_host.js";
+import { CodedError } from "../modules/failure.js";
 
 export interface SillyTavernSecretContext {
   getRequestHeaders(): unknown;
@@ -47,7 +48,10 @@ export class SillyTavernSecretDestination implements SecretDestinationPort {
       }),
     });
     if (!response.ok) {
-      throw new Error(`SillyTavern secret write failed with status ${String(response.status)}`);
+      throw new CodedError(
+        "key_store_unavailable",
+        `SillyTavern secret write failed with status ${String(response.status)}`,
+      );
     }
   }
   async delete_secret(reference: string): Promise<void> {
@@ -57,7 +61,10 @@ export class SillyTavernSecretDestination implements SecretDestinationPort {
       body: JSON.stringify({ key: reference }),
     });
     if (!response.ok) {
-      throw new Error(`SillyTavern secret deletion failed with status ${String(response.status)}`);
+      throw new CodedError(
+        "key_store_unavailable",
+        `SillyTavern secret deletion failed with status ${String(response.status)}`,
+      );
     }
   }
 

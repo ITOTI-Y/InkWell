@@ -6,6 +6,7 @@ import { json_candidates } from "../illustration/model_json.js";
 import type { OutfitTags } from "./outfit_from_image.js";
 import { clean_slots, OutfitSchema, slot_record, slots_schema } from "./scene_update.js";
 import type { CharacterSubject } from "./wardrobe_library.js";
+import { CodedError } from "../failure.js";
 
 export interface CharacterTags {
   readonly subject: CharacterSubject;
@@ -72,5 +73,8 @@ export function parse_character_from_image(raw: string): CharacterTags {
       return { subject: parsed.data.subject, appearance, outfit };
     }
   }
-  throw new Error(`The model returned no character tags: ${raw.slice(0, 200)}`);
+  throw new CodedError(
+    "analysis_unparsable",
+    `The model returned no character tags: ${raw.slice(0, 200)}`,
+  );
 }

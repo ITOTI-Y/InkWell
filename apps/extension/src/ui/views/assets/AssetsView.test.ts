@@ -2,11 +2,13 @@ import type { Uuid, VocabularyCatalogEntry } from "@tavern-canvas/contracts";
 import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
 import { en_messages } from "../../../i18n/locales/en.js";
 import { zh_cn_messages } from "../../../i18n/locales/zh_cn.js";
 import {
+  ACTIVE_CHAT_ID_KEY,
   PORTAL_TARGET_KEY,
   REFERENCE_IMAGE_KEY,
   type ReferenceImagePort,
@@ -19,6 +21,8 @@ import type {
 } from "../../contracts/ui_capabilities.js";
 import { IDLE_COMMAND_STATE, type StudioState } from "../../contracts/view_models.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { create_unavailable_capabilities } from "../../controllers/unavailable_capabilities.js";
+import { use_studio_controller } from "../../controllers/use_studio_controller.js";
 import { useToastStore } from "../../stores/index.js";
 import AssetsView from "./AssetsView.vue";
 
@@ -285,6 +289,31 @@ async function click_tab(label: string): Promise<void> {
   await flushPromises();
 }
 
+async function click_button(label: string, within = "body"): Promise<void> {
+  const button = dom()
+    .findAll(`${within} button`)
+    .find((candidate) => candidate.text().trim() === label);
+  if (button === undefined) {
+    throw new Error(`No button found with label "${label}"`);
+  }
+  await button.trigger("click");
+  await flushPromises();
+}
+
+async function select_rail_item(title: string): Promise<void> {
+  const item = dom()
+    .findAll(".iw-rail-item")
+    .find((candidate) => candidate.text().includes(title));
+  await item?.trigger("click");
+  await flushPromises();
+}
+
+function records_of(
+  records: Partial<Record<AssetCategory, readonly AssetRecordSummary[]>>,
+): Partial<StudioState["assets"]> {
+  return { records: { ...build_state().assets.records, ...records } };
+}
+
 async function check_rail_item(index: number): Promise<void> {
   const checkboxes = dom().findAll('.iw-rail-item [data-part="root"]');
   await checkboxes[index]?.trigger("click");
@@ -549,6 +578,156 @@ describe("Character panel CRUD, batch promote/delete, reorder, and reference rea
   });
 });
 
+describe("Unsaved edits and results that arrive late", () => {
+  const KAEDE = make_record("character", "71717171-7171-4717-8717-717171717171", "Kaede", {
+    reference_image: "data:image/png;base64,FULL",
+  });
+  const REN = make_record("character", "72727272-7272-4727-8727-727272727272", "Ren");
+
+  it("asks before another item, a copy or another tab replaces unsaved edits", async () => {
+    const { controller } = mount_assets_view({
+      state: build_state(records_of({ character: [KAEDE, REN] })),
+    });
+    const name = () => dom().get<HTMLInputElement>('input[placeholder="Name"]').element.value;
+    await dom().get('input[placeholder="Name"]').setValue("Kaede v2");
+
+    await select_rail_item("Ren");
+    expect(name()).toBe("Kaede v2");
+    await click_button("Keep editing", ".iw-dialog");
+    expect(name()).toBe("Kaede v2");
+
+    await dom().get('[data-testid="asset-duplicate"]').trigger("click");
+    await flushPromises();
+    expect(controller.duplicate_asset).not.toHaveBeenCalled();
+    await click_button("Keep editing", ".iw-dialog");
+
+    await click_tab("LoRA");
+    expect(name()).toBe("Kaede v2");
+    await click_button("Discard changes", ".iw-dialog");
+    expect(dom().text()).toContain("No LoRA yet");
+  });
+
+  it("drops what was read from one character's image once another is open", async () => {
+    let finish: (value: Awaited<ReturnType<ReferenceImagePort["read_character"]>>) => void = () =>
+      undefined;
+    const read_character = vi.fn<ReferenceImagePort["read_character"]>(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { controller } = mount_assets_view({
+      state: build_state(records_of({ character: [KAEDE, REN] })),
+      reference: { generate: vi.fn(), read_outfit: vi.fn(), read_character },
+    });
+    await dom().get('[data-testid="character-reference-read"]').trigger("click");
+    await select_rail_item("Ren");
+    finish({
+      subject: "girl",
+      appearance: { hair: ["pink hair"] },
+      outfit: { name: "Coat", slots: { outerwear: ["coat"] } },
+    });
+    await flushPromises();
+
+    expect(controller.save_asset).not.toHaveBeenCalled();
+    await dom().get('[data-testid="asset-save"]').trigger("click");
+    await flushPromises();
+    expect(vi.mocked(controller.save_asset).mock.lastCall?.[1]).toMatchObject({
+      display_name: "Ren",
+      payload: { hair: "" },
+    });
+  });
+
+  it("saves the vibe settings of a NovelAI entry opened after a Google one", async () => {
+    const { controller } = mount_assets_view({
+      state: build_state(
+        records_of({
+          vibe: [
+            make_record("vibe", "73737373-7373-4737-8737-737373737373", "Poster", {
+              provider: "google",
+            }),
+            make_record("vibe", "74747474-7474-4747-8747-747474747474", "Lantern", {
+              provider: "novelai",
+              strength: 0.35,
+              information_extracted: 0.8,
+            }),
+          ],
+        }),
+      ),
+    });
+    await click_tab("Vibe transfer");
+    await select_rail_item("Lantern");
+    await dom().get('[data-testid="asset-save"]').trigger("click");
+    await flushPromises();
+    expect(vi.mocked(controller.save_asset).mock.lastCall?.[1].payload).toMatchObject({
+      strength: 0.35,
+      information_extracted: 0.8,
+    });
+  });
+});
+
+describe("Asset panels over the live store", () => {
+  it("opens the next item after a deletion and keeps edits while entries change chats", async () => {
+    const chat = { chat_id: "chat-1" };
+    const list = [
+      make_record("character", "81818181-8181-4818-8818-818181818181", "Aoi", chat),
+      make_record("character", "82828282-8282-4828-8828-828282828282", "Bai", chat),
+      make_record("character", "83838383-8383-4838-8838-838383838383", "Chen", chat),
+    ];
+    const pinia = createPinia();
+    const base = create_unavailable_capabilities();
+    const { controller, state } = use_studio_controller({
+      pinia,
+      capabilities: {
+        ...base,
+        assets: {
+          ...base.assets,
+          load: () =>
+            Promise.resolve({ ...build_state().assets.records, character: [...list].reverse() }),
+          save: (_category, asset) =>
+            Promise.resolve({ ...asset, updated_at: "2026-03-01T00:00:00.000Z" }),
+        },
+      },
+    });
+    const host = defineComponent(
+      () => () => h(AssetsView, { state: state.value, controller: controller }),
+    );
+    const portal_target = document.createElement("div");
+    document.body.append(portal_target);
+    mount(host, {
+      global: {
+        plugins: [
+          pinia,
+          createI18n({ legacy: false, locale: "en", messages: { en: en_messages } }),
+        ],
+        provide: {
+          [PORTAL_TARGET_KEY as symbol]: portal_target,
+          [ACTIVE_CHAT_ID_KEY as symbol]: ref("chat-1"),
+        },
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const name = () => dom().get<HTMLInputElement>('input[placeholder="Name"]');
+    expect(name().element.value).toBe("Chen");
+
+    await select_rail_item("Bai");
+    await dom().get('[data-testid="asset-delete-current"]').trigger("click");
+    await flushPromises();
+    expect(name().element.value).toBe("Aoi");
+
+    await name().setValue("Aoi v2");
+    await dom().get('[data-testid="asset-select-all"]').trigger("click");
+    await dom().get('[data-testid="asset-promote-selected"]').trigger("click");
+    await flushPromises();
+    expect(dom().find('[data-testid="import-to-global"]').exists()).toBe(false);
+    expect(name().element.value).toBe("Aoi v2");
+    await click_button("Discard changes");
+    expect(name().element.value).toBe("Aoi");
+    expect(dom().find('[data-testid="import-to-global"]').exists()).toBe(false);
+  });
+});
+
 describe("Outfit panel preview composer and character filter", () => {
   it("generates an outfit preview from editable composition prompt and saves thumbnail", async () => {
     const generate = vi.fn<ReferenceImagePort["generate"]>(() => Promise.resolve(new Blob()));
@@ -654,6 +833,25 @@ describe("LoRA panel with live server LoRA picker", () => {
   });
 });
 
+describe("LoRA panel without a file or a server", () => {
+  it("requires a file name and says that no server is set up", async () => {
+    const { controller } = mount_assets_view();
+    await click_tab("LoRA");
+    await dom().find('button[aria-label="Add LoRA"]').trigger("click");
+    await flushPromises();
+    await dom().find('input[placeholder="Name"]').setValue("Kaede LoRA");
+    await dom().find('[data-testid="asset-save"]').trigger("click");
+    await flushPromises();
+    expect(controller.save_asset).not.toHaveBeenCalled();
+    expect(dom().text()).toContain("This field is required.");
+
+    await dom().find('[data-testid="lora-fetch-server"]').trigger("click");
+    await flushPromises();
+    expect(dom().text()).toContain("No ComfyUI or SD WebUI service yet");
+    expect(dom().text()).not.toContain("No LoRA files were found");
+  });
+});
+
 describe("Vibe panel with cached model badges and Google mode", () => {
   it("shows cached encoding model badges for NovelAI and hides strength sliders for Google", async () => {
     const vibe = make_record("vibe", "21212121-2121-4212-8212-212121212121", "Warm lantern", {
@@ -747,6 +945,22 @@ describe("ComfyUI workflow panel with JsonCodeEditor and character_prompt_mode",
     });
   });
 
+  it("detects the nodes of an import made while a saved workflow is open", async () => {
+    const saved = make_record("workflow", "75757575-7575-4757-8757-757575757575", "Old", {
+      workflow_json: API_WORKFLOW,
+      node_map: JSON.stringify({ inputs: {}, output_node_ids: [] }),
+    });
+    const { controller } = mount_assets_view({
+      state: build_state(records_of({ workflow: [saved] })),
+    });
+    await import_workflow(API_WORKFLOW, "new.json");
+    expect(dom().text()).toContain("Required items set");
+    await dom().find('[data-testid="asset-save"]').trigger("click");
+    await flushPromises();
+    const node_map = vi.mocked(controller.save_asset).mock.lastCall?.[1].payload.node_map;
+    expect(JSON.parse(String(node_map))).toMatchObject({ output_node_ids: ["5"] });
+  });
+
   it("names missing required targets and refuses to save non-API JSON", async () => {
     const { controller } = mount_assets_view();
     await import_workflow(
@@ -756,6 +970,7 @@ describe("ComfyUI workflow panel with JsonCodeEditor and character_prompt_mode",
     expect(dom().text()).toContain("Still to set: Positive prompt, Image count, Output node");
 
     await import_workflow(JSON.stringify({ nodes: [], links: [] }), "editor.json");
+    await click_button("Discard changes", ".iw-dialog");
     expect(dom().text()).toContain("not in API format");
     expect(dom().find('[data-testid="asset-save"]').attributes("disabled")).toBeDefined();
     expect(controller.save_asset).not.toHaveBeenCalled();
@@ -861,7 +1076,7 @@ describe("Vocabulary panel: search, category chips, custom tag CRUD, install, NS
     await flushPromises();
 
     expect(dom().text()).toContain("smile");
-    const load_more = dom().find('button[aria-label="Next"]');
+    const load_more = dom().find('button[aria-label="Load more"]');
     expect(load_more.exists()).toBe(true);
     await load_more.trigger("click");
     await flushPromises();
@@ -916,7 +1131,7 @@ describe("Vocabulary panel: search, category chips, custom tag CRUD, install, NS
     await dom().find('button[aria-label="Import package"]').trigger("click");
     await flushPromises();
 
-    expect(controller.install_vocabulary_package).toHaveBeenCalledWith(entry, expect.any(Function));
+    expect(controller.install_vocabulary_package).toHaveBeenCalledWith(entry);
     expect(controller.search_vocabulary).toHaveBeenCalledWith("smile");
 
     await dom().find('[data-testid="vocabulary-nsfw-toggle"]').trigger("click");
@@ -941,7 +1156,16 @@ describe("Vocabulary panel: search, category chips, custom tag CRUD, install, NS
         });
       },
     });
-    const { useVocabularyStore } = await import("../../stores/index.js");
+    const { DELETION_UNDO_MS, useStudioRuntimeStore, useVocabularyStore } =
+      await import("../../stores/index.js");
+    const { create_unavailable_capabilities } =
+      await import("../../controllers/unavailable_capabilities.js");
+    const base = create_unavailable_capabilities();
+    const delete_custom_tag = vi.fn(() => Promise.resolve());
+    useStudioRuntimeStore().bind({
+      ...base,
+      vocabulary: { ...base.vocabulary, delete_custom_tag },
+    });
     const store = useVocabularyStore();
     store.load_custom_tags = vi.fn(() => Promise.resolve([]));
     store.upsert_custom_tag = vi.fn((draft: CustomVocabularyTagDraft) => {
@@ -955,10 +1179,6 @@ describe("Vocabulary panel: search, category chips, custom tag CRUD, install, NS
       };
       store.custom_tags = [saved, ...store.custom_tags.filter((item) => item.tag !== saved.tag)];
       return Promise.resolve(saved);
-    });
-    store.delete_custom_tag = vi.fn((tag) => {
-      store.custom_tags = store.custom_tags.filter((item) => item.tag !== tag);
-      return Promise.resolve();
     });
 
     await click_tab("Vocabulary");
@@ -979,7 +1199,9 @@ describe("Vocabulary panel: search, category chips, custom tag CRUD, install, NS
 
     await dom().find('[data-testid="vocab-custom-delete"]').trigger("click");
     await flushPromises();
-    expect(store.delete_custom_tag).toHaveBeenCalledWith("lantern_reflection");
+    expect(dom().find(".iw-rail-body").text()).not.toContain("lantern_reflection");
+    await vi.advanceTimersByTimeAsync(DELETION_UNDO_MS);
+    expect(delete_custom_tag).toHaveBeenCalledWith("lantern_reflection");
     expect(controller.search_vocabulary).not.toHaveBeenCalled();
   });
 });

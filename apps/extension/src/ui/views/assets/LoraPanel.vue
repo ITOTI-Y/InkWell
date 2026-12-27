@@ -24,8 +24,10 @@ import {
 } from "../../components/layout/index.js";
 import type { AssetRecordSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import type { AssetFieldSpec } from "./asset_field_schema.js";
-import { try_toast_store } from "./store_helpers.js";
+import { report_failure, try_toast_store } from "./store_helpers.js";
+import SaveStateBadge from "./SaveStateBadge.vue";
 import { use_asset_category_panel } from "./use_asset_category_panel.js";
 
 const props = defineProps<{
@@ -57,14 +59,6 @@ const FIELDS = computed<readonly AssetFieldSpec[]>(() => [
     label: t("assets.lora.trigger_words_label"),
     kind: "text",
   },
-  {
-    key: "weight",
-    label: t("assets.lora.weight_label"),
-    kind: "number",
-    min: 0,
-    max: 2,
-    step: 0.05,
-  },
 ]);
 
 const panel = use_asset_category_panel(
@@ -72,12 +66,19 @@ const panel = use_asset_category_panel(
   props.controller,
   () => FIELDS.value,
   () => t("errors.validation_required"),
-  ["character_id"],
+  ["character_id", "weight"],
 );
 
-function open_create(): void {
-  panel.open_create();
-  panel.values.weight = 1;
+const file_name_error = ref<string | null>(null);
+
+watch([panel.record_id, () => panel.values.file_name], () => {
+  file_name_error.value = null;
+});
+
+function create_new(): void {
+  panel.guard(() => {
+    panel.open_create({ weight: 1 });
+  });
 }
 
 function payload_text(record: AssetRecordSummary, key: string): string {
@@ -122,15 +123,7 @@ const filtered_records = computed(() => {
   });
 });
 
-watch(
-  filtered_records,
-  (list) => {
-    if (!panel.dialog_open.value && list[0] !== undefined) {
-      panel.open_edit(list[0], false);
-    }
-  },
-  { immediate: true },
-);
+panel.follow_list(() => filtered_records.value);
 
 const rail_items = computed<readonly CrudRailItem[]>(() =>
   filtered_records.value.map((record, index) => {
@@ -139,8 +132,12 @@ const rail_items = computed<readonly CrudRailItem[]>(() =>
     return {
       id: record.id,
       title: record.display_name,
-      subtitle: payload_text(record, "file_name") || owner_name(record),
-      badge: weight,
+      subtitle: [
+        `${t("assets.lora.weight_label")} ${weight}`,
+        payload_text(record, "file_name") || owner_name(record),
+      ]
+        .filter((part) => part !== "")
+        .join(" · "),
       canMoveUp: index > 0,
       canMoveDown: index < filtered_records.value.length - 1,
     };
@@ -148,7 +145,7 @@ const rail_items = computed<readonly CrudRailItem[]>(() =>
 );
 
 const checked_ids = computed<readonly Uuid[]>(() =>
-  props.records.filter((record) => checked.has(record.id)).map((record) => record.id),
+  filtered_records.value.filter((record) => checked.has(record.id)).map((record) => record.id),
 );
 
 const select_all_state = computed<boolean | "indeterminate">(() => {
@@ -178,7 +175,7 @@ function toggle_select_all(): void {
 function select_by_id(id: string): void {
   const found = filtered_records.value.find((record) => record.id === id);
   if (found !== undefined) {
-    panel.open_edit(found, true);
+    panel.select(found);
   }
 }
 
@@ -195,7 +192,7 @@ function handle_move(id: string, direction: "up" | "down"): void {
     return;
   }
   ordered.splice(target, 0, moved);
-  panel.reorder(ordered.map((record) => record.id));
+  void report_failure(t, () => panel.reorder(ordered.map((record) => record.id)));
 }
 
 function pick_random(): void {
@@ -205,7 +202,7 @@ function pick_random(): void {
   }
   const chosen = list[Math.floor(Math.random() * list.length)];
   if (chosen !== undefined) {
-    panel.random_select(chosen);
+    panel.select(chosen);
   }
 }
 
@@ -217,74 +214,65 @@ const server_loading = ref(false);
 const server_error = ref<string | null>(null);
 
 async function fetch_server_loras(notify = false): Promise<void> {
+  const { generation, settings } = props.controller.state;
+  const active_id = settings.settings?.active_provider_profile_id ?? null;
+  const ordered_profiles = [...generation.profiles].sort(
+    (left, right) => Number(right.id === active_id) - Number(left.id === active_id),
+  );
+  const comfy_url = ordered_profiles.find(
+    (candidate) => candidate.provider_id === "comfyui" && candidate.base_url,
+  )?.base_url;
+  const sd_profile = ordered_profiles.find(
+    (candidate) => candidate.provider_id === "sd_webui" && candidate.base_url,
+  );
+  if (!comfy_url && sd_profile === undefined) {
+    server_error.value = notify ? t("assets.lora.server_no_profile") : null;
+    return;
+  }
+
   server_loading.value = true;
   server_error.value = null;
-  try {
-    const { generation, settings } = props.controller.state;
-    const active_id = settings.settings?.active_provider_profile_id ?? null;
-    const ordered_profiles = [...generation.profiles].sort(
-      (left, right) => Number(right.id === active_id) - Number(left.id === active_id),
-    );
-    const names = new Set<string>();
-    let attempted = false;
-    let last_error_message: string | null = null;
-
-    const comfy_profile = ordered_profiles.find(
-      (candidate) => candidate.provider_id === "comfyui" && candidate.base_url,
-    );
-    if (comfy_profile?.base_url) {
-      attempted = true;
-      try {
-        const inspection = await props.controller.inspect_comfyui({
-          base_url: comfy_profile.base_url,
-          workflow_id: null,
-        });
-        for (const name of inspection.lora_names) {
-          names.add(name);
-        }
-      } catch (cause) {
-        last_error_message = cause instanceof Error ? cause.message : String(cause);
+  const names = new Set<string>();
+  let failure: unknown = null;
+  if (comfy_url) {
+    try {
+      const inspection = await props.controller.inspect_comfyui({
+        base_url: comfy_url,
+        workflow_id: null,
+      });
+      for (const name of inspection.lora_names) {
+        names.add(name);
       }
+    } catch (cause) {
+      failure = cause;
     }
-
-    const sd_profile = ordered_profiles.find(
-      (candidate) => candidate.provider_id === "sd_webui" && candidate.base_url,
-    );
-    if (
-      sd_profile !== undefined &&
-      typeof props.controller.list_provider_models === "function" &&
-      names.size === 0
-    ) {
-      attempted = true;
-      try {
-        const catalog = await props.controller.list_provider_models(sd_profile.id);
-        for (const name of catalog.loras ?? []) {
-          names.add(name);
-        }
-      } catch (cause) {
-        last_error_message = cause instanceof Error ? cause.message : String(cause);
+  }
+  if (sd_profile !== undefined && names.size === 0) {
+    try {
+      const catalog = await props.controller.list_provider_models(sd_profile.id);
+      for (const name of catalog.loras ?? []) {
+        names.add(name);
       }
+    } catch (cause) {
+      failure = cause;
     }
+  }
+  server_loading.value = false;
 
-    server_loras.value = [...names];
+  if (names.size === 0 && failure !== null) {
     if (notify) {
-      server_picker_open.value = true;
-      if (server_loras.value.length > 0) {
-        try_toast_store()?.success(
-          t(
-            "assets.lora.server_fetched_toast",
-            { n: server_loras.value.length },
-            server_loras.value.length,
-          ),
-        );
-      } else if (attempted && last_error_message !== null) {
-        server_error.value = t("assets.lora.server_failed", {
-          reason: last_error_message,
-        });
-      }
+      server_error.value = t("assets.lora.server_failed", { reason: error_label(t, failure) });
     }
-  } finally {
-    server_loading.value = false;
+    return;
+  }
+  server_loras.value = [...names];
+  if (notify) {
+    server_picker_open.value = true;
+    if (names.size > 0) {
+      try_toast_store()?.success(
+        t("assets.lora.server_fetched_toast", { n: names.size }, names.size),
+      );
+    }
   }
 }
 
@@ -324,12 +312,20 @@ const weight_value = computed<number>(() => {
 const syntax_preview = computed(() => {
   const file = String(panel.values.file_name ?? "").trim();
   const short_name = (file.split("/").at(-1) ?? file).replace(/\.safetensors$/iu, "") || "lora";
-  const triggers = String(panel.values.trigger_words ?? "").trim();
+  const triggers = String(panel.values.trigger_words ?? "")
+    .replaceAll("，", ",")
+    .trim();
   const base = `<lora:${short_name}:${weight_value.value.toFixed(2)}>`;
   return triggers === "" ? base : `${base}, ${triggers}`;
 });
 
 async function save(): Promise<void> {
+  if (String(panel.values.file_name ?? "").trim() === "") {
+    file_name_error.value = t("errors.validation_required");
+    panel.name_error.value =
+      panel.name.value.trim() === "" ? t("errors.validation_required") : null;
+    return;
+  }
   const ok = await panel.save();
   if (ok) {
     try_toast_store()?.success(t("assets.saved_toast", { name: panel.name.value }));
@@ -345,14 +341,22 @@ async function batch_delete(): Promise<void> {
   await panel.remove_many(ids);
 }
 
-async function handle_duplicate(): Promise<void> {
-  if (panel.editing_record.value === null) {
+function handle_duplicate(): void {
+  const record = panel.editing_record.value;
+  if (record === null) {
     return;
   }
-  const copy = await panel.duplicate(panel.editing_record.value);
-  if (copy !== null) {
-    try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
-  }
+  panel.guard(() => {
+    void report_failure(t, async () => {
+      const copy = await panel.duplicate(
+        record,
+        t("common.labels.copy_name", { name: record.display_name }),
+      );
+      if (copy !== null) {
+        try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
+      }
+    });
+  });
 }
 
 async function handle_delete_current(): Promise<void> {
@@ -386,15 +390,15 @@ const editor_title = computed(
         :search-query="search_query"
         :search-placeholder="t('common.actions.search')"
         :new-label="t('assets.lora.add_action')"
-        :empty-text="t('assets.lora.empty_title')"
-        :move-up-label="t('assets.move_up_action')"
-        :move-down-label="t('assets.move_down_action')"
+        :empty-text="
+          records.length === 0 ? t('assets.lora.empty_title') : t('common.labels.no_match')
+        "
         selectable
         searchable
         reorderable
         @update:search-query="(val) => (search_query = val)"
         @select="select_by_id"
-        @create="open_create"
+        @create="create_new"
         @toggle-check="toggle_check"
         @move="handle_move"
       >
@@ -449,21 +453,14 @@ const editor_title = computed(
       </CrudRail>
     </template>
 
-    <template #drawer-actions>
-      <span
-        class="iw-badge iw-badge--pill"
-        :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-      >
-        {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-      </span>
-    </template>
-
     <div class="iw-main-inner">
       <StateSurface
         v-if="!panel.dialog_open.value"
         :status="loading ? 'loading' : 'empty'"
-        :empty-title="t('assets.lora.empty_title')"
-        :empty-message="t('assets.lora.empty_description')"
+        :empty-title="
+          records.length === 0 ? t('assets.lora.empty_title') : t('common.labels.no_match')
+        "
+        :empty-message="records.length === 0 ? t('assets.lora.empty_description') : ''"
         min-height="220px"
       >
         <template #action>
@@ -471,7 +468,7 @@ const editor_title = computed(
             :label="t('assets.lora.add_action')"
             :icon="Plus"
             variant="primary"
-            @click="open_create"
+            @click="create_new"
           />
         </template>
       </StateSurface>
@@ -484,7 +481,7 @@ const editor_title = computed(
               :label="t('assets.duplicate_action')"
               :icon="Copy"
               size="sm"
-              @click="() => void handle_duplicate()"
+              @click="handle_duplicate"
             />
             <AppButton
               v-if="panel.editing_record.value !== null"
@@ -532,9 +529,10 @@ const editor_title = computed(
           <FieldGroup
             :label="t('assets.lora.file_name_label')"
             :hint="t('assets.lora.file_name_hint')"
+            :error="file_name_error"
             required
           >
-            <template #default="{ fieldId, describedBy }">
+            <template #default="{ fieldId, describedBy, invalid }">
               <div class="iw-stack iw-stack--xs">
                 <div class="iw-row">
                   <div class="flex-1 min-w-[200px]">
@@ -543,6 +541,7 @@ const editor_title = computed(
                       :model-value="String(panel.values.file_name ?? '')"
                       class="iw-mono"
                       data-testid="lora-file-name-input"
+                      :invalid="invalid"
                       v-bind="drop_undefined({ describedBy })"
                       @update:model-value="(val) => (panel.values.file_name = val)"
                     />
@@ -563,7 +562,7 @@ const editor_title = computed(
                 </p>
 
                 <div
-                  v-if="server_picker_open || server_loras.length > 0"
+                  v-if="(server_picker_open && server_error === null) || server_loras.length > 0"
                   class="rounded-[10px] border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-2 flex flex-col gap-1 max-h-[190px] overflow-y-auto"
                   role="listbox"
                   :aria-label="t('assets.lora.server_file_label')"
@@ -626,8 +625,9 @@ const editor_title = computed(
 
         <SectionCard :title="t('assets.lora.trigger_words_label')">
           <PromptCodeEditor
+            :key="panel.record_id.value"
             :model-value="String(panel.values.trigger_words ?? '')"
-            :label="t('assets.lora.trigger_words_label')"
+            :aria-label="t('assets.lora.trigger_words_label')"
             initial-view="chips"
             :source-label="t('assets.source_mode')"
             :chips-label="t('assets.chips_mode')"
@@ -649,14 +649,9 @@ const editor_title = computed(
 
     <template v-if="panel.dialog_open.value" #dock>
       <div class="iw-row">
-        <span
-          class="iw-badge iw-badge--pill"
-          :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-        >
-          {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-        </span>
+        <SaveStateBadge :state="panel.save_state.value" />
         <span v-if="panel.save_error.value" class="iw-field-error" role="alert">
-          {{ panel.save_error.value }}
+          {{ error_label(t, panel.save_error.value) }}
         </span>
       </div>
       <div class="iw-row">

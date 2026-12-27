@@ -111,17 +111,20 @@ export function create_novelai_transport(
 ): ProviderTransport {
   if (candidate === null || candidate.provider_id !== "novelai") {
     throw new NovelAiServiceUnavailableError(
+      "novelai_required",
       "The active provider profile is not a NovelAI profile",
     );
   }
   if (candidate.credential_reference === null) {
     throw new NovelAiServiceUnavailableError(
-      "The active NovelAI profile has no stored token; set one in Settings > Providers",
+      "novelai_token_missing",
+      "The active NovelAI profile has no stored token",
     );
   }
   if (!candidate.secrets_readable || secrets === null) {
     throw new NovelAiServiceUnavailableError(
-      "This host cannot reveal stored credentials; enable allowKeysExposure in SillyTavern's config.yaml",
+      "keys_unreadable",
+      "This host cannot reveal stored credentials",
     );
   }
   return create_provider_transport(

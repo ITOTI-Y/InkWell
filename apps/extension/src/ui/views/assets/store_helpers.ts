@@ -8,6 +8,7 @@ import {
   useToastStore,
   useVocabularyStore,
 } from "../../stores/index.js";
+import { error_label } from "../../error_label.js";
 
 export function try_toast_store() {
   return getActivePinia() === undefined ? null : useToastStore();
@@ -27,6 +28,18 @@ export function try_settings_store() {
 
 export function try_providers_store() {
   return getActivePinia() === undefined ? null : useProvidersStore();
+}
+
+/** Runs an action whose failure has no place in a form, and shows the failure as a toast. */
+export async function report_failure(
+  t: Parameters<typeof error_label>[0],
+  action: () => Promise<void>,
+): Promise<void> {
+  try {
+    await action();
+  } catch (cause) {
+    try_toast_store()?.error(error_label(t, cause));
+  }
 }
 
 /**
@@ -68,7 +81,8 @@ export function use_asset_image_src(
         return;
       }
       resolved.value = null;
-      void store.read_blob(sha256).then((bytes) => {
+      const reading = store.read_blob(sha256).catch(() => null);
+      void reading.then((bytes) => {
         if (current_seq !== load_seq || bytes === null) {
           return;
         }

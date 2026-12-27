@@ -20,6 +20,10 @@ export function get_base_tag(tag: string): string {
   return base;
 }
 
+export function split_tags(prompt: string): string[] {
+  return prompt.split(/[,，]/u);
+}
+
 export function has_weight(tag: string): boolean {
   return tag.toLowerCase() !== get_base_tag(tag);
 }
@@ -43,8 +47,7 @@ export function deduplicate_tags(tag_string: string): string {
     return `__ST_JSON_TAG_${String(placeholders.length - 1)}__`;
   });
 
-  const tags = with_placeholders_masked
-    .split(",")
+  const tags = split_tags(with_placeholders_masked)
     .map((tag) => tag.trim())
     .filter((tag) => tag.length > 0);
   if (tags.length === 0) {

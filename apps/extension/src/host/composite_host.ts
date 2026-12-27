@@ -31,6 +31,7 @@ import {
   TavernHelperHost,
   type TavernHelperSurface,
 } from "./tavern_helper_host.js";
+import { CodedError } from "../modules/failure.js";
 
 /** TavernHelper owns chat text, preset generation, regex scripts and message DOM lookup; SillyTavern owns events and the per-swipe `extra` record. */
 export class CompositeHostAdapter implements HostAdapter {
@@ -243,7 +244,7 @@ export function create_composite_host(
     () => {
       const chat_id = sillytavern.get_active_chat_id();
       if (chat_id === null) {
-        throw new Error("no_chat_open");
+        throw new CodedError("no_chat_open", "No chat is open");
       }
       return chat_id;
     },

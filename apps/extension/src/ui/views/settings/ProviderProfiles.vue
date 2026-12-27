@@ -9,7 +9,7 @@ import {
 } from "@tavern-canvas/contracts";
 import { Cable, Check, Copy, KeyRound, Plug, Plus, RefreshCw, Trash2 } from "lucide-vue-next";
 import { getActivePinia } from "pinia";
-import { computed, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { DEFAULT_NOVELAI_MODEL_ID } from "../../../modules/novelai/novelai_request_defaults.js";
@@ -31,7 +31,9 @@ import type {
   ProviderProfileSummary,
 } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import { useProvidersStore, useToastStore } from "../../stores/index.js";
+import { PAGE_GUARD_KEY } from "../assets/discard_guard.js";
 import ComfyUiSettings from "./ComfyUiSettings.vue";
 import GoogleImageSettings from "./GoogleImageSettings.vue";
 import NovelAiSettings from "./NovelAiSettings.vue";
@@ -63,16 +65,10 @@ const DEFAULT_SD_WEBUI_URL = "http://127.0.0.1:7860";
 const DEFAULT_COMFYUI_URL = "http://127.0.0.1:8188";
 const COMFYUI_MODEL_ID = "workflow";
 
-const hidden_ids = ref<ReadonlySet<Uuid>>(new Set());
-
-const visible_profiles = computed(() =>
-  props.profiles.filter((profile) => !hidden_ids.value.has(profile.id)),
-);
-
 const selected_id = ref<Uuid | null>(props.activeProfileId ?? props.profiles[0]?.id ?? null);
 
 watch(
-  visible_profiles,
+  () => props.profiles,
   (list) => {
     if (!list.some((profile) => profile.id === selected_id.value)) {
       selected_id.value =
@@ -85,7 +81,7 @@ watch(
 );
 
 const selected_profile = computed<ProviderProfileSummary | null>(
-  () => visible_profiles.value.find((profile) => profile.id === selected_id.value) ?? null,
+  () => props.profiles.find((profile) => profile.id === selected_id.value) ?? null,
 );
 
 function provider_requires_credential(provider_id: ProviderId): boolean {
@@ -106,6 +102,19 @@ function default_model_for(provider_id: ProviderId): string {
       return "illustriousXL_v20.safetensors";
     case "comfyui":
       return COMFYUI_MODEL_ID;
+  }
+}
+
+function default_base_url(provider_id: ProviderId): string | null {
+  switch (provider_id) {
+    case "sd_webui":
+      return DEFAULT_SD_WEBUI_URL;
+    case "comfyui":
+      return DEFAULT_COMFYUI_URL;
+    case "novelai":
+    case "openai_image":
+    case "google_image":
+      return null;
   }
 }
 
@@ -138,7 +147,10 @@ function prompt_tags_port(profile: ProviderProfileSummary): PromptTagsPort {
   return {
     profile,
     custom_presets: props.promptTagPresets,
-    save: (profile_id, selection) => props.controller.save_prompt_tags(profile_id, selection),
+    save: (profile_id, selection) =>
+      props.controller.save_prompt_tags(profile_id, selection).catch((error: unknown) => {
+        toast_store?.error(t("settings.save_failed", { reason: error_label(t, error) }));
+      }),
   };
 }
 
@@ -148,10 +160,13 @@ const edit_provider_id = ref<ProviderId>("novelai");
 const edit_model_id = ref("");
 const edit_save_pending = ref(false);
 const edit_save_error = ref<string | null>(null);
+const refresh_error = ref<string | null>(null);
+const clear_credential_error = ref<string | null>(null);
 
 watch(
-  selected_profile,
-  (profile) => {
+  () => selected_profile.value?.id,
+  () => {
+    const profile = selected_profile.value;
     if (profile === null) {
       return;
     }
@@ -159,8 +174,65 @@ watch(
     edit_provider_id.value = profile.provider_id;
     edit_model_id.value = profile.model_id ?? "";
     edit_save_error.value = null;
+    refresh_error.value = null;
+    clear_credential_error.value = null;
   },
   { immediate: true },
+);
+
+const address_changed = ref(false);
+watch([() => selected_profile.value?.id, () => selected_profile.value?.provider_id], () => {
+  address_changed.value = false;
+});
+
+/** Testing and refreshing use the stored profile, so they wait until the edits on screen are saved. */
+const has_unsaved_changes = computed(() => {
+  const profile = selected_profile.value;
+  return (
+    profile !== null &&
+    (address_changed.value ||
+      edit_name.value.trim() !== profile.display_name ||
+      edit_provider_id.value !== profile.provider_id ||
+      (edit_provider_id.value !== "comfyui" &&
+        edit_model_id.value.trim() !== (profile.model_id ?? "")))
+  );
+});
+
+const provider_form = useTemplateRef<{ readonly is_dirty: boolean }>("provider_form");
+const discard_action = shallowRef<(() => void) | null>(null);
+
+function leave_profile(action: () => void): void {
+  if (has_unsaved_changes.value || provider_form.value?.is_dirty === true) {
+    discard_action.value = action;
+  } else {
+    action();
+  }
+}
+
+const attach_to_window = inject(PAGE_GUARD_KEY, null);
+if (attach_to_window !== null) {
+  onBeforeUnmount(attach_to_window(leave_profile));
+}
+
+function select_profile(profile_id: Uuid): void {
+  if (profile_id !== selected_id.value) {
+    leave_profile(() => {
+      selected_id.value = profile_id;
+    });
+  }
+}
+
+function confirm_discard(): void {
+  const action = discard_action.value;
+  discard_action.value = null;
+  action?.();
+}
+
+const edit_workflow_id = computed(
+  () => selected_profile.value?.workflow_id ?? props.workflows[0]?.id ?? null,
+);
+const workflow_missing = computed(
+  () => edit_provider_id.value === "comfyui" && edit_workflow_id.value === null,
 );
 
 /* Dynamic model catalog per profile */
@@ -193,14 +265,19 @@ async function refresh_server_models(profile: ProviderProfileSummary): Promise<v
   const next = new Set(refreshing_models.value);
   next.add(profile.id);
   refreshing_models.value = next;
+  refresh_error.value = null;
   try {
     const catalog = await props.controller.list_provider_models(profile.id);
     local_catalogs.value = { ...local_catalogs.value, [profile.id]: catalog };
     toast_store?.success(
       t("settings.provider_profiles.models_refreshed_toast", { count: catalog.models.length }),
     );
-  } catch {
-    toast_store?.error(t("settings.provider_profiles.models_refresh_failed"));
+  } catch (error) {
+    if (selected_id.value === profile.id) {
+      refresh_error.value = t("settings.provider_profiles.models_refresh_failed", {
+        reason: error_label(t, error),
+      });
+    }
   } finally {
     const done = new Set(refreshing_models.value);
     done.delete(profile.id);
@@ -210,7 +287,7 @@ async function refresh_server_models(profile: ProviderProfileSummary): Promise<v
 
 async function save_selected_header(): Promise<void> {
   const profile = selected_profile.value;
-  if (profile === null || edit_save_pending.value) {
+  if (profile === null || edit_save_pending.value || workflow_missing.value) {
     return;
   }
   const display_name = edit_name.value.trim();
@@ -220,11 +297,11 @@ async function save_selected_header(): Promise<void> {
     edit_save_error.value = t("errors.validation_required");
     return;
   }
-  const needs_url = next_provider === "sd_webui" || next_provider === "comfyui";
-  const base_url = needs_url
-    ? (profile.base_url ??
-      (next_provider === "comfyui" ? DEFAULT_COMFYUI_URL : DEFAULT_SD_WEBUI_URL))
-    : null;
+  const next_default_url = default_base_url(next_provider);
+  const base_url =
+    next_default_url === null || profile.base_url === default_base_url(profile.provider_id)
+      ? next_default_url
+      : (profile.base_url ?? next_default_url);
   edit_save_pending.value = true;
   edit_save_error.value = null;
   try {
@@ -233,7 +310,7 @@ async function save_selected_header(): Promise<void> {
       provider_id: next_provider,
       display_name,
       model_id,
-      workflow_id: next_provider === "comfyui" ? (profile.workflow_id ?? null) : null,
+      workflow_id: next_provider === "comfyui" ? edit_workflow_id.value : null,
       base_url,
       updated_at: new Date().toISOString(),
       ...(next_provider === "comfyui" && profile.comfyui_defaults
@@ -241,9 +318,10 @@ async function save_selected_header(): Promise<void> {
         : {}),
     });
     toast_store?.success(t("settings.saved"));
-  } catch {
-    edit_save_error.value = t("errors.unexpected");
-    toast_store?.error(t("errors.unexpected"));
+  } catch (error) {
+    if (selected_id.value === profile.id) {
+      edit_save_error.value = t("settings.save_failed", { reason: error_label(t, error) });
+    }
   } finally {
     edit_save_pending.value = false;
   }
@@ -251,49 +329,86 @@ async function save_selected_header(): Promise<void> {
 
 function handle_provider_type_change(value: string): void {
   const next = value as ProviderId;
+  const saved = selected_profile.value;
   edit_provider_id.value = next;
-  edit_model_id.value = default_model_for(next);
+  edit_model_id.value =
+    saved?.provider_id === next ? (saved.model_id ?? "") : default_model_for(next);
 }
 
-/* Connection test state per profile */
-const test_state = ref<
-  Map<
-    Uuid,
-    { readonly pending: boolean; readonly ok: boolean | null; readonly label: string | null }
-  >
->(new Map());
+/* Connection test results, shown beside the button that started the test */
+type TestPlace = "list" | "editor";
+interface TestResult {
+  readonly place: TestPlace;
+  readonly ok: boolean;
+  readonly label: string;
+  /** A saved change to the profile makes the result out of date. */
+  readonly profile_updated_at: string;
+}
+const testing_ids = ref<ReadonlySet<Uuid>>(new Set());
+const test_results = ref<ReadonlyMap<Uuid, TestResult>>(new Map());
 
-async function run_connection_test(profile: ProviderProfileSummary): Promise<void> {
-  test_state.value.set(profile.id, { pending: true, ok: null, label: null });
-  test_state.value = new Map(test_state.value);
+function test_result(profile: ProviderProfileSummary, place: TestPlace): TestResult | null {
+  const result = test_results.value.get(profile.id);
+  return result?.place === place && result.profile_updated_at === profile.updated_at
+    ? result
+    : null;
+}
+
+async function connection_test_outcome(
+  profile_id: Uuid,
+): Promise<Pick<TestResult, "ok" | "label">> {
+  const failed = (reason: string) => ({
+    ok: false,
+    label: t("settings.provider_profiles.connection_test_failed", { reason }),
+  });
   try {
-    const result = await props.controller.test_provider_profile_connection(profile.id);
-    if (result.status === "success") {
-      const label = `${t("status.success")} · ${t("settings.provider_profiles.connection_test_latency", { ms: result.latency_ms })}`;
-      test_state.value.set(profile.id, { pending: false, ok: true, label });
-      toast_store?.success(`${profile.display_name}: ${label}`);
-    } else {
-      const label = t("settings.provider_profiles.connection_test_failed", {
-        code: result.error.code,
-      });
-      test_state.value.set(profile.id, { pending: false, ok: false, label });
-      toast_store?.error(`${profile.display_name}: ${label}`);
-    }
-  } catch {
-    test_state.value.set(profile.id, { pending: false, ok: false, label: t("errors.unexpected") });
-    toast_store?.error(t("errors.unexpected"));
+    const result = await props.controller.test_provider_profile_connection(profile_id);
+    return result.status === "success"
+      ? {
+          ok: true,
+          label: `${t("status.success")} · ${t("settings.provider_profiles.connection_test_latency", { ms: result.latency_ms })}`,
+        }
+      : failed(error_label(t, result.error.code));
+  } catch (error) {
+    return failed(error_label(t, error));
   }
-  test_state.value = new Map(test_state.value);
+}
+
+async function run_connection_test(
+  profile: ProviderProfileSummary,
+  place: TestPlace,
+): Promise<void> {
+  testing_ids.value = new Set([...testing_ids.value, profile.id]);
+  const cleared = new Map(test_results.value);
+  cleared.delete(profile.id);
+  test_results.value = cleared;
+  const outcome = await connection_test_outcome(profile.id);
+  test_results.value = new Map([
+    ...test_results.value,
+    [profile.id, { ...outcome, place, profile_updated_at: profile.updated_at }],
+  ]);
+  testing_ids.value = new Set([...testing_ids.value].filter((id) => id !== profile.id));
 }
 
 /* Duplicate profile */
+const duplicate_pending = ref(false);
+
 async function duplicate_profile(profile: ProviderProfileSummary): Promise<void> {
+  if (duplicate_pending.value) {
+    return;
+  }
+  duplicate_pending.value = true;
   try {
-    const copy = await props.controller.duplicate_provider_profile(profile.id);
+    const copy = await props.controller.duplicate_provider_profile(
+      profile.id,
+      t("common.labels.copy_name", { name: profile.display_name }),
+    );
     selected_id.value = copy.id;
-    toast_store?.success(copy.display_name);
-  } catch {
-    toast_store?.error(t("errors.unexpected"));
+    toast_store?.success(t("assets.duplicated_toast", { name: profile.display_name }));
+  } catch (error) {
+    toast_store?.error(error_label(t, error));
+  } finally {
+    duplicate_pending.value = false;
   }
 }
 
@@ -302,22 +417,13 @@ const remove_target = ref<ProviderProfileSummary | null>(null);
 const remove_pending = ref(false);
 
 function request_remove(profile: ProviderProfileSummary): void {
-  if (toast_store !== null) {
-    const next_hidden = new Set(hidden_ids.value);
-    next_hidden.add(profile.id);
-    hidden_ids.value = next_hidden;
+  if (toast_store !== null && providers_store !== null) {
+    providers_store.set_pending_removal(profile.id, true);
     toast_store.defer_deletion({
       subject: { label: profile.display_name, count: 1 },
-      commit: async () => {
-        await props.controller.remove_provider_profile(profile.id);
-        const cleanup = new Set(hidden_ids.value);
-        cleanup.delete(profile.id);
-        hidden_ids.value = cleanup;
-      },
+      commit: () => providers_store.remove(profile.id),
       restore: () => {
-        const restored = new Set(hidden_ids.value);
-        restored.delete(profile.id);
-        hidden_ids.value = restored;
+        providers_store.set_pending_removal(profile.id, false);
         selected_id.value = profile.id;
       },
     });
@@ -442,8 +548,8 @@ async function submit_add_draft(): Promise<void> {
     });
     selected_id.value = created.id;
     close_add_dialog();
-  } catch {
-    add_error.value = t("errors.unexpected");
+  } catch (error) {
+    add_error.value = t("settings.save_failed", { reason: error_label(t, error) });
   } finally {
     add_pending.value = false;
   }
@@ -482,27 +588,34 @@ async function submit_credential(): Promise<void> {
     await props.controller.set_provider_profile_credential(target.id, credential_value.value);
     close_credential_dialog();
     toast_store?.success(t("settings.provider_profiles.credential_set"));
-  } catch {
-    credential_error.value = t("settings.credential_storage.unlock_required");
+  } catch (error) {
+    credential_error.value = error_label(t, error);
   } finally {
     credential_pending.value = false;
-    credential_value.value = "";
   }
 }
 
+const clear_credential_pending = ref(false);
+
 async function clear_credential(profile: ProviderProfileSummary): Promise<void> {
+  clear_credential_pending.value = true;
+  clear_credential_error.value = null;
   try {
     await props.controller.clear_provider_profile_credential(profile.id);
-    toast_store?.info(t("settings.provider_profiles.credential_unset"));
-  } catch {
-    credential_target.value = profile;
-    credential_value.value = "";
-    credential_error.value = t("settings.credential_storage.unlock_required");
+    toast_store?.success(t("settings.provider_profiles.credential_cleared"));
+  } catch (error) {
+    if (selected_id.value === profile.id) {
+      clear_credential_error.value = t("settings.provider_profiles.credential_clear_failed", {
+        reason: error_label(t, error),
+      });
+    }
+  } finally {
+    clear_credential_pending.value = false;
   }
 }
 
 function activate_profile(profile: ProviderProfileSummary): void {
-  selected_id.value = profile.id;
+  select_profile(profile.id);
   void props.controller.set_active_provider_profile(profile.id);
 }
 </script>
@@ -515,7 +628,7 @@ function activate_profile(profile: ProviderProfileSummary): void {
     <!-- Left Card: Provider Profiles List -->
     <SectionCard
       :title="t('settings.provider_profiles.list_title')"
-      :subtitle="t('settings.provider_profiles.list_meta', { count: visible_profiles.length })"
+      :subtitle="t('settings.provider_profiles.list_meta', { count: profiles.length })"
     >
       <template #header-action>
         <AppButton
@@ -524,12 +637,12 @@ function activate_profile(profile: ProviderProfileSummary): void {
           variant="primary"
           size="xs"
           data-testid="add-provider-button"
-          @click="open_add_dialog"
+          @click="leave_profile(open_add_dialog)"
         />
       </template>
 
       <div
-        v-if="visible_profiles.length === 0"
+        v-if="profiles.length === 0"
         class="iw-stack iw-stack--sm items-center rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-5 text-center"
         data-testid="settings-onboarding"
       >
@@ -549,7 +662,7 @@ function activate_profile(profile: ProviderProfileSummary): void {
 
       <div v-else class="flex flex-col gap-2.5">
         <div
-          v-for="profile in visible_profiles"
+          v-for="profile in profiles"
           :key="profile.id"
           role="button"
           tabindex="0"
@@ -560,9 +673,9 @@ function activate_profile(profile: ProviderProfileSummary): void {
               : 'border-[var(--iw-border-soft)] bg-[var(--iw-sunken)] hover:border-[var(--iw-border-hover)] hover:bg-[var(--iw-raised)]'
           "
           data-testid="provider-profile-row"
-          @click="selected_id = profile.id"
-          @keydown.enter.prevent="selected_id = profile.id"
-          @keydown.space.prevent="selected_id = profile.id"
+          @click="select_profile(profile.id)"
+          @keydown.enter.prevent="select_profile(profile.id)"
+          @keydown.space.prevent="select_profile(profile.id)"
         >
           <div class="flex items-center justify-between gap-2">
             <span class="truncate text-[14px] font-semibold text-[var(--iw-text)]">
@@ -590,21 +703,17 @@ function activate_profile(profile: ProviderProfileSummary): void {
               }}
             </span>
             <span v-else class="iw-badge">{{ t("settings.provider_profiles.local_badge") }}</span>
-            <span
-              v-if="test_state.get(profile.id)?.label"
-              class="iw-badge iw-mono"
-              :class="
-                test_state.get(profile.id)?.ok === true
-                  ? 'iw-badge--success'
-                  : test_state.get(profile.id)?.ok === false
-                    ? 'iw-badge--error'
-                    : ''
-              "
-              data-testid="profile-test-result"
-            >
-              {{ test_state.get(profile.id)?.label }}
-            </span>
           </div>
+
+          <p
+            v-if="test_result(profile, 'list')"
+            class="m-0"
+            :class="test_result(profile, 'list')?.ok ? 'iw-hint' : 'iw-field-error'"
+            role="status"
+            data-testid="profile-test-result"
+          >
+            {{ test_result(profile, "list")?.label }}
+          </p>
 
           <div class="iw-mono truncate text-[12px] text-[var(--iw-text-muted)]">
             {{
@@ -626,15 +735,17 @@ function activate_profile(profile: ProviderProfileSummary): void {
               :label="t('settings.provider_profiles.connection_test_action')"
               variant="ghost"
               size="xs"
-              :pending="test_state.get(profile.id)?.pending === true"
-              @click="void run_connection_test(profile)"
+              :pending="testing_ids.has(profile.id)"
+              :disabled="profile.id === selected_id && has_unsaved_changes"
+              @click="void run_connection_test(profile, 'list')"
             />
             <AppButton
               :label="t('settings.provider_profiles.duplicate_action')"
               :icon="Copy"
               variant="ghost"
               size="xs"
-              @click="void duplicate_profile(profile)"
+              :disabled="duplicate_pending"
+              @click="leave_profile(() => void duplicate_profile(profile))"
             />
             <AppButton
               :label="t('common.actions.delete')"
@@ -672,8 +783,10 @@ function activate_profile(profile: ProviderProfileSummary): void {
             :icon="Plug"
             variant="secondary"
             size="sm"
-            :pending="test_state.get(selected_profile.id)?.pending === true"
-            @click="void run_connection_test(selected_profile)"
+            :pending="testing_ids.has(selected_profile.id)"
+            :disabled="has_unsaved_changes"
+            data-testid="test-connection"
+            @click="void run_connection_test(selected_profile, 'editor')"
           />
         </div>
       </template>
@@ -686,6 +799,19 @@ function activate_profile(profile: ProviderProfileSummary): void {
       />
 
       <template v-else>
+        <p v-if="has_unsaved_changes" class="iw-hint m-0" data-testid="provider-unsaved-hint">
+          {{ t("settings.provider_profiles.save_first_hint") }}
+        </p>
+        <p
+          v-else-if="test_result(selected_profile, 'editor')"
+          class="m-0"
+          :class="test_result(selected_profile, 'editor')?.ok ? 'iw-hint' : 'iw-field-error'"
+          role="status"
+          data-testid="profile-test-result"
+        >
+          {{ test_result(selected_profile, "editor")?.label }}
+        </p>
+
         <div class="iw-grid-2">
           <FieldGroup :label="t('common.labels.name')" required>
             <template #default="{ fieldId, describedBy }">
@@ -719,6 +845,7 @@ function activate_profile(profile: ProviderProfileSummary): void {
               ? `${t('settings.provider_profiles.model_combobox_hint')} (${t('settings.provider_profiles.models_synced_hint', { count: selected_catalog.models.length })})`
               : t('settings.provider_profiles.model_combobox_hint')
           "
+          :error="refresh_error"
           required
         >
           <template #default="{ fieldId, describedBy }">
@@ -745,6 +872,7 @@ function activate_profile(profile: ProviderProfileSummary): void {
                 variant="soft"
                 size="sm"
                 :pending="refreshing_models.has(selected_profile.id)"
+                :disabled="has_unsaved_changes"
                 data-testid="refresh-server-models"
                 @click="void refresh_server_models(selected_profile)"
               />
@@ -753,7 +881,10 @@ function activate_profile(profile: ProviderProfileSummary): void {
         </FieldGroup>
 
         <div class="iw-row iw-row--between">
-          <p v-if="edit_save_error" class="iw-field-error m-0" role="alert">
+          <p v-if="workflow_missing" class="iw-field-error m-0" role="alert">
+            {{ t("settings.provider_profiles.comfyui.no_workflows") }}
+          </p>
+          <p v-else-if="edit_save_error" class="iw-field-error m-0" role="alert">
             {{ edit_save_error }}
           </p>
           <span v-else />
@@ -763,6 +894,7 @@ function activate_profile(profile: ProviderProfileSummary): void {
             variant="soft"
             size="xs"
             :pending="edit_save_pending"
+            :disabled="workflow_missing"
             data-testid="save-provider-header"
             @click="void save_selected_header()"
           />
@@ -808,9 +940,14 @@ function activate_profile(profile: ProviderProfileSummary): void {
               :label="t('settings.provider_profiles.clear_credential_action')"
               variant="ghost"
               size="xs"
+              :pending="clear_credential_pending"
+              data-testid="clear-credential-button"
               @click="void clear_credential(selected_profile)"
             />
           </div>
+          <p v-if="clear_credential_error" class="iw-field-error m-0 basis-full" role="alert">
+            {{ clear_credential_error }}
+          </p>
         </div>
 
         <!-- Quality & Undesired Content Prompt Tag Chips -->
@@ -827,6 +964,8 @@ function activate_profile(profile: ProviderProfileSummary): void {
         <!-- Dedicated Provider-Specific Parameter Panels (ALL 5 Providers) -->
         <NovelAiSettings
           v-if="selected_profile.provider_id === 'novelai'"
+          ref="provider_form"
+          :key="selected_profile.id"
           :profile="selected_profile"
           :vibes="vibes"
           :controller="controller"
@@ -834,23 +973,33 @@ function activate_profile(profile: ProviderProfileSummary): void {
         />
         <SdWebUiSettings
           v-else-if="selected_profile.provider_id === 'sd_webui'"
+          ref="provider_form"
+          :key="selected_profile.id"
           :profile="selected_profile"
           :catalog="selected_catalog"
           :controller="controller"
+          @update:address-changed="address_changed = $event"
         />
         <ComfyUiSettings
           v-else-if="selected_profile.provider_id === 'comfyui'"
+          ref="provider_form"
+          :key="selected_profile.id"
           :profile="selected_profile"
           :workflows="workflows"
           :controller="controller"
+          @update:address-changed="address_changed = $event"
         />
         <OpenAiImageSettings
           v-else-if="selected_profile.provider_id === 'openai_image'"
+          ref="provider_form"
+          :key="selected_profile.id"
           :profile="selected_profile"
           :controller="controller"
         />
         <GoogleImageSettings
           v-else-if="selected_profile.provider_id === 'google_image'"
+          ref="provider_form"
+          :key="selected_profile.id"
           :profile="selected_profile"
           :controller="controller"
         />
@@ -1018,6 +1167,16 @@ function activate_profile(profile: ProviderProfileSummary): void {
         />
       </template>
     </AppDialog>
+
+    <ConfirmDialog
+      :open="discard_action !== null"
+      :title="t('confirmations.discard_unsaved.title')"
+      :description="t('confirmations.discard_unsaved.description')"
+      :confirm-label="t('confirmations.discard_unsaved.discard_action')"
+      :cancel-label="t('confirmations.discard_unsaved.stay_action')"
+      @update:open="(open) => !open && (discard_action = null)"
+      @confirm="confirm_discard"
+    />
 
     <!-- Fallback ConfirmDialog when Pinia ToastStore is unavailable -->
     <ConfirmDialog

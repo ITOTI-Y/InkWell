@@ -31,8 +31,6 @@ const props = withDefaults(
     readonly newLabel?: string | undefined;
     readonly reorderable?: boolean;
     readonly emptyText?: string | undefined;
-    readonly moveUpLabel?: string;
-    readonly moveDownLabel?: string;
   }>(),
   {
     selectedId: null,
@@ -44,8 +42,6 @@ const props = withDefaults(
     newLabel: undefined,
     reorderable: false,
     emptyText: undefined,
-    moveUpLabel: "Move up",
-    moveDownLabel: "Move down",
   },
 );
 
@@ -141,7 +137,9 @@ function handle_keydown(event: KeyboardEvent, item: CrudRailItem): void {
 
   <div class="iw-rail-body" role="listbox" :aria-label="title">
     <div v-if="items.length === 0" class="iw-empty py-6 px-3 text-[12.5px]">
-      <span>{{ emptyText ?? t("status.empty") }}</span>
+      <span>{{
+        searchQuery.trim() === "" ? (emptyText ?? t("status.empty")) : t("common.labels.no_match")
+      }}</span>
     </div>
 
     <template v-for="bucket in grouped_items" :key="bucket.group ?? '__ungrouped__'">
@@ -189,7 +187,7 @@ function handle_keydown(event: KeyboardEvent, item: CrudRailItem): void {
           <button
             type="button"
             class="iw-icon-btn iw-icon-btn--sm"
-            :aria-label="moveUpLabel"
+            :aria-label="t('common.actions.move_up')"
             :disabled="item.canMoveUp === false || index === 0"
             @click="emit('move', item.id, 'up')"
           >
@@ -198,7 +196,7 @@ function handle_keydown(event: KeyboardEvent, item: CrudRailItem): void {
           <button
             type="button"
             class="iw-icon-btn iw-icon-btn--sm"
-            :aria-label="moveDownLabel"
+            :aria-label="t('common.actions.move_down')"
             :disabled="item.canMoveDown === false || index === bucket.items.length - 1"
             @click="emit('move', item.id, 'down')"
           >

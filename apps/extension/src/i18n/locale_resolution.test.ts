@@ -21,6 +21,9 @@ describe("normalize_host_locale", () => {
     ["Zh-Hans", "zh-CN"],
     ["zh_hans", "zh-CN"],
     ["  zh-CN  ", "zh-CN"],
+    ["zh", "zh-CN"],
+    ["zh-Hans-CN", "zh-CN"],
+    ["zh-Hans-HK", "zh-CN"],
   ] as const)("maps host locale %s to %s", (host_locale, expected) => {
     expect(normalize_host_locale(host_locale)).toBe(expected);
   });
@@ -28,8 +31,8 @@ describe("normalize_host_locale", () => {
   it.each([
     ["zh-TW", "en"],
     ["zh-Hant", "en"],
+    ["zh-Hant-TW", "en"],
     ["zh-HK", "en"],
-    ["zh", "en"],
     ["en", "en"],
     ["en-US", "en"],
     ["ja", "en"],

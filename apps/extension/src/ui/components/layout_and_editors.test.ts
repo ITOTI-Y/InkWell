@@ -98,23 +98,24 @@ describe("New Ark UI shared controls", () => {
     wrapper.unmount();
   });
 
-  it("ToastHost caps visible toasts at 3 and executes Undo action at most once", async () => {
+  it("ToastHost executes Undo action at most once", async () => {
     const portal = document.createElement("div");
     document.body.append(portal);
     const undo = vi.fn();
     const wrapper = mount(ToastHost, {
       props: {
+        viewportLabel: "Notifications",
+        announceLabel: "Notification",
+        closeLabel: "Close",
         toasts: [
           { id: "1", title: "One" },
-          { id: "2", title: "Two" },
-          { id: "3", title: "Three" },
           { id: "4", title: "Deleted 3 items", action: { label: "Undo", run: undo } },
         ],
       },
       global: { provide: { [PORTAL_TARGET_KEY as symbol]: portal } },
     });
     await nextTick();
-    expect(portal.querySelectorAll(".iw-toast")).toHaveLength(3);
+    expect(portal.querySelectorAll(".iw-toast")).toHaveLength(2);
     const undo_btn = [...portal.querySelectorAll("button")].find(
       (btn) => btn.textContent?.trim() === "Undo",
     );
@@ -263,7 +264,14 @@ describe("CodeMirror 6 editors", () => {
 
   it("JsonCodeEditor validates JSON live and formats valid documents", async () => {
     const wrapper = mount(JsonCodeEditor, {
-      props: { modelValue: '{"a":1,"b":true}', label: "Workflow JSON" },
+      props: {
+        modelValue: '{"a":1,"b":true}',
+        label: "Workflow JSON",
+        validLabel: "JSON",
+        invalidLabel: "Invalid",
+        formatLabel: "Format",
+      },
+      global: { plugins: [make_i18n()] },
       attachTo: document.body,
     });
     await nextTick();
@@ -281,7 +289,13 @@ describe("CodeMirror 6 editors", () => {
 
   it("RegexCodeEditor highlights regex syntax and reports invalid patterns", async () => {
     const wrapper = mount(RegexCodeEditor, {
-      props: { modelValue: "\\b(girl|boy)+\\b", flags: "gi", label: "Pattern" },
+      props: {
+        modelValue: "\\b(girl|boy)+\\b",
+        flags: "gi",
+        label: "Pattern",
+        validLabel: "Valid",
+        invalidLabel: "Invalid",
+      },
       attachTo: document.body,
     });
     await nextTick();

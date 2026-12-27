@@ -66,6 +66,7 @@ function is_in_child_overlay(event: Event): boolean {
       scope === "select" ||
       scope === "combobox" ||
       scope === "menu" ||
+      node.classList.contains("iw-toast-stack") ||
       node.dataset.testid === "prompt-tag-list"
     );
   });

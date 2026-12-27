@@ -15,8 +15,9 @@ import SegmentedControl, {
 } from "../../components/SegmentedControl.vue";
 import ZoomableImage from "../../components/ZoomableImage.vue";
 import { REFERENCE_IMAGE_KEY } from "../../contracts/portal_keys.js";
+import { error_label } from "../../error_label.js";
 import { read_reference_image } from "./reference_image.js";
-import { use_asset_image_src } from "./store_helpers.js";
+import { try_assets_store, use_asset_image_src } from "./store_helpers.js";
 
 const props = withDefaults(
   defineProps<{
@@ -127,17 +128,33 @@ async function generate(): Promise<void> {
     composing.value = false;
   } catch (cause) {
     error.value = t("assets.characters.reference_generate_failed", {
-      reason: cause instanceof Error ? cause.message : String(cause),
+      reason: error_label(t, cause),
     });
   } finally {
     generating.value = false;
   }
 }
 
-function trigger_read_character(): void {
-  const src = props.image ?? display_image.value;
-  if (src !== null) {
-    emit("read-character", src);
+/** The model is sent a data URL, so an image kept only in storage is read back first. */
+async function stored_image(sha256: string): Promise<string | null> {
+  const bytes = (await try_assets_store()?.read_blob(sha256)) ?? null;
+  return bytes === null ? null : read_reference_image(new Blob([new Uint8Array(bytes)]));
+}
+
+async function trigger_read_character(): Promise<void> {
+  if (props.image !== null) {
+    emit("read-character", props.image);
+    return;
+  }
+  if (props.blobSha256 === null) {
+    return;
+  }
+  error.value = null;
+  const image = await stored_image(props.blobSha256).catch(() => null);
+  if (image === null) {
+    error.value = t("assets.characters.reference_image_unreadable");
+  } else {
+    emit("read-character", image);
   }
 }
 </script>
@@ -162,7 +179,7 @@ function trigger_read_character(): void {
         <AppIcon :icon="User" :size="22" />
         <span>{{ t("assets.characters.reference_image_label") }}</span>
       </div>
-      <span v-if="blobSha256" class="iw-badge iw-mono truncate" :title="blobSha256">
+      <span v-if="blobSha256" class="iw-badge truncate">
         {{ t("assets.blob_stored_badge") }}
       </span>
     </div>
@@ -202,7 +219,7 @@ function trigger_read_character(): void {
           size="sm"
           :pending="readingCharacter"
           data-testid="character-reference-read"
-          @click="trigger_read_character"
+          @click="() => void trigger_read_character()"
         />
         <AppButton
           v-if="display_image !== null"

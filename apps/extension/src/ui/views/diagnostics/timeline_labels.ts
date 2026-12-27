@@ -1,5 +1,5 @@
 import type { TaskTimelineEntry } from "../../contracts/ui_capabilities.js";
-import { slot_error_label } from "../../chat/slot_error_label.js";
+import { error_label } from "../../error_label.js";
 import type { Translate } from "../settings/provider_labels.js";
 
 /** An event's plain name; a code this build does not know is shown as it was recorded. */
@@ -38,6 +38,20 @@ function event_label(t: Translate, event_code: string): string {
   }
 }
 
+/** `null` for steps that say nothing about the result, such as a queued or cancelled task. */
+export function entry_outcome(
+  entry: Pick<TaskTimelineEntry, "event_code" | "error_code">,
+): "success" | "error" | null {
+  const step = entry.event_code.split(".").at(-1);
+  if (step === "cancelled") {
+    return null;
+  }
+  if (step === "failed" || entry.error_code !== null) {
+    return "error";
+  }
+  return step === "completed" || step === "attached" || step === "ok" ? "success" : null;
+}
+
 export function entry_label(
   t: Translate,
   entry: Pick<TaskTimelineEntry, "event_code" | "error_code">,
@@ -45,7 +59,7 @@ export function entry_label(
   const label = event_label(t, entry.event_code);
   return entry.error_code === null
     ? label
-    : `${label}${t("diagnostics.task_timeline.error_separator")}${slot_error_label(t, entry.error_code)}`;
+    : `${label}${t("diagnostics.task_timeline.error_separator")}${error_label(t, entry.error_code)}`;
 }
 
 export function module_label(t: Translate, module_id: string): string {

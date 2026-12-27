@@ -1,4 +1,5 @@
 import type { HostRegexScript } from "../../host/index.js";
+import type { SupportedLocale } from "../../i18n/locale_resolution.js";
 
 const SLOT_ID_CHARACTERS = "[A-Za-z0-9_-]{8,32}";
 const MARKER_PATTERN = new RegExp(`<!--tc-image:(${SLOT_ID_CHARACTERS})-->`, "gu");
@@ -7,23 +8,36 @@ export function slot_marker(slot_id: string): string {
   return `<!--tc-image:${slot_id}-->`;
 }
 
+/** SillyTavern lists the scripts by name in its Regex panel. */
+const REGEX_SCRIPT_NAMES: Readonly<
+  Record<SupportedLocale, { readonly display: string; readonly prompt: string }>
+> = {
+  en: { display: "Inkwell image slot (display)", prompt: "Inkwell image slot (prompt)" },
+  "zh-CN": { display: "Inkwell 配图（在聊天中显示）", prompt: "Inkwell 配图（发送给模型时去掉）" },
+};
+
 /** `data-tc-slot` is the mount selector: SillyTavern's sanitizer prefixes every class with `custom-`. */
-export const SLOT_REGEX_SCRIPTS: readonly HostRegexScript[] = [
-  {
-    id: "tavern-canvas-image-slot-display",
-    script_name: "Inkwell image slot (display)",
-    find_regex: `/<!--tc-image:(${SLOT_ID_CHARACTERS})-->/g`,
-    replace_string: '<div class="tavern-canvas-slot" data-tc-slot="$1"></div>',
-    destination: "display",
-  },
-  {
-    id: "tavern-canvas-image-slot-prompt",
-    script_name: "Inkwell image slot (prompt)",
-    find_regex: `/\\n?<!--tc-image:${SLOT_ID_CHARACTERS}-->/g`,
-    replace_string: "",
-    destination: "prompt",
-  },
-];
+export function slot_regex_scripts(
+  locale: SupportedLocale,
+): readonly [display: HostRegexScript, prompt: HostRegexScript] {
+  const names = REGEX_SCRIPT_NAMES[locale];
+  return [
+    {
+      id: "tavern-canvas-image-slot-display",
+      script_name: names.display,
+      find_regex: `/<!--tc-image:(${SLOT_ID_CHARACTERS})-->/g`,
+      replace_string: '<div class="tavern-canvas-slot" data-tc-slot="$1"></div>',
+      destination: "display",
+    },
+    {
+      id: "tavern-canvas-image-slot-prompt",
+      script_name: names.prompt,
+      find_regex: `/\\n?<!--tc-image:${SLOT_ID_CHARACTERS}-->/g`,
+      replace_string: "",
+      destination: "prompt",
+    },
+  ];
+}
 
 /** The message text as written, without the markers Inkwell placed in it. */
 export function strip_slot_markers(text: string): string {

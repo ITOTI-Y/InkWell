@@ -41,6 +41,7 @@ function service(overrides: Partial<NovelAiServiceDeps> = {}) {
     transport,
     service: create_novelai_service({
       transport: () => transport,
+      account_reference: () => Promise.resolve("account-a"),
       preparation: {
         assets: { read: () => Promise.reject(new Error("no assets")) },
         vibe_cache: { get: () => Promise.resolve(null), put: () => Promise.resolve() },
@@ -103,6 +104,19 @@ describe("NovelAI service", () => {
     expect(
       transport.operations.filter((operation) => operation.route === "/user/subscription"),
     ).toHaveLength(1);
+  });
+
+  it("reads the balance again after another account becomes active", async () => {
+    let reference = "account-a";
+    const { service: novelai, transport } = service({
+      account_reference: () => Promise.resolve(reference),
+    });
+    await novelai.estimate_cost(generate, signal);
+    reference = "account-b";
+    await novelai.estimate_cost(generate, signal);
+    expect(
+      transport.operations.filter((operation) => operation.route === "/user/subscription"),
+    ).toHaveLength(2);
   });
 
   it("estimates the paid cost once when the account cannot be read", async () => {

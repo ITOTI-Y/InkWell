@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { X } from "lucide-vue-next";
-import { computed, inject, onBeforeUnmount, watch } from "vue";
+import { inject, onBeforeUnmount, watch } from "vue";
 
 import { PORTAL_TARGET_KEY } from "../contracts/portal_keys.js";
 import AppIcon from "./AppIcon.vue";
@@ -20,17 +20,11 @@ const DEFAULT_DURATION_MS = 5000;
 const props = withDefaults(
   defineProps<{
     readonly toasts: readonly ToastItem[];
-    readonly viewportLabel?: string;
-    readonly announceLabel?: string;
-    readonly closeLabel?: string;
-    readonly maxVisible?: number;
+    readonly viewportLabel: string;
+    readonly announceLabel: string;
+    readonly closeLabel: string;
   }>(),
-  {
-    viewportLabel: "Notifications",
-    announceLabel: "Notification",
-    closeLabel: "Close",
-    maxVisible: 3,
-  },
+  {},
 );
 
 const emit = defineEmits<{
@@ -40,8 +34,6 @@ const emit = defineEmits<{
 const portal_target = inject(PORTAL_TARGET_KEY, undefined);
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const executed_actions = new Set<string>();
-
-const visible_toasts = computed(() => props.toasts.slice(-props.maxVisible));
 
 function clear_timer(id: string): void {
   const handle = timers.get(id);
@@ -119,7 +111,7 @@ function variant_class(variant: ToastItem["variant"]): string | undefined {
       aria-atomic="false"
     >
       <div
-        v-for="toast in visible_toasts"
+        v-for="toast in toasts"
         :key="toast.id"
         class="iw-toast"
         :class="variant_class(toast.variant)"

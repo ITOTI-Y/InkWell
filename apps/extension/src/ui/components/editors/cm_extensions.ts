@@ -271,7 +271,7 @@ export function danbooru_autocomplete(
     return {
       from,
       options,
-      validFor: /^[^,，\n]*$/u,
+      filter: false,
     };
   };
 
@@ -283,10 +283,37 @@ export function danbooru_autocomplete(
   });
 }
 
+const TAG_SEPARATOR = /[,，\n]/u;
+const OPENING = "{[(<";
+const CLOSING = "}])>";
+
+/** Commas inside a weighted group, such as `{a, b}` or `1.2::a, b::`, do not separate tags. */
+function split_tags(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let in_weight = false;
+  let start = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value.charAt(index);
+    if (OPENING.includes(character)) {
+      depth += 1;
+    } else if (CLOSING.includes(character)) {
+      depth -= 1;
+    } else if (value.startsWith("::", index)) {
+      in_weight = !in_weight && /-?\d+(?:\.\d+)?$/u.test(value.slice(start, index));
+      index += 1;
+    } else if (TAG_SEPARATOR.test(character) && depth === 0 && !in_weight) {
+      parts.push(value.slice(start, index));
+      start = index + 1;
+    }
+  }
+  return depth === 0 && !in_weight ? [...parts, value.slice(start)] : value.split(TAG_SEPARATOR);
+}
+
 export function parse_danbooru_tags(value: string): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
-  for (const part of value.split(/[,，\n]/u)) {
+  for (const part of split_tags(value)) {
     const trimmed = part.trim();
     if (trimmed !== "" && !seen.has(trimmed)) {
       seen.add(trimmed);

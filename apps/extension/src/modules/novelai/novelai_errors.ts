@@ -1,8 +1,8 @@
-export class NovelAiServiceUnavailableError extends Error {
-  readonly code = "capability_unavailable";
+import { CodedError } from "../failure.js";
 
-  constructor(message: string) {
-    super(message);
+export class NovelAiServiceUnavailableError extends CodedError {
+  constructor(code: string, message: string) {
+    super(code, message);
     this.name = "NovelAiServiceUnavailableError";
   }
 }

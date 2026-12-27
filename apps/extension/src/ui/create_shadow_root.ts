@@ -1,3 +1,4 @@
+import { keep_keys_in_studio } from "./keyboard.js";
 import { split_shadow_stylesheet } from "./styles/runtime_stylesheet.js";
 
 export { PORTAL_TARGET_KEY } from "./contracts/portal_keys.js";
@@ -75,6 +76,7 @@ export function create_shadow_root(document_: Document, stylesheet: string): Sha
 
   const host_element = document_.createElement("div");
   host_element.id = "tavern-canvas-root";
+  keep_keys_in_studio(host_element);
   const shadow_root = host_element.attachShadow({ mode: "open" });
 
   const style_element = document_.createElement("style");

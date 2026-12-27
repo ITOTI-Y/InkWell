@@ -18,8 +18,10 @@ import type {
   SdWebUiGenerationDefaults,
 } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import { useToastStore } from "../../stores/index.js";
 import ImageSizeField from "./ImageSizeField.vue";
+import { use_saved_draft } from "./saved_draft.js";
 
 const props = defineProps<{
   readonly profile: ProviderProfileSummary;
@@ -27,10 +29,16 @@ const props = defineProps<{
   readonly controller: StudioController;
 }>();
 
+const emit = defineEmits<{
+  /** Whether the server address on screen differs from the saved one. */
+  "update:addressChanged": [changed: boolean];
+}>();
+
 const { t } = useI18n();
 const active_pinia = getActivePinia();
 const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
 
+const DEFAULT_SD_WEBUI_URL = "http://127.0.0.1:7860";
 const VAE_AUTO = "__auto__";
 const FALLBACK_SAMPLERS = ["DPM++ 2M", "Euler a", "Euler", "DPM++ 2M SDE", "DPM++ 3M SDE", "UniPC"];
 const FALLBACK_SCHEDULERS = ["Automatic", "Karras", "Exponential", "SGM Uniform", "Beta"];
@@ -60,7 +68,7 @@ interface SdDraft {
 function build_draft(profile: ProviderProfileSummary): SdDraft {
   const defaults = profile.sd_webui_defaults;
   return {
-    base_url: profile.base_url ?? "http://127.0.0.1:7860",
+    base_url: profile.base_url ?? DEFAULT_SD_WEBUI_URL,
     width: defaults?.width ?? 1024,
     height: defaults?.height ?? 1024,
     steps: defaults?.steps ?? 28,
@@ -78,12 +86,15 @@ function build_draft(profile: ProviderProfileSummary): SdDraft {
 }
 
 const draft = ref<SdDraft>(build_draft(props.profile));
+const { is_dirty, begin_save } = use_saved_draft(draft);
+defineExpose({ is_dirty });
 watch(
-  () => props.profile.id,
-  () => {
-    draft.value = build_draft(props.profile);
-    save_error.value = null;
+  () =>
+    normalized_origin(draft.value.base_url) !== (props.profile.base_url ?? DEFAULT_SD_WEBUI_URL),
+  (changed) => {
+    emit("update:addressChanged", changed);
   },
+  { immediate: true },
 );
 
 const sampler_options = computed(() => {
@@ -128,15 +139,17 @@ async function save(): Promise<void> {
     save_error.value = t("settings.provider_profiles.base_url_invalid");
     return;
   }
+  const profile = props.profile;
   save_pending.value = true;
+  const mark_saved = begin_save();
   save_error.value = null;
   try {
-    if (base_url !== (props.profile.base_url ?? null)) {
+    if (base_url !== profile.base_url) {
       await props.controller.save_provider_profile({
-        id: props.profile.id,
-        provider_id: props.profile.provider_id,
-        display_name: props.profile.display_name,
-        model_id: props.profile.model_id ?? "sdxl",
+        id: profile.id,
+        provider_id: profile.provider_id,
+        display_name: profile.display_name,
+        model_id: profile.model_id ?? "sdxl",
         workflow_id: null,
         base_url,
         updated_at: new Date().toISOString(),
@@ -162,11 +175,11 @@ async function save(): Promise<void> {
           }
         : {}),
     };
-    await props.controller.save_sd_webui_defaults(props.profile.id, defaults);
+    await props.controller.save_sd_webui_defaults(profile.id, defaults);
+    mark_saved();
     toast_store?.success(t("settings.novelai.saved"));
-  } catch {
-    save_error.value = t("settings.novelai.save_failed");
-    toast_store?.error(t("settings.novelai.save_failed"));
+  } catch (error) {
+    save_error.value = t("settings.novelai.save_failed", { reason: error_label(t, error) });
   } finally {
     save_pending.value = false;
   }

@@ -115,6 +115,31 @@ describe("useToastStore", () => {
   });
 });
 
+describe("useToastStore messages", () => {
+  it("shows a repeated message once", () => {
+    const toast = useToastStore();
+    toast.success("Backup exported");
+    toast.success("Backup exported");
+    toast.success("Backup exported", "2 files");
+
+    expect(toast.toasts.map((item) => item.description)).toEqual([undefined, "2 files"]);
+  });
+
+  it("keeps every Undo reachable while other messages come and go", () => {
+    vi.useFakeTimers();
+    const toast = useToastStore();
+    const deletion = {
+      subject: { label: "A", count: 1 },
+      commit: () => Promise.resolve(),
+      restore: () => undefined,
+    };
+    const ids = [1, 2, 3, 4].map(() => toast.defer_deletion(deletion));
+    toast.info("One");
+
+    expect(toast.visible_toasts.map((item) => item.id)).toEqual(ids);
+  });
+});
+
 describe("useShellStore", () => {
   it("maps legacy prompts and diagnostics sections cleanly and cycles mood", () => {
     const shell = useShellStore();
@@ -216,6 +241,32 @@ describe("useProvidersStore", () => {
   });
 });
 
+describe("useSettingsStore", () => {
+  it("keeps both changes when two are made before the first is saved", async () => {
+    const base = create_unavailable_capabilities();
+    let stored = (await base.settings.load()).settings;
+    const runtime = useStudioRuntimeStore();
+    await runtime.start({
+      ...base,
+      settings: {
+        ...base.settings,
+        update: async (partial) => {
+          await Promise.resolve();
+          stored = { ...stored, ...partial };
+          return stored;
+        },
+      },
+    });
+
+    const settings = useSettingsStore();
+    await Promise.all([
+      settings.update_ui({ density: "compact" }),
+      settings.update_ui({ rail: "flush" }),
+    ]);
+    expect(settings.settings?.ui).toMatchObject({ density: "compact", rail: "flush" });
+  });
+});
+
 describe("useAssetsStore", () => {
   it("preserves hidden records during scope-safe reorder and consolidates bulk delete undo", async () => {
     vi.useFakeTimers();
@@ -262,6 +313,30 @@ describe("useAssetsStore", () => {
   });
 });
 
+describe("useAssetsStore reorder", () => {
+  it("moves items at once and shows the stored order again when writing fails", async () => {
+    const list = [make_asset(ID_A, "A"), make_asset(ID_B, "B"), make_asset(ID_C, "C")];
+    const base = create_unavailable_capabilities();
+    const reorder = vi
+      .fn<(category: string, ids: readonly Uuid[]) => Promise<void>>()
+      .mockResolvedValueOnce()
+      .mockRejectedValueOnce(new Error("disk full"));
+    const load_category = vi.fn(() => Promise.resolve(list));
+    useStudioRuntimeStore().bind({ ...base, assets: { ...base.assets, reorder, load_category } });
+    const assets = useAssetsStore();
+    const shown = () => assets.records.character.map((item) => item.id);
+    assets.set_category_records("character", list);
+
+    const first = assets.reorder("character", [ID_B, ID_A, ID_C]);
+    expect(shown()).toEqual([ID_B, ID_A, ID_C]);
+    const second = assets.reorder("character", [ID_B, ID_C, ID_A]);
+    expect(shown()).toEqual([ID_B, ID_C, ID_A]);
+    await first;
+    await expect(second).rejects.toThrow("disk full");
+    expect(shown()).toEqual([ID_A, ID_B, ID_C]);
+  });
+});
+
 describe("useGalleryStore", () => {
   it("splits detached vs corrupted filters and syncs contextual inspector selection", async () => {
     const gallery = useGalleryStore();
@@ -301,6 +376,43 @@ describe("useGalleryStore", () => {
 
     await gallery.add_tag(ID_A, "favorite");
     expect(gallery.selected_record?.tags).toEqual(["favorite"]);
+  });
+
+  it("keeps the newest picture first after loading, adding, and undoing a deletion", async () => {
+    const gallery = useGalleryStore();
+    const old = make_gallery_record(ID_A, { created_at: "2026-10-01T00:00:00.000Z" });
+    const middle = make_gallery_record(ID_B, { created_at: "2026-10-02T00:00:00.000Z" });
+    const recent = make_gallery_record(ID_C, { created_at: "2026-10-03T00:00:00.000Z" });
+    const ids = () => gallery.records.map((record) => record.id);
+
+    gallery.set_records([old, middle]);
+    gallery.apply_event({ type: "record_upserted", record: recent });
+    expect(ids()).toEqual([ID_C, ID_B, ID_A]);
+
+    await gallery.bulk_delete([ID_B]);
+    expect(ids()).toEqual([ID_C, ID_A]);
+    await useToastStore().toasts[0]?.action?.on_click();
+    expect(ids()).toEqual([ID_C, ID_B, ID_A]);
+  });
+
+  it("lists what is really left when a bulk deletion fails halfway", async () => {
+    const gallery = useGalleryStore();
+    const left = make_gallery_record(ID_B);
+    const base = create_unavailable_capabilities();
+    useStudioRuntimeStore().bind({
+      ...base,
+      gallery: {
+        ...base.gallery,
+        load: () => Promise.resolve([left]),
+        bulk_delete: () => Promise.reject(new Error("disk")),
+      },
+    });
+    gallery.set_records([make_gallery_record(ID_A), left]);
+
+    await gallery.bulk_delete([ID_A, ID_B]);
+    await useToastStore().flush_pending_deletions();
+
+    expect(gallery.records.map((record) => record.id)).toEqual([ID_B]);
   });
 });
 

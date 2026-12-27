@@ -25,7 +25,7 @@ const props = withDefaults(
     readonly enabled: boolean;
     readonly mediaState?: MediaState;
     readonly mediaAssets?: MediaStateAssetMap;
-    readonly openLabel?: string;
+    readonly openLabel: string;
     readonly positionStore?: FloatingEntryPositionStore | undefined;
     readonly viewportOverride?: ViewportBucket | undefined;
   }>(),
@@ -34,7 +34,6 @@ const props = withDefaults(
     viewportOverride: undefined,
     mediaState: "idle",
     mediaAssets: () => ({}),
-    openLabel: "Open Inkwell",
   },
 );
 

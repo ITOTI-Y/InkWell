@@ -19,14 +19,23 @@ import type { DeferredRemoveLabels } from "./use_assets_store.js";
 export type GalleryTimeFilter = "all" | "today" | "week" | "month";
 export type GalleryStatusFilter = "all" | "pinned" | "detached" | "corrupted";
 
+/** Provider filter value for imported pictures whose origin is unknown. */
+export const IMPORTED_PROVIDER = "imported";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+function newest_first(records: readonly GalleryRecordSummary[]): readonly GalleryRecordSummary[] {
+  return [...records].sort((left, right) =>
+    left.created_at === right.created_at ? 0 : left.created_at < right.created_at ? 1 : -1,
+  );
+}
 
 function range_cutoff_iso(range: GalleryTimeFilter): string | null {
   switch (range) {
     case "all":
       return null;
     case "today":
-      return new Date(Date.now() - DAY_MS).toISOString();
+      return new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
     case "week":
       return new Date(Date.now() - 7 * DAY_MS).toISOString();
     case "month":
@@ -66,7 +75,8 @@ export const useGalleryStore = defineStore("gallery", () => {
   const records = ref<readonly GalleryRecordSummary[]>([]);
   const selected_record_id = ref<Uuid | null>(null);
   const preview_record_id = ref<Uuid | null>(null);
-  const quick_edit_record_id = ref<Uuid | null>(null);
+  /** Records whose prompt is being drawn again; the drawing outlives the inspector that started it. */
+  const redrawing_ids = ref<ReadonlySet<Uuid>>(new Set());
   const checked_ids = ref<ReadonlySet<Uuid>>(new Set());
 
   const search_query = ref("");
@@ -84,14 +94,17 @@ export const useGalleryStore = defineStore("gallery", () => {
     () => records.value.find((record) => record.id === preview_record_id.value) ?? null,
   );
 
-  const available_providers = computed<readonly ProviderId[]>(() => [
-    ...new Set(records.value.map((record) => record.provider_id)),
+  const available_providers = computed<readonly (ProviderId | typeof IMPORTED_PROVIDER)[]>(() => [
+    ...new Set(records.value.map((record) => record.provider_id ?? IMPORTED_PROVIDER)),
   ]);
 
   const filtered_records = computed<readonly GalleryRecordSummary[]>(() => {
     const cutoff = range_cutoff_iso(time_filter.value);
     return records.value.filter((record) => {
-      if (provider_filter.value !== "all" && record.provider_id !== provider_filter.value) {
+      if (
+        provider_filter.value !== "all" &&
+        (record.provider_id ?? IMPORTED_PROVIDER) !== provider_filter.value
+      ) {
         return false;
       }
       if (status_filter.value === "pinned" && !record.pinned) {
@@ -111,16 +124,18 @@ export const useGalleryStore = defineStore("gallery", () => {
   });
 
   function set_records(next: readonly GalleryRecordSummary[]): void {
-    records.value =
-      hidden_ids.size === 0 ? next : next.filter((record) => !hidden_ids.has(record.id));
+    records.value = newest_first(next.filter((record) => !hidden_ids.has(record.id)));
+  }
+
+  function upsert(record: GalleryRecordSummary): void {
+    if (!hidden_ids.has(record.id)) {
+      records.value = newest_first(upsert_by_id(records.value, record, (item) => item.id));
+    }
   }
 
   function apply_event(event: GalleryDomainEvent): void {
     if (event.type === "record_upserted") {
-      if (hidden_ids.has(event.record.id)) {
-        return;
-      }
-      records.value = upsert_by_id(records.value, event.record, (item) => item.id);
+      upsert(event.record);
     } else {
       records.value = records.value.filter((item) => item.id !== event.record_id);
       if (selected_record_id.value === event.record_id) {
@@ -128,9 +143,6 @@ export const useGalleryStore = defineStore("gallery", () => {
       }
       if (preview_record_id.value === event.record_id) {
         preview_record_id.value = null;
-      }
-      if (quick_edit_record_id.value === event.record_id) {
-        quick_edit_record_id.value = null;
       }
       if (checked_ids.value.has(event.record_id)) {
         const next = new Set(checked_ids.value);
@@ -166,12 +178,17 @@ export const useGalleryStore = defineStore("gallery", () => {
     preview_record_id.value = null;
   }
 
-  function open_quick_edit(record_id: Uuid): void {
-    quick_edit_record_id.value = record_id;
-  }
-
-  function close_quick_edit(): void {
-    quick_edit_record_id.value = null;
+  /** Runs `redraw` unless this record is already being drawn again. */
+  async function while_redrawing(record_id: Uuid, redraw: () => Promise<void>): Promise<void> {
+    if (redrawing_ids.value.has(record_id)) {
+      return;
+    }
+    redrawing_ids.value = new Set([...redrawing_ids.value, record_id]);
+    try {
+      await redraw();
+    } finally {
+      redrawing_ids.value = new Set([...redrawing_ids.value].filter((id) => id !== record_id));
+    }
   }
 
   function toggle_checked(record_id: Uuid): void {
@@ -262,7 +279,7 @@ export const useGalleryStore = defineStore("gallery", () => {
     const runtime = useStudioRuntimeStore();
     const record = await runtime.capabilities.gallery.import_image(input);
     if (!runtime.stopped) {
-      records.value = upsert_by_id(records.value, record, (item) => item.id);
+      upsert(record);
       void useDiagnosticsStore().refresh();
     }
     return record;
@@ -275,7 +292,7 @@ export const useGalleryStore = defineStore("gallery", () => {
     const runtime = useStudioRuntimeStore();
     const updated = await runtime.capabilities.gallery.update_metadata(record_id, patch);
     if (!runtime.stopped) {
-      records.value = upsert_by_id(records.value, updated, (item) => item.id);
+      upsert(updated);
     }
     return updated;
   }
@@ -340,9 +357,6 @@ export const useGalleryStore = defineStore("gallery", () => {
     if (preview_record_id.value !== null && id_set.has(preview_record_id.value)) {
       preview_record_id.value = null;
     }
-    if (quick_edit_record_id.value !== null && id_set.has(quick_edit_record_id.value)) {
-      quick_edit_record_id.value = null;
-    }
     if (checked_ids.value.size > 0) {
       const next_checked = new Set(checked_ids.value);
       for (const id of id_set) {
@@ -351,31 +365,37 @@ export const useGalleryStore = defineStore("gallery", () => {
       checked_ids.value = next_checked;
     }
 
+    const unhide = (): void => {
+      for (const id of id_set) {
+        hidden_ids.delete(id);
+      }
+    };
+    let reloaded = false;
+
     toast.defer_deletion({
       subject: { label: null, count: id_set.size },
       ...labels,
       commit: async () => {
-        await remove_fn();
-        for (const id of id_set) {
-          hidden_ids.delete(id);
+        try {
+          await remove_fn();
+        } catch (error) {
+          // Some of the records may already be gone, so the list is read again.
+          unhide();
+          await load();
+          reloaded = true;
+          throw error;
         }
+        unhide();
         void useDiagnosticsStore().refresh();
       },
       restore: () => {
-        for (const id of id_set) {
-          hidden_ids.delete(id);
-        }
-        const present = new Set(records.value.map((record) => record.id));
-        const missing = before.filter((record) => id_set.has(record.id) && !present.has(record.id));
-        if (missing.length === 0) {
+        if (reloaded) {
           return;
         }
-        const order = new Map(before.map((record, idx) => [record.id, idx] as const));
-        records.value = [...records.value, ...missing].sort(
-          (a, b) =>
-            (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
-            (order.get(b.id) ?? Number.MAX_SAFE_INTEGER),
-        );
+        unhide();
+        const present = new Set(records.value.map((record) => record.id));
+        const missing = before.filter((record) => id_set.has(record.id) && !present.has(record.id));
+        records.value = newest_first([...records.value, ...missing]);
       },
     });
     return Promise.resolve();
@@ -405,7 +425,7 @@ export const useGalleryStore = defineStore("gallery", () => {
     selected_record,
     preview_record_id,
     preview_record,
-    quick_edit_record_id,
+    redrawing_ids,
     checked_ids,
     search_query,
     provider_filter,
@@ -419,8 +439,7 @@ export const useGalleryStore = defineStore("gallery", () => {
     select_record,
     open_preview,
     close_preview,
-    open_quick_edit,
-    close_quick_edit,
+    while_redrawing,
     toggle_checked,
     set_checked,
     toggle_select_all_visible,

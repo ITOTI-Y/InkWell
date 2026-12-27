@@ -20,7 +20,7 @@ import { useI18n } from "vue-i18n";
 import AppIcon from "../components/AppIcon.vue";
 import styles from "./chat.module.css";
 import type { QuickEditKind } from "./quick_edit_request.js";
-import { slot_error_label } from "./slot_error_label.js";
+import { error_label } from "../error_label.js";
 import type { ImageUrlLoader } from "./use_image_urls.js";
 
 const props = defineProps<{
@@ -35,7 +35,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   generate: [];
   edit: [];
-  "analyze-again": [];
   delete: [];
   select: [image_id: Uuid];
   preview: [image_id: Uuid];
@@ -60,32 +59,38 @@ const error_message = computed(() => {
     return t("chat.slot.image_missing");
   }
   if (props.entry.last_error !== null) {
-    return t("chat.slot.failed", { reason: slot_error_label(t, props.entry.last_error) });
+    return t("chat.slot.failed", { reason: error_label(t, props.entry.last_error) });
   }
   return null;
 });
+
+/** `broken_url` is an address that did not display; getting the same one again means the file is bad. */
+async function show_image(image_id: Uuid, broken_url: string | null): Promise<void> {
+  const url = await props.loadImage(image_id).catch(() => null);
+  if (props.entry.active_image_id === image_id) {
+    load_failed.value = url === null || url === broken_url;
+    image_url.value = load_failed.value ? null : url;
+  }
+}
 
 watch(
   () => props.entry.active_image_id,
   (image_id) => {
     image_url.value = null;
     load_failed.value = false;
-    if (image_id === null) {
-      return;
+    if (image_id !== null) {
+      void show_image(image_id, null);
     }
-    props.loadImage(image_id).then(
-      (url) => {
-        if (props.entry.active_image_id === image_id) {
-          image_url.value = url;
-        }
-      },
-      () => {
-        load_failed.value = true;
-      },
-    );
   },
   { immediate: true },
 );
+
+/** With many pictures in a chat, an address can be released before the picture is drawn. */
+function on_image_error(): void {
+  if (props.entry.active_image_id !== null) {
+    void show_image(props.entry.active_image_id, image_url.value);
+  }
+}
 
 const QUICK_EDITS: readonly {
   readonly kind: QuickEditKind;
@@ -141,6 +146,7 @@ function step(offset: number): void {
           :class="styles.image"
           :src="image_url"
           :alt="entry.scene"
+          @error="on_image_error"
           @click="emit('preview', entry.active_image_id)"
         />
         <span :class="styles.zoom_hint" aria-hidden="true">{{ t("common.actions.enlarge") }}</span>
@@ -180,10 +186,11 @@ function step(offset: number): void {
           <button
             type="button"
             :class="[styles.button, styles.button_subtle]"
-            data-testid="slot-analyze-again"
-            @click="emit('analyze-again')"
+            data-testid="slot-error-edit"
+            @click="emit('edit')"
           >
-            <span>{{ t("chat.dialog.retry") }}</span>
+            <AppIcon :icon="Pencil" :size="14" />
+            <span>{{ t("chat.slot.edit") }}</span>
           </button>
         </div>
       </div>
@@ -232,7 +239,7 @@ function step(offset: number): void {
       :class="styles.error_banner"
       role="alert"
     >
-      <span>{{ t("chat.slot.failed", { reason: slot_error_label(t, entry.last_error) }) }}</span>
+      <span>{{ t("chat.slot.failed", { reason: error_label(t, entry.last_error) }) }}</span>
       <button
         type="button"
         :class="[styles.button, styles.button_subtle]"
@@ -285,7 +292,7 @@ function step(offset: number): void {
           <span :class="styles.button_label">{{ t("chat.slot.edit") }}</span>
         </button>
         <button
-          v-if="entry.active_image_id !== null"
+          v-if="entry.active_image_id !== null && !load_failed"
           type="button"
           :class="[styles.button, styles.icon_button]"
           :aria-label="t('common.actions.enlarge')"
@@ -294,7 +301,11 @@ function step(offset: number): void {
         >
           <AppIcon :icon="Maximize2" :size="14" />
         </button>
-        <span v-if="canEdit && entry.active_image_id !== null" ref="menu_root" :class="styles.more">
+        <span
+          v-if="canEdit && entry.active_image_id !== null && !load_failed"
+          ref="menu_root"
+          :class="styles.more"
+        >
           <button
             type="button"
             :class="[styles.button, styles.icon_button]"

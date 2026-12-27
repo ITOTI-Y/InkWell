@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 
 import type { HostAdapter } from "../../host/index.js";
 import type { IllustrationService } from "../../modules/illustration/illustration_service.js";
+import { CodedError } from "../../modules/failure.js";
 import AppIcon from "../components/AppIcon.vue";
 import styles from "./chat.module.css";
 
@@ -18,6 +19,8 @@ const emit = defineEmits<{
   fallback: [message_id: number];
   /** Opens the confirmation dialog focused on the paragraph's prompt. */
   "edit-prompt": [message_id: number, slot_id: string | null];
+  /** The message or the paragraph's picture is already being worked on. */
+  refused: [error: CodedError];
 }>();
 
 interface ParagraphTarget {
@@ -144,7 +147,11 @@ function on_pointer_over(event: PointerEvent): void {
 
 /** Touch has no hover: a tap on a paragraph shows its bar, a tap elsewhere hides it. */
 function on_click(event: MouseEvent): void {
-  if (!touch || (event.target instanceof Node && hover_bar.value?.contains(event.target))) {
+  if (
+    !touch ||
+    busy.value !== null ||
+    (event.target instanceof Node && hover_bar.value?.contains(event.target))
+  ) {
     return;
   }
   set_hovered(paragraph_of(event.target as Node | null));
@@ -188,7 +195,20 @@ function clear_triggers(): void {
   document.getSelection()?.removeAllRanges();
 }
 
+const BUSY_CODES: ReadonlySet<string> = new Set(["already_analyzing", "already_generating"]);
+
+function report_failure(error: unknown, message_id: number): void {
+  if (error instanceof CodedError && BUSY_CODES.has(error.code)) {
+    emit("refused", error);
+  } else {
+    emit("fallback", message_id);
+  }
+}
+
 async function illustrate(target: ParagraphTarget): Promise<void> {
+  if (busy.value !== null) {
+    return;
+  }
   clear_triggers();
   busy.value = target;
   busy_position.value = hover_position_of(target.paragraph);
@@ -202,8 +222,8 @@ async function illustrate(target: ParagraphTarget): Promise<void> {
       return;
     }
     await props.service.illustrate_paragraph(target.message_id, index);
-  } catch {
-    emit("fallback", target.message_id);
+  } catch (error) {
+    report_failure(error, target.message_id);
   } finally {
     busy.value = null;
     busy_position.value = null;
@@ -211,6 +231,9 @@ async function illustrate(target: ParagraphTarget): Promise<void> {
 }
 
 async function edit_prompt(target: ParagraphTarget): Promise<void> {
+  if (busy.value !== null) {
+    return;
+  }
   clear_triggers();
   busy.value = target;
   busy_position.value = hover_position_of(target.paragraph);
@@ -227,8 +250,8 @@ async function edit_prompt(target: ParagraphTarget): Promise<void> {
     const existing = props.service.read(location)?.slots.find((slot) => slot.paragraph === index);
     const slot = existing ?? (await props.service.add_paragraphs(location, [index]))[0];
     emit("edit-prompt", target.message_id, slot?.slot_id ?? null);
-  } catch {
-    emit("fallback", target.message_id);
+  } catch (error) {
+    report_failure(error, target.message_id);
   } finally {
     busy.value = null;
     busy_position.value = null;
@@ -282,7 +305,7 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <div
-      v-if="hovered !== null && hover_style !== undefined"
+      v-if="busy === null && hovered !== null && hover_style !== undefined"
       ref="hover_bar"
       :class="styles.paragraph_bar"
       data-kind="hover"
@@ -315,7 +338,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div
-      v-if="selected !== null && selection_style !== undefined"
+      v-if="busy === null && selected !== null && selection_style !== undefined"
       :class="styles.paragraph_bar"
       data-kind="selection"
       role="toolbar"

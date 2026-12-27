@@ -3,6 +3,7 @@ import { OUTFIT_SLOTS, type OutfitSlot } from "@tavern-canvas/contracts";
 import type { HostJsonSchema } from "../../host/index.js";
 import { json_candidates } from "../illustration/model_json.js";
 import { clean_slots, OutfitSchema, slots_schema } from "./scene_update.js";
+import { CodedError } from "../failure.js";
 
 export interface OutfitTags {
   readonly name: string;
@@ -44,5 +45,8 @@ export function parse_outfit_from_image(raw: string): OutfitTags {
       return { name: parsed.data.name, slots };
     }
   }
-  throw new Error(`The model returned no outfit with clothing tags: ${raw.slice(0, 200)}`);
+  throw new CodedError(
+    "analysis_unparsable",
+    `The model returned no outfit with clothing tags: ${raw.slice(0, 200)}`,
+  );
 }

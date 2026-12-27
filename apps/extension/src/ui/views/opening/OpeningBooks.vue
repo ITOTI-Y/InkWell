@@ -4,6 +4,7 @@ import {
   Link,
   Pencil,
   Plus,
+  RefreshCw,
   Scissors,
   Search,
   Sparkles,
@@ -13,15 +14,14 @@ import {
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { CodedError } from "../../../modules/failure.js";
+import { join_keys, split_keys } from "../../../modules/opening/entry_keys.js";
 import type { OpeningBookEntry, OpeningHost } from "../../../modules/opening/opening_host.js";
 import {
-  accept_slim,
   is_slim_candidate,
   MAX_SLIM_RATIO,
   MIN_SLIM_LENGTH,
-  resolve_slim_concurrency,
   SLIM_CONCURRENCY,
-  slim_request,
   type SlimSource,
 } from "../../../modules/world_info/slim_requests.js";
 import { content_hash } from "../../../modules/world_info/slim_store.js";
@@ -43,10 +43,12 @@ import {
   SplitWorkspace,
   type CrudRailItem,
 } from "../../components/layout/index.js";
-import type { OpeningPort } from "../../contracts/opening_port.js";
+import type { OpeningLists, OpeningPort } from "../../contracts/opening_port.js";
+import { error_label } from "../../error_label.js";
+import { is_composing } from "../../keyboard.js";
 import { useOpeningStore, useSettingsStore, useToastStore } from "../../stores/index.js";
 import SlimCompareDialog from "./SlimCompareDialog.vue";
-import { reason, type OpeningLists } from "./opening_section.js";
+import { ignore_double_click } from "./ignore_double_click.js";
 
 const props = defineProps<{
   readonly host: OpeningHost | null;
@@ -88,24 +90,15 @@ const custom_slim_template = computed(
   () => settings_store.settings?.illustration.custom_prompt_templates.slim ?? "",
 );
 
-/** Books and entries waiting for a deferred deletion, left out of the lists until then. */
-const hidden_books = ref<ReadonlySet<string>>(new Set());
-const hidden_entries = ref<ReadonlySet<string>>(new Set());
-const entry_key = (name: string, uid: number): string => `${name}\u0000${String(uid)}`;
-
 const book_search = ref("");
 const detail_open = ref(true);
-
-const visible_books = computed(() =>
-  props.lists.books.filter((name) => !hidden_books.value.has(name)),
-);
 
 const filtered_books = computed(() => {
   const needle = book_search.value.trim().toLowerCase();
   if (needle === "") {
-    return visible_books.value;
+    return props.lists.books;
   }
-  return visible_books.value.filter((name) => name.toLowerCase().includes(needle));
+  return props.lists.books.filter((name) => name.toLowerCase().includes(needle));
 });
 
 const rail_items = computed<readonly CrudRailItem[]>(() =>
@@ -118,119 +111,127 @@ const rail_items = computed<readonly CrudRailItem[]>(() =>
 );
 
 const book = ref<string | null>(props.lists.chat_book ?? props.lists.books[0] ?? null);
-const entries = ref<readonly OpeningBookEntry[]>([]);
-const loading = ref(false);
+const loaded_entries = computed(() =>
+  book.value === null ? null : opening_store.book_entries(book.value),
+);
+const entries = computed(() => loaded_entries.value ?? []);
 const working = ref(false);
+/** Why the last change failed, shown in the open dialog or above the entries. */
 const error = ref<string | null>(null);
+const read_error = computed(() =>
+  opening_store.book_error === null ? null : error_label(t, opening_store.book_error),
+);
 
 async function load(): Promise<void> {
-  entries.value = [];
-  if (props.host === null || book.value === null) {
-    return;
-  }
-  loading.value = true;
-  error.value = null;
-  try {
-    const name = book.value;
-    entries.value = (await props.host.read_entries(name)).filter(
-      (entry) => !hidden_entries.value.has(entry_key(name, entry.uid)),
-    );
-  } catch (caught) {
-    error.value = t("opening.errors.failed", { reason: reason(caught) });
-  } finally {
-    loading.value = false;
+  if (props.host !== null && book.value !== null) {
+    await opening_store.load_book(props.host, book.value);
   }
 }
 
-watch(book, () => void load(), { immediate: true });
-watch(visible_books, (books) => {
-  if (book.value === null || !books.includes(book.value)) {
-    book.value = props.lists.chat_book ?? books[0] ?? null;
-  }
-});
+watch([book, () => props.host], () => void load(), { immediate: true });
+watch(
+  () => props.lists.books,
+  (books) => {
+    if (book.value === null || !books.includes(book.value)) {
+      book.value = props.lists.chat_book ?? books[0] ?? null;
+    }
+  },
+);
 
 function select_book(name: string): void {
   book.value = name;
+  error.value = null;
   detail_open.value = true;
 }
 
 /** Runs one host write, then reads the lists and the open book again. */
 async function act(work: (host: OpeningHost) => Promise<void>): Promise<boolean> {
-  if (props.host === null) {
+  if (props.host === null || working.value) {
     return false;
   }
   working.value = true;
   error.value = null;
   try {
     await work(props.host);
-    emit("refresh-lists");
-    await load();
     return true;
   } catch (caught) {
-    error.value = t("opening.errors.failed", { reason: reason(caught) });
+    error.value = error_label(t, caught);
     return false;
   } finally {
+    emit("refresh-lists");
+    await load();
     working.value = false;
   }
 }
 
 /* ---------- Books CRUD ---------- */
 
-const name_dialog = ref<"create" | "rename" | null>(null);
-const name_draft = ref("");
-const name_taken = computed(
-  () =>
-    name_draft.value.trim() !== book.value && props.lists.books.includes(name_draft.value.trim()),
+const name_dialog = ref<{ readonly kind: "create" } | { kind: "rename"; from: string } | null>(
+  null,
 );
+const name_draft = ref("");
+const name_taken = computed(() => {
+  const name = name_draft.value.trim();
+  const dialog = name_dialog.value;
+  return props.lists.books.includes(name) && !(dialog?.kind === "rename" && dialog.from === name);
+});
 
-function open_name_dialog(kind: "create" | "rename"): void {
-  name_draft.value = kind === "rename" ? (book.value ?? "") : "";
-  name_dialog.value = kind;
+function open_create_dialog(): void {
+  error.value = null;
+  name_draft.value = "";
+  name_dialog.value = { kind: "create" };
+}
+
+function open_rename_dialog(from: string): void {
+  error.value = null;
+  name_draft.value = from;
+  name_dialog.value = { kind: "rename", from };
+}
+
+function close_name_dialog(): void {
+  name_dialog.value = null;
+  error.value = null;
 }
 
 async function save_name(): Promise<void> {
   const name = name_draft.value.trim();
-  const kind = name_dialog.value;
-  const current = book.value;
-  if (name === "" || name_taken.value || kind === null) {
+  const dialog = name_dialog.value;
+  if (name === "" || name_taken.value || dialog === null) {
     return;
   }
-  const done = await act((host) =>
-    kind === "create" || current === null
-      ? host.create_worldbook(name)
-      : host.rename_worldbook(current, name),
-  );
-  if (done) {
+  if (dialog.kind === "rename" && dialog.from === name) {
+    close_name_dialog();
+    return;
+  }
+  await act(async (host) => {
+    if (dialog.kind === "create") {
+      await host.create_worldbook(name);
+    } else {
+      const failure = await opening_store.rename_book(host, dialog.from, name);
+      if (failure !== null) {
+        toast.error(t("opening.books.rename_incomplete"), error_label(t, failure));
+      }
+    }
     name_dialog.value = null;
     book.value = name;
     detail_open.value = true;
+  });
+}
+
+function submit_name(event: KeyboardEvent): void {
+  if (!is_composing(event)) {
+    event.preventDefault();
+    void save_name();
   }
 }
 
 const confirm_delete_book = ref(false);
 
 function delete_book(): void {
-  const current = book.value;
-  const host = props.host;
-  if (current === null || host === null) {
-    return;
-  }
-  hidden_books.value = new Set([...hidden_books.value, current]);
   confirm_delete_book.value = false;
-  book.value = props.lists.chat_book !== current ? props.lists.chat_book : null;
-  book.value ??= visible_books.value[0] ?? null;
-  toast.defer_deletion({
-    subject: { label: current, count: 1 },
-    undo_label: t("app.deletion.undo"),
-    failure_title: t("app.deletion.failed"),
-    commit: async () => {
-      await host.delete_worldbook(current);
-      emit("refresh-lists");
-    },
-    restore: () => {
-      hidden_books.value = new Set([...hidden_books.value].filter((name) => name !== current));
-    },
-  });
+  if (book.value !== null && props.host !== null) {
+    opening_store.delete_book(props.host, book.value);
+  }
 }
 
 async function bind(): Promise<void> {
@@ -269,140 +270,153 @@ const shown = computed(() => {
 const enabled_count = computed(() => entries.value.filter((entry) => entry.enabled).length);
 
 interface EntryForm {
-  uid: number | undefined;
+  readonly book: string;
+  /** The entry as the form was opened; `null` for a new one. */
+  readonly original: OpeningBookEntry | null;
   name: string;
   constant: boolean;
   keys: string;
   content: string;
   order: number;
-  enabled: boolean;
 }
 
 const form = ref<EntryForm | null>(null);
 
 function open_form(entry: OpeningBookEntry | null): void {
+  if (book.value === null) {
+    return;
+  }
+  error.value = null;
   const highest = entries.value.reduce((max, item) => Math.max(max, item.order), 0);
-  form.value =
-    entry === null
-      ? {
-          uid: undefined,
-          name: "",
-          constant: false,
-          keys: "",
-          content: "",
-          order: highest + 10,
-          enabled: true,
-        }
-      : {
-          uid: entry.uid,
-          name: entry.name,
-          constant: entry.constant,
-          keys: entry.keys.join(", "),
-          content: entry.content,
-          order: entry.order,
-          enabled: entry.enabled,
-        };
+  form.value = {
+    book: book.value,
+    original: entry,
+    name: entry?.name ?? "",
+    constant: entry?.constant ?? false,
+    keys: join_keys(entry?.keys ?? []),
+    content: entry?.content ?? "",
+    order: entry?.order ?? highest + 10,
+  };
+}
+
+function close_form(): void {
+  form.value = null;
+  error.value = null;
+}
+
+/** Only what the user changed, so a value the form shows differently is never written back. */
+function changed_fields(
+  current: EntryForm,
+  original: OpeningBookEntry,
+): Partial<Omit<OpeningBookEntry, "uid">> {
+  return {
+    ...(current.name === original.name ? {} : { name: current.name.trim() }),
+    ...(current.constant === original.constant ? {} : { constant: current.constant }),
+    ...(current.keys === join_keys(original.keys)
+      ? {}
+      : { keys: split_keys(current.keys, original.keys) }),
+    ...(current.content === original.content ? {} : { content: current.content }),
+    ...(current.order === original.order ? {} : { order: current.order }),
+  };
 }
 
 async function save_form(): Promise<void> {
   const current = form.value;
-  const target = book.value;
-  if (current === null || target === null) {
+  if (current === null) {
     return;
   }
-  const keys = [
-    ...new Set(
-      current.keys
-        .split(/[,，、]/u)
-        .map((key) => key.trim())
-        .filter((key) => key !== ""),
-    ),
-  ];
-  const done = await act((host) =>
-    host.save_entries(target, {
-      upsert: [
-        {
-          ...(current.uid === undefined ? {} : { uid: current.uid }),
-          name: current.name.trim(),
-          enabled: current.enabled,
-          constant: current.constant,
-          keys: current.constant ? [] : keys,
-          content: current.content,
-          order: current.order,
-        },
-      ],
-      remove: [],
-    }),
-  );
-  if (done) {
+  const { original } = current;
+  await act(async (host) => {
+    if (original === null) {
+      const added = {
+        name: current.name.trim(),
+        enabled: true,
+        constant: current.constant,
+        keys: current.constant ? [] : split_keys(current.keys, []),
+        content: current.content,
+        order: current.order,
+      };
+      await host.save_entries(current.book, { upsert: [added], remove: [] });
+    } else {
+      await opening_store.change_entry(
+        host,
+        current.book,
+        original.uid,
+        changed_fields(current, original),
+      );
+    }
     form.value = null;
-  }
+  });
 }
 
-async function duplicate_entry(entry: OpeningBookEntry): Promise<void> {
+const duplicate_entry = ignore_double_click(async (entry: OpeningBookEntry) => {
   const target = book.value;
   if (target === null) {
     return;
   }
-  await act((host) =>
-    host.save_entries(target, {
-      upsert: [
-        {
-          name: t("opening.draft.copy_name", { name: entry.name }),
-          enabled: entry.enabled,
-          constant: entry.constant,
-          keys: [...entry.keys],
-          content: entry.content,
-          order: entry.order + 5,
-        },
-      ],
-      remove: [],
-    }),
-  );
-}
+  await act(async (host) => {
+    const source = (await host.read_entries(target)).find((item) => item.uid === entry.uid);
+    if (source === undefined) {
+      throw new CodedError("entry_missing", `World book ${target} has no such entry`);
+    }
+    const { uid, ...fields } = source;
+    const copy = {
+      ...fields,
+      copy_of: uid,
+      name: t("opening.draft.copy_name", { name: source.name }),
+      order: source.order + 5,
+    };
+    await host.save_entries(target, { upsert: [copy], remove: [] });
+  });
+});
 
 async function toggle(entry: OpeningBookEntry, enabled: boolean): Promise<void> {
   const target = book.value;
-  if (target !== null) {
-    await act((host) => host.save_entries(target, { upsert: [{ ...entry, enabled }], remove: [] }));
+  const { host } = props;
+  if (target === null || host === null) {
+    return;
+  }
+  error.value = null;
+  try {
+    await opening_store.change_entry(host, target, entry.uid, { enabled });
+  } catch (caught) {
+    error.value = error_label(t, caught);
+  } finally {
+    await load();
   }
 }
 
-const deleting_entry = ref<OpeningBookEntry | null>(null);
+const deleting_entry = ref<{ readonly book: string; readonly entry: OpeningBookEntry } | null>(
+  null,
+);
+
+function ask_delete_entry(entry: OpeningBookEntry): void {
+  if (book.value !== null) {
+    deleting_entry.value = { book: book.value, entry };
+  }
+}
 
 function delete_entry(): void {
-  const entry = deleting_entry.value;
-  const target = book.value;
-  const host = props.host;
-  if (entry === null || target === null || host === null) {
-    return;
-  }
-  const key = entry_key(target, entry.uid);
-  hidden_entries.value = new Set([...hidden_entries.value, key]);
-  entries.value = entries.value.filter((candidate) => candidate.uid !== entry.uid);
+  const target = deleting_entry.value;
   deleting_entry.value = null;
-  toast.defer_deletion({
-    subject: { label: entry.name, count: 1 },
-    undo_label: t("app.deletion.undo"),
-    failure_title: t("app.deletion.failed"),
-    commit: async () => {
-      await host.save_entries(target, { upsert: [], remove: [entry.uid] });
-      hidden_entries.value = new Set([...hidden_entries.value].filter((item) => item !== key));
-      emit("refresh-lists");
-    },
-    restore: () => {
-      hidden_entries.value = new Set([...hidden_entries.value].filter((item) => item !== key));
-      if (book.value === target) {
-        void load();
-      }
-    },
-  });
+  if (target !== null && props.host !== null) {
+    opening_store.delete_entry(props.host, target.book, target.entry);
+  }
 }
 
 /* ---------- IndexedDB-Backed Condensed Entries ---------- */
 
-const slim_running = ref<AbortController | null>(null);
-const slim_note = ref<string | null>(null);
+const slim_running = computed(() => opening_store.condensing !== null);
+const slim_note = computed(() => {
+  const result = opening_store.condense_result;
+  if (result === null || result.book !== book.value) {
+    return null;
+  }
+  const { rejected, failed, failure } = result;
+  return failure === null
+    ? t("opening.books.slim_finished", { rejected })
+    : t("opening.books.slim_failed", { rejected, failed, reason: error_label(t, failure) });
+});
 
 /** Whether each listed entry has a condensed text for its current original, or an outdated one. */
 const slim_states = computed(() => {
@@ -462,83 +476,54 @@ const slim_stats = computed(() => {
 });
 
 async function generate_slims(): Promise<void> {
-  const name = book.value;
-  const port = props.port;
-  if (name === null || port === null || slim_running.value !== null) {
-    return;
+  if (book.value !== null && props.port !== null) {
+    await opening_store.condense(
+      props.port,
+      book.value,
+      slim_stats.value.pending,
+      props.slimGuidance,
+      {
+        slim_max_ratio: max_ratio.value,
+        slim_concurrency: concurrency.value,
+        ...(custom_slim_template.value ? { custom_slim_template: custom_slim_template.value } : {}),
+      },
+    );
   }
-  const controller = new AbortController();
-  slim_running.value = controller;
-  slim_note.value = null;
-  const stopped = (): boolean => controller.signal.aborted;
-  const queue = [...slim_stats.value.pending];
-  const worker_count = resolve_slim_concurrency({ slim_concurrency: concurrency.value });
-  let rejected = 0;
-  let failed = 0;
-  let last_failure = "";
-
-  const work = async (): Promise<void> => {
-    for (let source = queue.shift(); source !== undefined; source = queue.shift()) {
-      if (stopped()) {
-        return;
-      }
-      try {
-        const { preamble, request } = slim_request(source, props.slimGuidance, {
-          slim_max_ratio: max_ratio.value,
-          ...(custom_slim_template.value
-            ? { custom_slim_template: custom_slim_template.value }
-            : {}),
-        });
-        const slim = await port.request_lean(request, preamble, controller.signal);
-        if (accept_slim(source, slim, max_ratio.value)) {
-          await opening_store.save_slims(name, [
-            { uid: source.uid, hash: content_hash(source.content), slim: slim.trim() },
-          ]);
-        } else {
-          rejected += 1;
-        }
-      } catch (caught) {
-        if (stopped()) {
-          return;
-        }
-        failed += 1;
-        last_failure = reason(caught);
-      }
-    }
-  };
-
-  try {
-    await Promise.all(Array.from({ length: worker_count }, work));
-  } finally {
-    slim_running.value = null;
-  }
-  if (stopped()) {
-    return;
-  }
-  slim_note.value =
-    failed === 0
-      ? t("opening.books.slim_finished", { rejected })
-      : t("opening.books.slim_failed", { rejected, failed, reason: last_failure });
 }
 
-const comparing = ref<OpeningBookEntry | null>(null);
-const comparing_stored = computed(() => {
-  void opening_store.slim_version;
-  const name = book.value;
-  const entry = comparing.value;
-  return name === null || entry === null ? null : opening_store.get_slim(name, entry.uid);
-});
+const comparing = ref<{ readonly book: string; readonly entry: OpeningBookEntry } | null>(null);
+const compare_error = ref<string | null>(null);
+const comparing_stored = computed(() =>
+  comparing.value === null
+    ? null
+    : opening_store.get_slim(comparing.value.book, comparing.value.entry.uid),
+);
+
+function compare(entry: OpeningBookEntry): void {
+  if (book.value !== null) {
+    compare_error.value = null;
+    comparing.value = { book: book.value, entry };
+  }
+}
 
 async function save_compared(slim: string): Promise<void> {
-  const name = book.value;
-  const entry = comparing.value;
-  if (name === null || entry === null) {
+  const target = comparing.value;
+  if (target === null) {
     return;
   }
-  await opening_store.save_slims(name, [
-    { uid: entry.uid, hash: content_hash(entry.content), slim },
-  ]);
-  comparing.value = null;
+  compare_error.value = null;
+  try {
+    await opening_store.save_slims(target.book, [
+      { uid: target.entry.uid, hash: content_hash(target.entry.content), slim },
+    ]);
+    comparing.value = null;
+  } catch (caught) {
+    compare_error.value = t("opening.books.slim_save_failed", { reason: error_label(t, caught) });
+  }
+}
+
+function report_slim_failure(caught: unknown): void {
+  toast.error(t("opening.books.slim_change_failed"), error_label(t, caught));
 }
 
 async function revert_slims(
@@ -547,47 +532,49 @@ async function revert_slims(
   label: string | null,
 ): Promise<void> {
   const removed: { uid: number; hash: string; slim: string }[] = [];
-  for (const uid of uids) {
-    const entry = await opening_store.remove_slim(name, uid);
-    if (entry !== null) {
-      removed.push({ uid, ...entry });
+  try {
+    for (const uid of uids) {
+      const entry = await opening_store.remove_slim(name, uid);
+      if (entry !== null) {
+        removed.push({ uid, ...entry });
+      }
     }
+  } catch (caught) {
+    report_slim_failure(caught);
   }
   if (removed.length === 0) {
     return;
   }
   toast.defer_deletion({
     subject: { label, count: removed.length },
-    undo_label: t("app.deletion.undo"),
-    failure_title: t("app.deletion.failed"),
     commit: () => Promise.resolve(),
     restore: () => {
-      void opening_store.save_slims(name, removed);
+      opening_store.save_slims(name, removed).catch(report_slim_failure);
     },
   });
 }
 
 function revert_compared(): void {
-  const name = book.value;
-  const entry = comparing.value;
-  if (name === null || entry === null) {
-    return;
+  const target = comparing.value;
+  if (target !== null) {
+    comparing.value = null;
+    void revert_slims(
+      target.book,
+      [target.entry.uid],
+      t("opening.books.slim_label", { name: target.entry.name }),
+    );
   }
-  comparing.value = null;
-  void revert_slims(name, [entry.uid], t("opening.books.slim_label", { name: entry.name }));
 }
 
 function revert_entry(entry: OpeningBookEntry): void {
-  const name = book.value;
-  if (name !== null) {
-    void revert_slims(name, [entry.uid], t("opening.books.slim_label", { name: entry.name }));
+  if (book.value !== null) {
+    void revert_slims(book.value, [entry.uid], t("opening.books.slim_label", { name: entry.name }));
   }
 }
 
 function clear_book_slims(): void {
-  const name = book.value;
-  if (name !== null) {
-    void revert_slims(name, [...slim_states.value.keys()], null);
+  if (book.value !== null) {
+    void revert_slims(book.value, [...slim_states.value.keys()], null);
   }
 }
 </script>
@@ -611,7 +598,7 @@ function clear_book_slims(): void {
         :empty-text="t('opening.books.empty')"
         @update:search-query="book_search = $event"
         @select="select_book"
-        @create="open_name_dialog('create')"
+        @create="open_create_dialog"
       />
     </template>
 
@@ -622,7 +609,7 @@ function clear_book_slims(): void {
         :label="t('opening.books.new')"
         variant="soft"
         size="xs"
-        @click="open_name_dialog('create')"
+        @click="open_create_dialog"
       />
     </template>
 
@@ -671,7 +658,7 @@ function clear_book_slims(): void {
               variant="ghost"
               size="sm"
               :disabled="working"
-              @click="open_name_dialog('rename')"
+              @click="open_rename_dialog(book)"
             />
             <AppButton
               :icon="Trash2"
@@ -684,7 +671,20 @@ function clear_book_slims(): void {
           </template>
         </PageHeader>
 
-        <p v-if="error !== null" class="iw-field-error m-0" role="alert">{{ error }}</p>
+        <p
+          v-if="error !== null && name_dialog === null && form === null"
+          class="iw-field-error m-0"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+        <p
+          v-if="read_error !== null && loaded_entries !== null"
+          class="iw-field-error m-0"
+          role="alert"
+        >
+          {{ t("opening.write.read_failed", { reason: read_error }) }}
+        </p>
 
         <!-- 2. SEARCH, FILTER & ADD ENTRY TOOLBAR -->
         <div class="iw-toolbar iw-toolbar--card">
@@ -709,21 +709,41 @@ function clear_book_slims(): void {
             :icon="Plus"
             :label="t('opening.books.add_entry')"
             variant="primary"
-            :disabled="working"
+            :disabled="working || loaded_entries === null"
             @click="open_form(null)"
           />
         </div>
 
         <!-- 3. ENTRY CRUD TABLE IMMEDIATELY VISIBLE -->
         <StateSurface
-          :status="loading ? 'loading' : shown.length === 0 ? 'empty' : 'ready'"
-          :empty-title="t('opening.books.no_entries')"
+          :status="
+            loaded_entries === null
+              ? read_error === null
+                ? 'loading'
+                : 'error'
+              : shown.length === 0
+                ? 'empty'
+                : 'ready'
+          "
+          :empty-title="
+            entries.length === 0 ? t('opening.books.no_entries') : t('common.labels.no_match')
+          "
+          :error-message="t('opening.write.read_failed', { reason: read_error ?? '' })"
           min-height="120px"
         >
+          <template v-if="read_error !== null" #action>
+            <AppButton
+              :icon="RefreshCw"
+              :label="t('opening.write.read_again')"
+              variant="soft"
+              size="sm"
+              @click="() => void load()"
+            />
+          </template>
           <div class="iw-card iw-card--flush" data-testid="worldbook-entries-card">
             <div class="iw-table-wrap">
-              <table class="iw-table">
-                <thead>
+              <table class="iw-table max-sm:block">
+                <thead class="max-sm:hidden">
                   <tr>
                     <th class="w-[64px]">{{ t("opening.books.entry_table_enabled") }}</th>
                     <th>{{ t("opening.books.entry_table_name") }}</th>
@@ -738,23 +758,25 @@ function clear_book_slims(): void {
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody class="max-sm:block">
                   <tr
                     v-for="entry in shown"
                     :key="entry.uid"
+                    class="max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:items-start"
                     :class="!entry.enabled && 'opacity-55'"
                   >
-                    <td>
+                    <td class="max-sm:border-b-0">
                       <AppSwitch
                         :model-value="entry.enabled"
                         :label="t('opening.books.enabled', { name: entry.name })"
                         label-hidden
-                        :disabled="working"
                         @update:model-value="(value) => void toggle(entry, value)"
                       />
                     </td>
-                    <td>
-                      <div class="font-medium text-[var(--iw-text)]">{{ entry.name }}</div>
+                    <td class="max-sm:border-b-0 max-sm:pl-0">
+                      <div class="font-medium text-[var(--iw-text)] [overflow-wrap:anywhere]">
+                        {{ entry.name }}
+                      </div>
                       <div class="iw-row flex-wrap gap-1 mt-1">
                         <span
                           v-if="slim_states.get(entry.uid) === 'fresh'"
@@ -775,9 +797,9 @@ function clear_book_slims(): void {
                           v-for="key in entry.keys.slice(0, 3)"
                           v-else
                           :key="key"
-                          class="iw-badge"
+                          class="iw-badge max-w-full"
                         >
-                          {{ key }}
+                          <span class="truncate">{{ key }}</span>
                         </span>
                       </div>
                     </td>
@@ -792,14 +814,14 @@ function clear_book_slims(): void {
                     <td class="hidden sm:table-cell iw-mono tc-tabular-nums">
                       {{ entry.order }}
                     </td>
-                    <td class="text-right whitespace-nowrap">
+                    <td class="text-right whitespace-nowrap max-sm:col-span-2 max-sm:pt-0">
                       <div class="inline-flex items-center justify-end gap-1">
                         <IconButton
                           v-if="slim_states.has(entry.uid)"
                           :icon="Undo2"
                           :label="t('opening.books.slim_revert_entry', { name: entry.name })"
                           size="sm"
-                          :disabled="working || slim_running !== null"
+                          :disabled="working || slim_running"
                           @click="revert_entry(entry)"
                         />
                         <IconButton
@@ -807,7 +829,7 @@ function clear_book_slims(): void {
                           :label="t('opening.books.slim_compare')"
                           size="sm"
                           :disabled="working"
-                          @click="comparing = entry"
+                          @click="compare(entry)"
                         />
                         <IconButton
                           :icon="Pencil"
@@ -829,7 +851,7 @@ function clear_book_slims(): void {
                           size="sm"
                           destructive
                           :disabled="working"
-                          @click="deleting_entry = entry"
+                          @click="ask_delete_entry(entry)"
                         />
                       </div>
                     </td>
@@ -960,18 +982,18 @@ function clear_book_slims(): void {
             </span>
             <div class="iw-row gap-2">
               <AppButton
-                v-if="slim_running !== null"
+                v-if="slim_running"
                 :label="t('opening.status.stop')"
                 variant="ghost"
                 size="sm"
-                @click="slim_running?.abort()"
+                @click="opening_store.stop_condensing()"
               />
               <AppButton
                 v-if="slim_states.size > 0"
                 :label="t('opening.books.slim_clear')"
                 variant="ghost"
                 size="sm"
-                :disabled="slim_running !== null"
+                :disabled="slim_running"
                 @click="clear_book_slims"
               />
               <AppButton
@@ -979,10 +1001,8 @@ function clear_book_slims(): void {
                 :label="t('opening.books.slim_generate', { n: slim_stats.pending.length })"
                 variant="primary"
                 size="sm"
-                :pending="slim_running !== null"
-                :disabled="
-                  port === null || slim_stats.pending.length === 0 || slim_running !== null
-                "
+                :pending="slim_running"
+                :disabled="port === null || slim_stats.pending.length === 0"
                 @click="() => void generate_slims()"
               />
             </div>
@@ -996,9 +1016,9 @@ function clear_book_slims(): void {
     <!-- Entry Add/Edit Dialog -->
     <AppDialog
       :open="form !== null"
-      :title="form?.uid === undefined ? t('opening.books.add_entry') : t('opening.entry.edit')"
+      :title="form?.original == null ? t('opening.books.add_entry') : t('opening.entry.edit')"
       :close-label="t('common.actions.close')"
-      @update:open="(value) => (form = value ? form : null)"
+      @update:open="(value) => !value && close_form()"
     >
       <div v-if="form !== null" class="iw-stack iw-stack--sm">
         <div class="iw-grid-2">
@@ -1048,15 +1068,19 @@ function clear_book_slims(): void {
             <textarea :id="fieldId" v-model="form.content" class="iw-textarea !min-h-[140px]" />
           </template>
         </FieldGroup>
+
+        <p v-if="error !== null" class="iw-field-error m-0" role="alert">{{ error }}</p>
       </div>
 
       <template #footer>
-        <AppButton :label="t('common.actions.cancel')" variant="ghost" @click="form = null" />
+        <AppButton :label="t('common.actions.cancel')" variant="ghost" @click="close_form" />
         <AppButton
           :label="t('common.actions.save')"
           variant="primary"
           :pending="working"
-          :disabled="form === null || form.name.trim() === ''"
+          :disabled="
+            form === null || (form.name.trim() === '' && form.original?.name !== form.name)
+          "
           @click="() => void save_form()"
         />
       </template>
@@ -1065,15 +1089,15 @@ function clear_book_slims(): void {
     <!-- Create / Rename Worldbook Dialog -->
     <AppDialog
       :open="name_dialog !== null"
-      :title="name_dialog === 'rename' ? t('opening.books.rename') : t('opening.books.new')"
-      :description="name_dialog === 'rename' ? t('opening.books.rename_hint') : undefined"
+      :title="name_dialog?.kind === 'rename' ? t('opening.books.rename') : t('opening.books.new')"
+      :description="name_dialog?.kind === 'rename' ? t('opening.books.rename_hint') : undefined"
       :close-label="t('common.actions.close')"
       size="sm"
-      @update:open="(value) => (name_dialog = value ? name_dialog : null)"
+      @update:open="(value) => !value && close_name_dialog()"
     >
       <FieldGroup
         :label="t('opening.books.name_label')"
-        :error="name_taken ? t('opening.write.name_taken') : null"
+        :error="name_taken && !working ? t('opening.write.name_taken') : error"
       >
         <template #default="{ fieldId }">
           <input
@@ -1081,16 +1105,12 @@ function clear_book_slims(): void {
             v-model="name_draft"
             class="iw-input"
             maxlength="120"
-            @keydown.enter.prevent="() => void save_name()"
+            @keydown.enter="submit_name"
           />
         </template>
       </FieldGroup>
       <template #footer>
-        <AppButton
-          :label="t('common.actions.cancel')"
-          variant="ghost"
-          @click="name_dialog = null"
-        />
+        <AppButton :label="t('common.actions.cancel')" variant="ghost" @click="close_name_dialog" />
         <AppButton
           :label="t('common.actions.save')"
           variant="primary"
@@ -1102,7 +1122,8 @@ function clear_book_slims(): void {
     </AppDialog>
 
     <SlimCompareDialog
-      :entry="comparing"
+      :entry="comparing?.entry ?? null"
+      :save-error="compare_error"
       :stored="comparing_stored"
       :guidance="slimGuidance"
       :max-ratio="max_ratio"
@@ -1126,7 +1147,7 @@ function clear_book_slims(): void {
 
     <ConfirmDialog
       :open="deleting_entry !== null"
-      :title="t('opening.books.delete_entry_title', { name: deleting_entry?.name ?? '' })"
+      :title="t('opening.books.delete_entry_title', { name: deleting_entry?.entry.name ?? '' })"
       :description="t('opening.books.delete_entry_description')"
       :confirm-label="t('common.actions.delete')"
       :cancel-label="t('common.actions.cancel')"

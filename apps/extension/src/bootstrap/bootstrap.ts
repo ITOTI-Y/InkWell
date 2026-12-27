@@ -91,7 +91,6 @@ export async function bootstrap_tavern_canvas(
 
   const surface = create_shadow_root(document_, options.stylesheet ?? "");
   const locale_runtime = create_i18n();
-  // Fire-and-forget: English is bundled, and the reactive locale swaps in once the lazy zh-CN chunk resolves.
   const persisted_locale = await composition?.capabilities.settings
     .load()
     .then((snapshot) => snapshot.settings.locale)
@@ -103,7 +102,7 @@ export async function bootstrap_tavern_canvas(
       return navigator.language;
     }
   };
-  void locale_runtime.apply_locale(persisted_locale ?? "auto", host_locale());
+  await locale_runtime.apply_locale(persisted_locale ?? "auto", host_locale());
   const stop_locale_watch = composition?.capabilities.settings.subscribe((event) => {
     void locale_runtime.apply_locale(event.settings.locale, host_locale());
   });

@@ -663,7 +663,7 @@
     width: var(--iw-window-w, min(1360px, calc(100vw - 40px)));
     height: var(--iw-window-h, min(860px, calc(100dvh - 48px)));
     min-width: 640px;
-    min-height: 480px;
+    min-height: min(480px, calc(100dvh - 40px));
     transform: translate3d(var(--iw-window-x, 20px), var(--iw-window-y, 24px), 0);
     pointer-events: auto;
     z-index: var(--iw-z-shell-sticky);
@@ -943,6 +943,17 @@
     background: var(--iw-accent-soft);
     color: var(--iw-accent-text);
     border-color: color-mix(in srgb, var(--iw-accent) 22%, transparent);
+  }
+
+  .iw-art-toolbar .iw-icon-btn {
+    color: #f5f3ee;
+  }
+
+  .iw-art-toolbar .iw-icon-btn:hover:not(:disabled),
+  .iw-art-toolbar .iw-icon-btn[aria-pressed="true"] {
+    background: rgb(245 243 238 / 0.2);
+    border-color: transparent;
+    color: #ffffff;
   }
 
   .iw-icon-btn--danger:hover:not(:disabled) {
@@ -2804,17 +2815,6 @@
     line-height: 1.55;
   }
 
-  .iw-cm-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 12px;
-    font-size: 11.5px;
-    color: var(--iw-text-muted);
-    border-top: 1px solid var(--iw-hairline);
-  }
-
   /* 11. Full-Bleed Artwork Tiles, Masonry & Floating Contextual Inspector */
   .iw-art-plate {
     position: relative;
@@ -3189,6 +3189,8 @@
   /* Zoom Lightbox */
   .iw-zoom-trigger {
     display: block;
+    width: 100%;
+    height: 100%;
     padding: 0;
     border: 0;
     background: transparent;

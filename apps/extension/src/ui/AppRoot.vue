@@ -32,9 +32,12 @@ import FloatingEntry from "./experience/FloatingEntry.vue";
 import FloatingStudioWindow from "./experience/FloatingStudioWindow.vue";
 import { use_extensions_menu_entry } from "./experience/use_extensions_menu_entry.js";
 import { use_host_entry_points } from "./experience/use_host_entry_points.js";
+import { create_entry_position_store } from "./experience/entry_position_store.js";
+import { error_label } from "./error_label.js";
 import PortalProvider from "./shell/PortalProvider.vue";
 import {
   useAssetsStore,
+  useCreationStore,
   useOpeningStore,
   useProvidersStore,
   useSettingsStore,
@@ -75,6 +78,8 @@ const providers_store = useProvidersStore(active_pinia);
 const assets_store = useAssetsStore(active_pinia);
 const toast_store = useToastStore(active_pinia);
 const opening_store = useOpeningStore(active_pinia);
+const creation_store = useCreationStore(active_pinia);
+const entry_position_store = create_entry_position_store();
 
 function detect_system_color_mode(): "light" | "dark" {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -112,6 +117,7 @@ toast_store.set_deletion_formatter({
   deleted_title: deleted_text,
   undo_label: () => t("app.deletion.undo"),
   failed_title: () => t("app.deletion.failed"),
+  failure_reason: (error) => error_label(t, error),
 });
 
 const current_version = computed(() =>
@@ -245,6 +251,30 @@ watch(
   { immediate: true },
 );
 
+function save_edits(): void {
+  void creation_store.flush_all();
+  void opening_store.flush_all();
+}
+
+function finish_before_unload(): void {
+  save_edits();
+  void toast_store.flush_pending_deletions();
+}
+
+/** Phones discard hidden pages without another event, so edits are saved as soon as the page is hidden. */
+function save_when_hidden(): void {
+  if (document.visibilityState === "hidden") {
+    save_edits();
+  }
+}
+
+window.addEventListener("pagehide", finish_before_unload);
+document.addEventListener("visibilitychange", save_when_hidden);
+onBeforeUnmount(() => {
+  window.removeEventListener("pagehide", finish_before_unload);
+  document.removeEventListener("visibilitychange", save_when_hidden);
+});
+
 function select_route(route: StudioRoute): void {
   shell_store.set_route(route);
 }
@@ -377,6 +407,7 @@ const global_toasts = computed<readonly RootToastItem[]>(() =>
         <FloatingEntry
           :enabled="floating_entry_enabled && !shell_visible"
           :open-label="t('app.name')"
+          :position-store="entry_position_store"
           @open="open_studio"
         />
         <ChatLayer

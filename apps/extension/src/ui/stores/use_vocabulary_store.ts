@@ -6,6 +6,7 @@ import type {
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
+import { CodedError } from "../../modules/failure.js";
 import type {
   CommunityVocabularySourceInput,
   CustomVocabularyTag,
@@ -20,6 +21,11 @@ import { IDLE_COMMAND_STATE, type CommandState } from "../contracts/view_models.
 import { run_command, upsert_by_id } from "../controllers/studio_state.js";
 import { useDiagnosticsStore } from "./use_diagnostics_store.js";
 import { useStudioRuntimeStore } from "./studio_runtime.js";
+import { useToastStore } from "./use_toast_store.js";
+
+function sorted_by_tag(tags: readonly CustomVocabularyTag[]): readonly CustomVocabularyTag[] {
+  return [...tags].sort((left, right) => (left.tag < right.tag ? -1 : 1));
+}
 
 /**
  * Active vocabulary package, remote catalog & community Danbooru source syncing,
@@ -30,18 +36,22 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
   const installed_loading = ref(false);
   const catalog = ref<readonly VocabularyCatalogEntry[]>([]);
   const install_command = ref<CommandState<void>>(IDLE_COMMAND_STATE);
+  const installing_package_id = ref<string | null>(null);
   const install_progress = ref<VocabularyInstallProgressView | null>(null);
   const import_progress = ref<VocabularyImportProgressView | null>(null);
   const importing = ref(false);
   const syncing_source_id = ref<string | null>(null);
 
   const custom_tags = ref<readonly CustomVocabularyTag[]>([]);
+  /** Deleted tags whose deletion can still be undone. */
+  const hidden_tags = new Set<string>();
 
   const search_query = ref("");
   const search_category = ref<VocabularyCategory | undefined>(undefined);
   const search_results = ref<readonly VocabularySearchResult[]>([]);
   const next_cursor = ref<string | null>(null);
   const searching = ref(false);
+  let search_sequence = 0;
 
   async function load_installed(): Promise<InstalledVocabularyView | null> {
     const runtime = useStudioRuntimeStore();
@@ -77,18 +87,22 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
     category?: VocabularyCategory,
   ): Promise<VocabularySearchPageView> {
     const runtime = useStudioRuntimeStore();
+    search_sequence += 1;
+    const sequence = search_sequence;
     search_query.value = query;
     search_category.value = category;
     searching.value = true;
     try {
       const page = await runtime.capabilities.vocabulary.search(query, category);
-      if (!runtime.stopped) {
+      if (!runtime.stopped && sequence === search_sequence) {
         search_results.value = page.results;
         next_cursor.value = page.next_cursor;
       }
       return page;
     } finally {
-      searching.value = false;
+      if (sequence === search_sequence) {
+        searching.value = false;
+      }
     }
   }
 
@@ -98,16 +112,19 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
       return null;
     }
     const runtime = useStudioRuntimeStore();
+    const sequence = search_sequence;
     searching.value = true;
     try {
       const page = await runtime.capabilities.vocabulary.next_page(token);
-      if (!runtime.stopped) {
+      if (!runtime.stopped && sequence === search_sequence) {
         search_results.value = [...search_results.value, ...page.results];
         next_cursor.value = page.next_cursor;
       }
       return page;
     } finally {
-      searching.value = false;
+      if (sequence === search_sequence) {
+        searching.value = false;
+      }
     }
   }
 
@@ -126,6 +143,7 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
         install_command.value = next;
       },
       async () => {
+        installing_package_id.value = entry.package_id;
         install_progress.value = null;
         try {
           await runtime.capabilities.vocabulary.install(entry, (progress) => {
@@ -135,6 +153,7 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
           await load_installed();
           void useDiagnosticsStore().refresh();
         } finally {
+          installing_package_id.value = null;
           install_progress.value = null;
         }
       },
@@ -145,16 +164,20 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
     useStudioRuntimeStore().capabilities.vocabulary.cancel_install();
   }
 
-  async function sync_community_source(
-    sources: readonly CommunityVocabularySourceInput[],
+  /** One import at a time: a second one would overwrite the progress of the first. */
+  async function run_import(
+    source_id: string | null,
+    operation: (report: (progress: VocabularyImportProgressView) => void) => Promise<void>,
     on_progress?: (progress: VocabularyImportProgressView) => void,
   ): Promise<void> {
-    const runtime = useStudioRuntimeStore();
-    syncing_source_id.value = sources[0]?.id ?? null;
+    if (importing.value || install_command.value.status === "pending") {
+      throw new CodedError("vocabulary_import_busy", "Another vocabulary is being imported");
+    }
     importing.value = true;
+    syncing_source_id.value = source_id;
     import_progress.value = null;
     try {
-      await runtime.capabilities.vocabulary.sync_community_source(sources, (progress) => {
+      await operation((progress) => {
         import_progress.value = progress;
         on_progress?.(progress);
       });
@@ -166,43 +189,41 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
     }
   }
 
-  async function import_csv_or_jsonl(
+  function sync_community_source(
+    sources: readonly CommunityVocabularySourceInput[],
+    on_progress?: (progress: VocabularyImportProgressView) => void,
+  ): Promise<void> {
+    const { vocabulary } = useStudioRuntimeStore().capabilities;
+    return run_import(
+      sources[0]?.id ?? null,
+      (report) => vocabulary.sync_community_source(sources, report),
+      on_progress,
+    );
+  }
+
+  function import_csv_or_jsonl(
     file: Blob,
     mapping?: VocabularyColumnMapping,
     on_progress?: (progress: VocabularyImportProgressView) => void,
   ): Promise<void> {
-    const runtime = useStudioRuntimeStore();
-    importing.value = true;
-    import_progress.value = null;
-    try {
-      await runtime.capabilities.vocabulary.import_csv_or_jsonl(file, mapping, (progress) => {
-        import_progress.value = progress;
-        on_progress?.(progress);
-      });
-      await load_installed();
-      void useDiagnosticsStore().refresh();
-    } finally {
-      importing.value = false;
-    }
+    const { vocabulary } = useStudioRuntimeStore().capabilities;
+    return run_import(
+      null,
+      (report) => vocabulary.import_csv_or_jsonl(file, mapping, report),
+      on_progress,
+    );
   }
 
-  async function import_local_package(
+  function import_local_package(
     file: Blob,
     on_progress?: (progress: VocabularyImportProgressView) => void,
   ): Promise<void> {
-    const runtime = useStudioRuntimeStore();
-    importing.value = true;
-    import_progress.value = null;
-    try {
-      await runtime.capabilities.settings.import_vocabulary_package(file, (progress) => {
-        import_progress.value = progress;
-        on_progress?.(progress);
-      });
-      await load_installed();
-      void useDiagnosticsStore().refresh();
-    } finally {
-      importing.value = false;
-    }
+    const { settings } = useStudioRuntimeStore().capabilities;
+    return run_import(
+      null,
+      (report) => settings.import_vocabulary_package(file, report),
+      on_progress,
+    );
   }
 
   function cancel_import(): void {
@@ -213,7 +234,7 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
     const runtime = useStudioRuntimeStore();
     const list = await runtime.capabilities.vocabulary.list_custom_tags();
     if (!runtime.stopped) {
-      custom_tags.value = list;
+      custom_tags.value = list.filter((item) => !hidden_tags.has(item.tag));
     }
     return list;
   }
@@ -221,8 +242,10 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
   async function upsert_custom_tag(draft: CustomVocabularyTagDraft): Promise<CustomVocabularyTag> {
     const runtime = useStudioRuntimeStore();
     const saved = await runtime.capabilities.vocabulary.upsert_custom_tag(draft);
+    // A tag saved again while its deletion is pending must outlive that deletion.
+    hidden_tags.delete(saved.tag);
     if (!runtime.stopped) {
-      custom_tags.value = upsert_by_id(custom_tags.value, saved, (item) => item.tag);
+      custom_tags.value = sorted_by_tag(upsert_by_id(custom_tags.value, saved, (item) => item.tag));
     }
     return saved;
   }
@@ -235,11 +258,44 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
     }
   }
 
+  /** Hides the tags at once and deletes them when the undo time is over. */
+  function remove_custom_tags(tags: readonly string[]): void {
+    const runtime = useStudioRuntimeStore();
+    const removed = custom_tags.value.filter((item) => tags.includes(item.tag));
+    if (removed.length === 0) {
+      return;
+    }
+    for (const { tag } of removed) {
+      hidden_tags.add(tag);
+    }
+    custom_tags.value = custom_tags.value.filter((item) => !hidden_tags.has(item.tag));
+
+    useToastStore().defer_deletion({
+      subject: {
+        label: removed.length === 1 ? (removed[0]?.tag ?? null) : null,
+        count: removed.length,
+      },
+      commit: async () => {
+        for (const { tag } of removed) {
+          if (hidden_tags.has(tag)) {
+            await runtime.capabilities.vocabulary.delete_custom_tag(tag);
+            hidden_tags.delete(tag);
+          }
+        }
+      },
+      restore: () => {
+        const restored = removed.filter((item) => hidden_tags.delete(item.tag));
+        custom_tags.value = sorted_by_tag([...custom_tags.value, ...restored]);
+      },
+    });
+  }
+
   return {
     installed,
     installed_loading,
     catalog,
     install_command,
+    installing_package_id,
     install_progress,
     import_progress,
     importing,
@@ -265,5 +321,6 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
     load_custom_tags,
     upsert_custom_tag,
     delete_custom_tag,
+    remove_custom_tags,
   };
 });

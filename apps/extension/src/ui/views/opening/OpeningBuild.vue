@@ -17,7 +17,7 @@ import {
   Trash2,
   X,
 } from "lucide-vue-next";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { AnalysisParseError } from "../../../modules/illustration/analysis_error.js";
@@ -27,6 +27,7 @@ import {
   change_description,
   empty_state,
   plain,
+  settle_interrupted,
   type OpeningDraft,
   type OpeningEntry,
   type OpeningStepState,
@@ -47,11 +48,15 @@ import {
   SplitWorkspace,
   type CrudRailItem,
 } from "../../components/layout/index.js";
-import type { OpeningPort } from "../../contracts/opening_port.js";
+import { copy_text } from "../../clipboard.js";
+import type { OpeningLists, OpeningPort } from "../../contracts/opening_port.js";
+import { ACTIVE_CHAT_ID_KEY } from "../../contracts/portal_keys.js";
+import { error_label } from "../../error_label.js";
+import { is_composing } from "../../keyboard.js";
 import { useOpeningStore, useSettingsStore, useToastStore } from "../../stores/index.js";
 import OpeningEntryCard from "./OpeningEntryCard.vue";
 import OpeningWriteDialog from "./OpeningWriteDialog.vue";
-import { reason, type OpeningLists } from "./opening_section.js";
+import { ignore_double_click } from "./ignore_double_click.js";
 
 const props = defineProps<{
   readonly port: OpeningPort;
@@ -69,6 +74,7 @@ const { t } = useI18n();
 const opening_store = useOpeningStore();
 const settings_store = useSettingsStore();
 const toast = useToastStore();
+const active_chat_id = inject(ACTIVE_CHAT_ID_KEY, ref(null));
 
 const DESCRIPTION_MAX_LENGTH = 4000;
 
@@ -77,6 +83,9 @@ const DESCRIPTION_MAX_LENGTH = 4000;
 const draft_search = ref("");
 const detail_open = ref(true);
 const action_error = ref<string | null>(null);
+const save_error = computed(() =>
+  draft.value === null ? null : opening_store.save_error(draft.value.id),
+);
 
 if (opening_store.selected_draft_id === null && opening_store.drafts[0] !== undefined) {
   opening_store.selected_draft_id = opening_store.drafts[0].id;
@@ -137,6 +146,13 @@ function template_by_id(id: string): OpeningTemplate | undefined {
   return props.templates.find((template) => template.id === id);
 }
 
+/** Selected before it is saved, so the page shows it at once. */
+const add_draft = ignore_double_click(async (item: OpeningDraft) => {
+  opening_store.selected_draft_id = item.id;
+  detail_open.value = true;
+  await opening_store.add(item);
+});
+
 async function new_draft(): Promise<void> {
   const template = template_by_id(BUILTIN_TEMPLATE_ID) ?? props.templates[0];
   if (template === undefined) {
@@ -160,9 +176,7 @@ async function new_draft(): Promise<void> {
     use_greeting: false,
     written: {},
   };
-  await opening_store.add(item);
-  opening_store.selected_draft_id = item.id;
-  detail_open.value = true;
+  await add_draft(item);
 }
 
 async function duplicate_draft(): Promise<void> {
@@ -176,8 +190,8 @@ async function duplicate_draft(): Promise<void> {
     display_name: t("opening.draft.copy_name", { name: current.display_name }),
     created_at: new Date().toISOString(),
   };
-  await opening_store.add(copy);
-  opening_store.selected_draft_id = copy.id;
+  settle_interrupted(copy);
+  await add_draft(copy);
 }
 
 const confirm_delete = ref(false);
@@ -289,7 +303,7 @@ function toggle_worldbook(name: string): void {
 const character = ref<OpeningCharacter | null>(null);
 
 watch(
-  [() => opening_store.selected_draft_id, () => props.host],
+  [() => opening_store.selected_draft_id, () => props.host, active_chat_id],
   () => {
     character.value = props.host?.character() ?? null;
   },
@@ -352,7 +366,7 @@ function error_text(error: unknown): string {
   if (error instanceof AnalysisParseError) {
     return t("opening.errors.unparsable", { excerpt: error.excerpt });
   }
-  return t("opening.errors.failed", { reason: reason(error) });
+  return t("opening.errors.failed", { reason: error_label(t, error) });
 }
 
 function step_tag(status: string): string {
@@ -409,9 +423,15 @@ const more_open = ref(false);
 const more_focus = ref("");
 const more_input = ref<HTMLInputElement | null>(null);
 
+function submit_refine(event: KeyboardEvent): void {
+  if (!is_composing(event)) {
+    void refine();
+  }
+}
+
 async function refine(): Promise<void> {
   const item = draft.value;
-  if (item === null) {
+  if (item === null || busy.value !== null) {
     return;
   }
   const feedback = refine_feedback.value;
@@ -431,12 +451,28 @@ watch(
   () => {
     more_open.value = false;
     more_focus.value = "";
+    refine_open.value = false;
+    refine_feedback.value = "";
+    editing_message.value = false;
+    added_entry.value = null;
   },
 );
 
+function submit_more(event: KeyboardEvent): void {
+  if (!is_composing(event)) {
+    void ask_more();
+  }
+}
+
+const next_step = ignore_double_click(async () => {
+  if (draft.value !== null) {
+    await opening_store.next(props.port, draft.value);
+  }
+});
+
 async function ask_more(): Promise<void> {
   const item = draft.value;
-  if (item === null) {
+  if (item === null || busy.value !== null) {
     return;
   }
   const focus = more_focus.value;
@@ -480,7 +516,8 @@ function answer_text(selected: readonly string[], typed: string): string {
 
 /* ---------- Results & Entries ---------- */
 
-const added_entry = ref<string | null>(null);
+/** Joins the draft only when it is saved. */
+const added_entry = ref<OpeningEntry | null>(null);
 
 function save_entry(index: number, entry: OpeningEntry): void {
   edit((item) => {
@@ -490,7 +527,6 @@ function save_entry(index: number, entry: OpeningEntry): void {
       entries[position] = entry;
     }
   });
-  added_entry.value = null;
 }
 
 function remove_entry(index: number, id: string): void {
@@ -498,12 +534,10 @@ function remove_entry(index: number, id: string): void {
   const entries = draft.value?.states[index]?.entries ?? [];
   const position = entries.findIndex((entry) => entry.id === id);
   const removed = entries[position];
-  if (item_id !== undefined && removed !== undefined && added_entry.value !== id) {
+  if (item_id !== undefined && removed !== undefined) {
     const snapshot = plain(removed);
     toast.defer_deletion({
       subject: { label: removed.title, count: 1 },
-      undo_label: t("app.deletion.undo"),
-      failure_title: t("app.deletion.failed"),
       commit: () => Promise.resolve(),
       restore: () => {
         const owner = opening_store.draft(item_id);
@@ -526,25 +560,21 @@ function remove_entry(index: number, id: string): void {
   });
 }
 
-function add_entry(index: number): void {
-  const id = crypto.randomUUID();
-  edit((item) => {
-    item.states[index]?.entries.push({
-      id,
-      title: t("opening.entry.new_title"),
-      constant: false,
-      keys: [],
-      content: "",
-    });
-  });
-  added_entry.value = id;
+function add_entry(): void {
+  added_entry.value = {
+    id: crypto.randomUUID(),
+    title: t("opening.entry.new_title"),
+    constant: false,
+    keys: [],
+    content: "",
+  };
 }
 
-function cancel_added(index: number, id: string): void {
-  if (added_entry.value === id) {
-    remove_entry(index, id);
-    added_entry.value = null;
-  }
+function save_added(index: number, entry: OpeningEntry): void {
+  edit((item) => {
+    item.states[index]?.entries.push(entry);
+  });
+  added_entry.value = null;
 }
 
 const editing_message = ref(false);
@@ -581,15 +611,21 @@ const default_depth = computed(
 );
 
 const write_open = ref(false);
-const output_note = ref<string | null>(null);
 
 function written(book: string, snapshot: WrittenEntry[]): void {
   edit((item) => {
     item.written = { ...item.written, [book]: snapshot };
   });
-  output_note.value = t("opening.output.book_written", { book });
+}
+
+function write_finished(book: string): void {
   toast.success(t("opening.output.book_written", { book }));
   emit("refresh-lists");
+}
+
+function open_write(): void {
+  action_error.value = null;
+  write_open.value = true;
 }
 
 const append_open = ref(false);
@@ -598,17 +634,17 @@ const chat_name = computed(() => (append_open.value ? (props.host?.chat_name() ?
 
 async function append(): Promise<void> {
   const text = message.value;
-  if (props.host === null || text === null) {
+  if (props.host === null || text === null || appending.value) {
     return;
   }
+  action_error.value = null;
   appending.value = true;
   try {
     await props.host.append_character_message(text.speaker, text.text);
     append_open.value = false;
-    output_note.value = t("opening.output.message_added");
     toast.success(t("opening.output.message_added"));
   } catch (error) {
-    action_error.value = t("opening.errors.failed", { reason: reason(error) });
+    action_error.value = t("opening.output.append_failed", { reason: error_label(t, error) });
     append_open.value = false;
   } finally {
     appending.value = false;
@@ -627,12 +663,12 @@ function markdown(): string {
 }
 
 async function copy_markdown(): Promise<void> {
+  action_error.value = null;
   try {
-    await navigator.clipboard.writeText(markdown());
-    output_note.value = t("opening.output.copied");
+    await copy_text(markdown());
     toast.success(t("opening.output.copied"));
   } catch (error) {
-    action_error.value = t("opening.errors.failed", { reason: reason(error) });
+    action_error.value = error_label(t, error);
   }
 }
 
@@ -651,8 +687,6 @@ watch(
   () => opening_store.selected_draft_id,
   () => {
     action_error.value = null;
-    output_note.value = null;
-    editing_message.value = false;
     editing_description.value = false;
   },
 );
@@ -681,7 +715,7 @@ function dot_color_class(status: string): string {
         :search-query="draft_search"
         :search-placeholder="t('opening.draft.search_placeholder')"
         :new-label="t('opening.draft.new')"
-        :empty-text="t('opening.empty_hint')"
+        :empty-text="t('opening.draft.list_empty')"
         @update:search-query="draft_search = $event"
         @select="select_draft"
         @create="() => void new_draft()"
@@ -717,8 +751,8 @@ function dot_color_class(status: string): string {
       <p v-if="hostError !== null" class="iw-field-error m-0">
         {{ t("opening.errors.host", { reason: hostError }) }}
       </p>
-      <p v-if="opening_store.save_error !== null" class="iw-field-error m-0" role="alert">
-        {{ t("opening.errors.save", { reason: opening_store.save_error }) }}
+      <p v-if="save_error !== null" class="iw-field-error m-0" role="alert">
+        {{ t("opening.errors.save", { reason: error_label(t, save_error) }) }}
       </p>
       <p v-if="action_error !== null" class="iw-field-error m-0" role="alert">
         {{ action_error }}
@@ -939,7 +973,7 @@ function dot_color_class(status: string): string {
               variant="primary"
               size="sm"
               :disabled="busy !== null"
-              @click="write_open = true"
+              @click="open_write"
             />
             <AppButton
               :icon="Copy"
@@ -1127,14 +1161,6 @@ function dot_color_class(status: string): string {
               role="alert"
             >
               <span class="iw-field-error">{{ error_text(flow_error) }}</span>
-              <AppButton
-                v-if="state.status === 'asking' && state.question === null"
-                :icon="RefreshCw"
-                :label="t('opening.status.retry')"
-                variant="soft"
-                size="xs"
-                @click="() => void opening_store.run_step(port, draft!, draft!.current)"
-              />
             </div>
 
             <!-- Interactive Q&A Choice Cards -->
@@ -1233,7 +1259,7 @@ function dot_color_class(status: string): string {
                       maxlength="500"
                       :aria-describedby="describedBy"
                       :placeholder="t('opening.ask.refine_placeholder')"
-                      @keydown.enter="() => void refine()"
+                      @keydown.enter="submit_refine"
                     />
                   </template>
                 </FieldGroup>
@@ -1317,8 +1343,8 @@ function dot_color_class(status: string): string {
                   :label="t('opening.entry.add')"
                   variant="soft"
                   size="sm"
-                  :disabled="busy !== null"
-                  @click="add_entry(draft.current)"
+                  :disabled="busy !== null || added_entry !== null"
+                  @click="add_entry"
                 />
               </template>
 
@@ -1328,7 +1354,6 @@ function dot_color_class(status: string): string {
                     v-for="entry in state.entries"
                     :key="entry.id"
                     :entry="entry"
-                    :editing="entry.id === added_entry"
                     :rewriting="busy?.kind === 'rewrite' && busy.entry_id === entry.id"
                     :disabled="busy !== null"
                     @save="(next) => save_entry(draft!.current, next)"
@@ -1336,7 +1361,16 @@ function dot_color_class(status: string): string {
                     @rewrite="
                       () => void opening_store.rewrite_entry(port, draft!, draft!.current, entry)
                     "
-                    @cancel="cancel_added(draft.current, entry.id)"
+                  />
+                  <OpeningEntryCard
+                    v-if="added_entry !== null"
+                    :key="added_entry.id"
+                    :entry="added_entry"
+                    editing
+                    :rewriting="false"
+                    :disabled="busy !== null"
+                    @save="(entry) => save_added(draft!.current, entry)"
+                    @cancel="added_entry = null"
                   />
                 </div>
               </template>
@@ -1359,6 +1393,7 @@ function dot_color_class(status: string): string {
                         :id="fieldId"
                         v-model="message_text"
                         class="iw-textarea !min-h-[140px]"
+                        maxlength="20000"
                       />
                     </template>
                   </FieldGroup>
@@ -1413,7 +1448,7 @@ function dot_color_class(status: string): string {
                       maxlength="500"
                       :aria-describedby="describedBy"
                       :placeholder="t('opening.steps.ask_more_placeholder')"
-                      @keydown.enter="() => void ask_more()"
+                      @keydown.enter="submit_more"
                     />
                   </template>
                 </FieldGroup>
@@ -1462,7 +1497,7 @@ function dot_color_class(status: string): string {
                     variant="primary"
                     size="sm"
                     :disabled="busy !== null"
-                    @click="() => void opening_store.next(port, draft!)"
+                    @click="() => void next_step()"
                   />
                 </div>
               </template>
@@ -1484,7 +1519,7 @@ function dot_color_class(status: string): string {
                     variant="primary"
                     size="sm"
                     :disabled="host === null || all_entries.length === 0 || busy !== null"
-                    @click="write_open = true"
+                    @click="open_write"
                   />
                 </SectionCard>
 
@@ -1526,7 +1561,6 @@ function dot_color_class(status: string): string {
                   </div>
                 </SectionCard>
               </div>
-              <p v-if="output_note !== null" class="iw-hint m-0" role="status">{{ output_note }}</p>
             </template>
           </div>
 
@@ -1623,6 +1657,8 @@ function dot_color_class(status: string): string {
       :lists="lists"
       :written="draft.written"
       @written="written"
+      @finished="write_finished"
+      @refresh-lists="emit('refresh-lists')"
     />
 
     <ConfirmDialog

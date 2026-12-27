@@ -1,7 +1,9 @@
 import { computed, inject, ref, type ComputedRef } from "vue";
 
+import type { Uuid } from "@tavern-canvas/contracts";
 import { ACTIVE_CHAT_ID_KEY } from "../../contracts/portal_keys.js";
 import type { AssetRecordSummary } from "../../contracts/ui_capabilities.js";
+import type { StudioController } from "../../controllers/studio_controller.js";
 
 export type ChatScopeFilter = "all" | "global" | "chat";
 
@@ -40,4 +42,24 @@ export function use_chat_scope(
     });
   });
   return { active_chat_id, visible };
+}
+
+/** Binds each entry to its chat, or to every chat for `""`, keeping the rest as it is stored now. */
+export async function bind_to_chats(
+  controller: StudioController,
+  category: "character" | "outfit",
+  chats: ReadonlyMap<Uuid, string>,
+): Promise<void> {
+  for (const [id, chat_id] of chats) {
+    const record = controller.state.assets.records[category].find((entry) => entry.id === id);
+    if (record !== undefined) {
+      await controller.save_asset(category, {
+        id,
+        category,
+        record_key: record.record_key,
+        display_name: record.display_name,
+        payload: { ...record.payload, chat_id },
+      });
+    }
+  }
 }

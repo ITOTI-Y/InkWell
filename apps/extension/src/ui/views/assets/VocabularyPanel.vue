@@ -6,6 +6,7 @@ import type {
 } from "@tavern-canvas/contracts";
 import {
   BookOpen,
+  Check,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -16,14 +17,18 @@ import {
   Search,
   Trash2,
 } from "lucide-vue-next";
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { copy_text } from "../../clipboard.js";
 import AppButton from "../../components/AppButton.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import AppInput from "../../components/AppInput.vue";
 import AppSelect, { type AppSelectOption } from "../../components/AppSelect.vue";
+import ConfirmDialog from "../../components/ConfirmDialog.vue";
+import FieldGroup from "../../components/FieldGroup.vue";
 import StateSurface from "../../components/StateSurface.vue";
+import { drop_undefined } from "../../components/_prop_utils.js";
 import {
   CrudRail,
   PageHeader,
@@ -37,6 +42,8 @@ import type {
 } from "../../contracts/ui_capabilities.js";
 import type { CommandState, UiFailure } from "../../contracts/view_models.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
+import { DISCARD_HOST_KEY } from "./discard_guard.js";
 import { try_toast_store, try_vocabulary_store } from "./store_helpers.js";
 
 /** Catalog entries matching /nsfw|adult|explicit/ are opt-in: hidden behind a collapsed disclosure and never preselected. */
@@ -50,6 +57,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const vocabulary_store = try_vocabulary_store();
 
 function failure_message(code: string, install: boolean): string {
   switch (code) {
@@ -60,13 +68,23 @@ function failure_message(code: string, install: boolean): string {
     case "catalog_not_found":
       return t("assets.vocabulary.failures.catalog_not_found");
     case "not_exposed":
+    case "catalog_token_unreadable":
       return t("assets.vocabulary.failures.not_exposed");
     case "manifest_fetch_failed":
       return t("assets.vocabulary.failures.manifest_fetch_failed");
+    case "catalog_fetch_failed":
+      return t("assets.vocabulary.failures.catalog_fetch_failed");
+    case "catalog_invalid":
+      return t("assets.vocabulary.failures.catalog_invalid");
+    case "manifest_hash_mismatch":
+    case "package_id_mismatch":
+    case "data_version_mismatch":
+    case "package_invalid":
+      return t("assets.vocabulary.failures.package_invalid");
     default:
       return install
-        ? t("assets.vocabulary.install_failed_code", { code })
-        : t("assets.vocabulary.catalog_failed_code", { code });
+        ? t("assets.vocabulary.install_failed", { reason: error_label(t, code) })
+        : t("assets.vocabulary.catalog_failed", { reason: error_label(t, code) });
   }
 }
 
@@ -90,6 +108,16 @@ async function load_installed(): Promise<void> {
   }
 }
 
+/** An import started elsewhere, or before this panel was opened, also changes the vocabulary. */
+watch(
+  () => vocabulary_store?.installed ?? null,
+  (view) => {
+    if (view !== null) {
+      installed.value = { status: "ready", package: view };
+    }
+  },
+);
+
 /* ---------- Custom Tag & Translation Override CRUD ---------- */
 
 const local_custom_tags = ref<readonly CustomVocabularyTag[]>([]);
@@ -103,20 +131,57 @@ const form_aliases = ref("");
 const form_notes = ref("");
 const form_saving = ref(false);
 const form_error = ref<string | null>(null);
+const tag_error = ref<string | null>(null);
+const zh_error = ref<string | null>(null);
 const selected_custom_tag = ref<string | null>(null);
+const pending_action = ref<(() => void) | null>(null);
 
-const custom_tags = computed<readonly CustomVocabularyTag[]>(() => {
-  const store = try_vocabulary_store();
-  return store !== null ? store.custom_tags : local_custom_tags.value;
-});
+function form_snapshot(): string {
+  return JSON.stringify([
+    form_tag.value,
+    form_zh.value,
+    form_category.value,
+    form_aliases.value,
+    form_notes.value,
+  ]);
+}
+
+const form_baseline = ref(form_snapshot());
+
+function begin_form(): void {
+  form_error.value = null;
+  tag_error.value = null;
+  zh_error.value = null;
+  form_baseline.value = form_snapshot();
+}
+
+/** Runs an action that replaces the form, asking first when that would lose edits. */
+function leave_form(action: () => void): void {
+  if (form_snapshot() === form_baseline.value) {
+    action();
+  } else {
+    pending_action.value = action;
+  }
+}
+
+const discard_host = inject(DISCARD_HOST_KEY, null);
+if (discard_host !== null) {
+  onBeforeUnmount(discard_host.attach(leave_form));
+}
+
+function confirm_discard(): void {
+  const action = pending_action.value;
+  pending_action.value = null;
+  action?.();
+}
+
+const custom_tags = computed<readonly CustomVocabularyTag[]>(
+  () => vocabulary_store?.custom_tags ?? local_custom_tags.value,
+);
 
 async function load_custom_tags(): Promise<void> {
-  const store = try_vocabulary_store();
-  if (store === null) {
-    return;
-  }
   try {
-    await store.load_custom_tags();
+    await vocabulary_store?.load_custom_tags();
   } catch {
     // Capability may be unavailable in standalone harnesses; custom list remains empty.
   }
@@ -149,7 +214,9 @@ const custom_rail_items = computed<readonly CrudRailItem[]>(() =>
 );
 
 const checked_tag_list = computed(() =>
-  custom_tags.value.filter((entry) => checked_tags.has(entry.tag)).map((entry) => entry.tag),
+  filtered_custom_tags.value
+    .filter((entry) => checked_tags.has(entry.tag))
+    .map((entry) => entry.tag),
 );
 
 function toggle_check_tag(id: string, value: boolean): void {
@@ -160,7 +227,7 @@ function toggle_check_tag(id: string, value: boolean): void {
   }
 }
 
-function start_new_custom_tag(): void {
+function reset_form(): void {
   selected_custom_tag.value = null;
   form_mode.value = "create";
   form_tag.value = "";
@@ -168,11 +235,27 @@ function start_new_custom_tag(): void {
   form_category.value = "general";
   form_aliases.value = "";
   form_notes.value = "";
-  form_error.value = null;
-  detail_open.value = true;
+  begin_form();
+}
+
+function start_new_custom_tag(): void {
+  leave_form(() => {
+    reset_form();
+    detail_open.value = true;
+  });
 }
 
 function select_custom_tag(tag: string): void {
+  if (tag === selected_custom_tag.value && form_mode.value === "edit") {
+    detail_open.value = true;
+    return;
+  }
+  leave_form(() => {
+    open_custom_tag(tag);
+  });
+}
+
+function open_custom_tag(tag: string): void {
   const found = custom_tags.value.find((entry) => entry.tag === tag);
   if (found === undefined) {
     return;
@@ -184,11 +267,11 @@ function select_custom_tag(tag: string): void {
   form_category.value = found.category || "general";
   form_aliases.value = found.aliases.join(", ");
   form_notes.value = found.notes;
-  form_error.value = null;
+  begin_form();
   detail_open.value = true;
 }
 
-function start_override_result(result: VocabularySearchResult): void {
+function open_override(result: VocabularySearchResult): void {
   const existing = custom_tags.value.find(
     (entry) => entry.tag.toLowerCase() === result.display_text.toLowerCase(),
   );
@@ -199,19 +282,25 @@ function start_override_result(result: VocabularySearchResult): void {
   form_category.value = result.category || existing?.category || "general";
   form_aliases.value = existing ? existing.aliases.join(", ") : "";
   form_notes.value = existing?.notes ?? "";
-  form_error.value = null;
+  begin_form();
   detail_open.value = true;
 }
 
 async function save_custom_tag(): Promise<void> {
   const tag = form_tag.value.trim();
   const zh = form_zh.value.trim();
-  if (tag === "" || zh === "") {
-    form_error.value = t("errors.validation_required");
+  const previous = selected_custom_tag.value;
+  tag_error.value = tag === "" ? t("errors.validation_required") : null;
+  zh_error.value = zh === "" ? t("errors.validation_required") : null;
+  if (tag !== previous && custom_tags.value.some((entry) => entry.tag === tag)) {
+    tag_error.value = t("assets.vocabulary.custom_exists", { tag });
+  }
+  form_error.value = null;
+  if (tag_error.value !== null || zh_error.value !== null) {
     return;
   }
   form_saving.value = true;
-  form_error.value = null;
+  const submitted = form_snapshot();
   const aliases = form_aliases.value
     .split(/[,，]/u)
     .map((part) => part.trim())
@@ -224,9 +313,11 @@ async function save_custom_tag(): Promise<void> {
     notes: form_notes.value.trim(),
   };
   try {
-    const store = try_vocabulary_store();
-    if (store !== null) {
-      await store.upsert_custom_tag(draft);
+    if (vocabulary_store !== null) {
+      await vocabulary_store.upsert_custom_tag(draft);
+      if (previous !== null && previous !== tag) {
+        await vocabulary_store.delete_custom_tag(previous);
+      }
     } else {
       const next_entry: CustomVocabularyTag = {
         ...draft,
@@ -234,73 +325,36 @@ async function save_custom_tag(): Promise<void> {
       };
       local_custom_tags.value = [
         next_entry,
-        ...local_custom_tags.value.filter((item) => item.tag !== tag),
+        ...local_custom_tags.value.filter((item) => item.tag !== tag && item.tag !== previous),
       ];
     }
-    selected_custom_tag.value = tag;
-    form_mode.value = "edit";
+    if (selected_custom_tag.value === previous) {
+      selected_custom_tag.value = tag;
+      form_mode.value = "edit";
+      form_baseline.value = submitted;
+    }
     try_toast_store()?.success(t("assets.vocabulary.custom_saved_toast", { tag }));
     if (search_query.value.trim() !== "") {
       await run_search();
     }
   } catch (cause) {
-    form_error.value = cause instanceof Error ? cause.message : String(cause);
+    form_error.value = error_label(t, cause);
   } finally {
     form_saving.value = false;
   }
 }
 
-async function delete_custom_tags(tags: readonly string[]): Promise<void> {
-  if (tags.length === 0) {
-    return;
+function delete_custom_tags(tags: readonly string[]): void {
+  if (vocabulary_store !== null) {
+    vocabulary_store.remove_custom_tags(tags);
+  } else {
+    local_custom_tags.value = local_custom_tags.value.filter((item) => !tags.includes(item.tag));
   }
-  const snapshots = custom_tags.value.filter((entry) => tags.includes(entry.tag));
-  const store = try_vocabulary_store();
   for (const tag of tags) {
-    if (store !== null) {
-      await store.delete_custom_tag(tag);
-    } else {
-      local_custom_tags.value = local_custom_tags.value.filter((item) => item.tag !== tag);
-    }
     checked_tags.delete(tag);
-    if (selected_custom_tag.value === tag) {
-      start_new_custom_tag();
-    }
   }
-  const toast = try_toast_store();
-  if (toast !== null) {
-    const title =
-      tags.length === 1 && tags[0] !== undefined
-        ? t("assets.vocabulary.custom_deleted_toast", { tag: tags[0] })
-        : t("app.deletion.deleted_count", { n: tags.length });
-    toast.push({
-      title,
-      tone: "warning",
-      action: {
-        label: t("app.deletion.undo"),
-        on_click: async () => {
-          for (const entry of snapshots) {
-            if (store !== null) {
-              await store.upsert_custom_tag({
-                tag: entry.tag,
-                category: entry.category,
-                zh: entry.zh,
-                aliases: entry.aliases,
-                notes: entry.notes,
-              });
-            } else {
-              local_custom_tags.value = [entry, ...local_custom_tags.value];
-            }
-          }
-          if (search_query.value.trim() !== "") {
-            await run_search();
-          }
-        },
-      },
-    });
-  }
-  if (search_query.value.trim() !== "") {
-    await run_search();
+  if (selected_custom_tag.value !== null && tags.includes(selected_custom_tag.value)) {
+    reset_form();
   }
 }
 
@@ -340,32 +394,42 @@ const next_cursor = ref<string | null>(null);
 const searching = ref(false);
 const search_failed = ref(false);
 const loading_more = ref(false);
+let search_sequence = 0;
 const copied_record_id = ref<number | null>(null);
 let debounce_handle: ReturnType<typeof setTimeout> | null = null;
 
 async function run_search(): Promise<void> {
+  search_sequence += 1;
+  const sequence = search_sequence;
   const query = search_query.value.trim();
+  search_failed.value = false;
   if (query === "") {
     search_results.value = [];
     next_cursor.value = null;
+    searching.value = false;
     return;
   }
   searching.value = true;
-  search_failed.value = false;
   try {
     const category = active_category.value === "all" ? undefined : active_category.value;
     const page =
       category === undefined
         ? await props.controller.search_vocabulary(query)
         : await props.controller.search_vocabulary(query, category);
-    search_results.value = page.results;
-    next_cursor.value = page.next_cursor;
+    if (sequence === search_sequence) {
+      search_results.value = page.results;
+      next_cursor.value = page.next_cursor;
+    }
   } catch {
-    search_results.value = [];
-    next_cursor.value = null;
-    search_failed.value = true;
+    if (sequence === search_sequence) {
+      search_results.value = [];
+      next_cursor.value = null;
+      search_failed.value = true;
+    }
   } finally {
-    searching.value = false;
+    if (sequence === search_sequence) {
+      searching.value = false;
+    }
   }
 }
 
@@ -373,11 +437,18 @@ async function load_more(): Promise<void> {
   if (next_cursor.value === null) {
     return;
   }
+  const sequence = search_sequence;
   loading_more.value = true;
   try {
     const page = await props.controller.load_more_vocabulary(next_cursor.value);
-    search_results.value = [...search_results.value, ...page.results];
-    next_cursor.value = page.next_cursor;
+    if (sequence === search_sequence) {
+      search_results.value = [...search_results.value, ...page.results];
+      next_cursor.value = page.next_cursor;
+    }
+  } catch (error) {
+    if (sequence === search_sequence) {
+      try_toast_store()?.error(error_label(t, error));
+    }
   } finally {
     loading_more.value = false;
   }
@@ -400,7 +471,12 @@ function select_category_chip(category_id: string): void {
 }
 
 async function copy_result(result: VocabularySearchResult): Promise<void> {
-  await navigator.clipboard.writeText(result.display_text);
+  try {
+    await copy_text(result.display_text);
+  } catch (error) {
+    try_toast_store()?.error(error_label(t, error));
+    return;
+  }
   copied_record_id.value = result.record_id;
   setTimeout(() => {
     if (copied_record_id.value === result.record_id) {
@@ -437,11 +513,12 @@ function entry_name(entry: VocabularyCatalogEntry): string {
   return props.locale === "zh-CN" ? entry.display_name["zh-CN"] : entry.display_name.en;
 }
 
-const installing_package_id = ref<string | null>(null);
-const install_progress_label = ref<string | null>(null);
+const import_busy = computed(
+  () => props.installCommand.status === "pending" || vocabulary_store?.importing === true,
+);
 
-function progress_label(progress: { readonly phase: string }): string {
-  switch (progress.phase) {
+const install_progress_label = computed(() => {
+  switch (vocabulary_store?.install_progress?.phase) {
     case "verifying_catalog_manifest":
       return t("assets.vocabulary.progress_verifying_catalog_manifest");
     case "downloading":
@@ -451,21 +528,12 @@ function progress_label(progress: { readonly phase: string }): string {
     case "installing":
       return t("assets.vocabulary.progress_installing");
     default:
-      return "";
+      return null;
   }
-}
+});
 
 async function install(entry: VocabularyCatalogEntry): Promise<void> {
-  if (installing_package_id.value !== null) {
-    return;
-  }
-  installing_package_id.value = entry.package_id;
-  install_progress_label.value = null;
-  await props.controller.install_vocabulary_package(entry, (progress) => {
-    install_progress_label.value = progress_label(progress);
-  });
-  installing_package_id.value = null;
-  install_progress_label.value = null;
+  await props.controller.install_vocabulary_package(entry);
   if (props.controller.state.assets.vocabulary_install_command.status === "success") {
     search_results.value = [];
     next_cursor.value = null;
@@ -546,7 +614,7 @@ onBeforeUnmount(() => {
             :icon="Trash2"
             variant="destructive"
             size="xs"
-            @click="() => void delete_custom_tags(checked_tag_list)"
+            @click="delete_custom_tags(checked_tag_list)"
           />
         </template>
 
@@ -560,7 +628,7 @@ onBeforeUnmount(() => {
 
     <div class="iw-main-inner">
       <PageHeader :title="t('assets.tabs.vocabulary')">
-        <template #actions>
+        <template v-if="selected_custom_tag !== null" #actions>
           <AppButton
             :label="t('assets.vocabulary.custom_add_action')"
             :icon="Plus"
@@ -602,31 +670,33 @@ onBeforeUnmount(() => {
       <!-- Custom Tag & Translation Override CRUD -->
       <SectionCard :title="form_title">
         <div class="iw-grid-3">
-          <div class="iw-field">
-            <label class="iw-label" for="vocab-custom-tag-input">{{
-              t("assets.vocabulary.custom_tag_label")
-            }}</label>
-            <AppInput
-              id="vocab-custom-tag-input"
-              v-model="form_tag"
-              :placeholder="t('assets.vocabulary.custom_tag_placeholder')"
-              :readonly="form_mode === 'override'"
-              class="iw-mono"
-              data-testid="vocab-custom-tag"
-            />
-          </div>
+          <FieldGroup :label="t('assets.vocabulary.custom_tag_label')" :error="tag_error" required>
+            <template #default="{ fieldId, describedBy, invalid }">
+              <AppInput
+                :id="fieldId"
+                v-model="form_tag"
+                :placeholder="t('assets.vocabulary.custom_tag_placeholder')"
+                :readonly="form_mode === 'override'"
+                :invalid="invalid"
+                v-bind="drop_undefined({ describedBy })"
+                class="iw-mono"
+                data-testid="vocab-custom-tag"
+              />
+            </template>
+          </FieldGroup>
 
-          <div class="iw-field">
-            <label class="iw-label" for="vocab-custom-zh-input">{{
-              t("assets.vocabulary.custom_zh_label")
-            }}</label>
-            <AppInput
-              id="vocab-custom-zh-input"
-              v-model="form_zh"
-              :placeholder="t('assets.vocabulary.custom_zh_placeholder')"
-              data-testid="vocab-custom-zh"
-            />
-          </div>
+          <FieldGroup :label="t('assets.vocabulary.custom_zh_label')" :error="zh_error" required>
+            <template #default="{ fieldId, describedBy, invalid }">
+              <AppInput
+                :id="fieldId"
+                v-model="form_zh"
+                :placeholder="t('assets.vocabulary.custom_zh_placeholder')"
+                :invalid="invalid"
+                v-bind="drop_undefined({ describedBy })"
+                data-testid="vocab-custom-zh"
+              />
+            </template>
+          </FieldGroup>
 
           <div class="iw-field">
             <label class="iw-label" for="vocab-custom-cat-select">{{
@@ -669,12 +739,12 @@ onBeforeUnmount(() => {
               variant="destructive"
               size="sm"
               data-testid="vocab-custom-delete"
-              @click="() => void delete_custom_tags([selected_custom_tag!])"
+              @click="delete_custom_tags([selected_custom_tag])"
             />
           </div>
           <AppButton
             :label="t('assets.vocabulary.custom_save_action')"
-            :icon="RefreshCw"
+            :icon="Check"
             variant="primary"
             size="sm"
             :pending="form_saving"
@@ -752,7 +822,7 @@ onBeforeUnmount(() => {
                         :icon="Pencil"
                         variant="soft"
                         size="xs"
-                        @click="start_override_result(result)"
+                        @click="leave_form(() => open_override(result))"
                       />
                     </div>
                   </td>
@@ -764,7 +834,7 @@ onBeforeUnmount(() => {
 
         <div v-if="next_cursor !== null" class="flex justify-center">
           <AppButton
-            :label="t('common.actions.next')"
+            :label="t('assets.vocabulary.load_more_action')"
             variant="secondary"
             size="sm"
             :pending="loading_more"
@@ -794,6 +864,16 @@ onBeforeUnmount(() => {
           "
           min-height="80px"
         >
+          <template v-if="catalogFailure !== null" #action>
+            <AppButton
+              :label="t('assets.vocabulary.update_action')"
+              :icon="RefreshCw"
+              variant="secondary"
+              size="sm"
+              data-testid="vocabulary-retry-updates"
+              @click="check_updates"
+            />
+          </template>
           <div class="iw-stack iw-stack--xs">
             <div
               v-for="entry in standard_entries"
@@ -815,18 +895,19 @@ onBeforeUnmount(() => {
                 :icon="Download"
                 variant="primary"
                 size="sm"
-                :pending="installing_package_id === entry.package_id"
+                :pending="vocabulary_store?.installing_package_id === entry.package_id"
+                :disabled="import_busy"
                 @click="() => void install(entry)"
               />
             </div>
           </div>
         </StateSurface>
 
-        <p
-          v-if="installing_package_id !== null && install_progress_label !== null"
-          class="iw-hint m-0"
-        >
+        <p v-if="install_progress_label !== null" class="iw-hint m-0">
           {{ install_progress_label }}
+        </p>
+        <p v-else-if="vocabulary_store?.importing" class="iw-hint m-0">
+          {{ t("errors.vocabulary_import_busy") }}
         </p>
         <p
           v-if="installCommand.status === 'error'"
@@ -869,7 +950,8 @@ onBeforeUnmount(() => {
                 :icon="Download"
                 variant="destructive"
                 size="sm"
-                :pending="installing_package_id === entry.package_id"
+                :pending="vocabulary_store?.installing_package_id === entry.package_id"
+                :disabled="import_busy"
                 @click="() => void install(entry)"
               />
             </div>
@@ -878,4 +960,14 @@ onBeforeUnmount(() => {
       </SectionCard>
     </div>
   </SplitWorkspace>
+
+  <ConfirmDialog
+    :open="pending_action !== null"
+    :title="t('confirmations.discard_unsaved.title')"
+    :description="t('confirmations.discard_unsaved.description')"
+    :confirm-label="t('confirmations.discard_unsaved.discard_action')"
+    :cancel-label="t('confirmations.discard_unsaved.stay_action')"
+    @update:open="(open) => (pending_action = open ? pending_action : null)"
+    @confirm="confirm_discard"
+  />
 </template>

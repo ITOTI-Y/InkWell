@@ -14,6 +14,7 @@ import {
 import { read_mapped_workflow, to_adapter_workflow } from "../modules/comfyui/workflow_mapping.js";
 import type { ImageStorePort } from "../modules/media/media_command_service.js";
 import { read_payload } from "./capabilities/_records.js";
+import { CodedError } from "../modules/failure.js";
 
 /** Longest side of a gallery or library thumbnail, in pixels. */
 const THUMBNAIL_EDGE = 384;
@@ -32,7 +33,7 @@ export async function make_webp_thumbnail(
   const context = canvas.getContext("2d");
   if (context === null) {
     bitmap.close();
-    throw new Error("This browser cannot draw thumbnails");
+    throw new CodedError("browser_unsupported", "This browser cannot draw thumbnails");
   }
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
@@ -77,14 +78,17 @@ export function create_asset_reader(
     async read(asset_id) {
       const record = await records.get(namespace(), asset_id);
       if (record === null) {
-        throw new Error(`Source asset ${asset_id} is not in the image store`);
+        throw new CodedError("image_missing", `Source asset ${asset_id} is not in the image store`);
       }
       const bytes = await read_image_bytes(database, record.sha256);
       if (bytes === null) {
-        throw new Error(`Source asset ${asset_id} has no stored bytes`);
+        throw new CodedError("image_missing", `Source asset ${asset_id} has no stored bytes`);
       }
       if (record.media_type === "video/mp4") {
-        throw new Error(`Source asset ${asset_id} is a video and cannot be a provider input`);
+        throw new CodedError(
+          "video_not_supported",
+          `Source asset ${asset_id} is a video and cannot be a provider input`,
+        );
       }
       return { asset_id, media_type: record.media_type, bytes };
     },

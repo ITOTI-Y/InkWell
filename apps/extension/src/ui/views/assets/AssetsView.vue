@@ -10,10 +10,11 @@ import {
   Users,
   Workflow,
 } from "lucide-vue-next";
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppTabs, { type AppTabItem } from "../../components/AppTabs.vue";
+import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import { ACTIVE_CHAT_ID_KEY } from "../../contracts/portal_keys.js";
 import type { AssetCategory } from "../../contracts/ui_capabilities.js";
 import type { LibraryCategory, StudioState } from "../../contracts/view_models.js";
@@ -21,9 +22,15 @@ import type { StudioController } from "../../controllers/studio_controller.js";
 import PromptTagPresetPanel from "../prompt/PromptTagPresetPanel.vue";
 import PromptView from "../prompt/PromptView.vue";
 import CharacterPanel from "./CharacterPanel.vue";
+import { DISCARD_HOST_KEY, PAGE_GUARD_KEY, type PanelGuard } from "./discard_guard.js";
 import LoraPanel from "./LoraPanel.vue";
 import OutfitPanel from "./OutfitPanel.vue";
-import { try_assets_store, try_toast_store, try_vocabulary_store } from "./store_helpers.js";
+import {
+  report_failure,
+  try_assets_store,
+  try_toast_store,
+  try_vocabulary_store,
+} from "./store_helpers.js";
 import VibePanel from "./VibePanel.vue";
 import VocabularyPanel from "./VocabularyPanel.vue";
 import WorkflowPanel from "./WorkflowPanel.vue";
@@ -65,22 +72,73 @@ const active_tab = ref<LibraryCategory>(resolve_initial_tab());
 const show_all_chats = ref(false);
 const active_chat_id = inject(ACTIVE_CHAT_ID_KEY, ref(null));
 
+const discard_action = shallowRef<(() => void) | null>(null);
+let panel_guard: PanelGuard | null = null;
+
+provide(DISCARD_HOST_KEY, {
+  ask(action) {
+    discard_action.value = action;
+  },
+  attach(guard) {
+    panel_guard = guard;
+    return () => {
+      if (panel_guard === guard) {
+        panel_guard = null;
+      }
+    };
+  },
+});
+
+function leave_panel(action: () => void): void {
+  if (panel_guard === null) {
+    action();
+  } else {
+    panel_guard(action);
+  }
+}
+
+const attach_to_window = inject(PAGE_GUARD_KEY, null);
+if (attach_to_window !== null) {
+  onBeforeUnmount(attach_to_window(leave_panel));
+}
+
+function confirm_discard(): void {
+  const action = discard_action.value;
+  discard_action.value = null;
+  action?.();
+}
+
+function keep_editing(): void {
+  discard_action.value = null;
+  try_assets_store()?.set_active_tab(active_tab.value);
+}
+
 watch(
   () => try_assets_store()?.active_tab,
   (next) => {
     if (next !== undefined && next !== active_tab.value) {
-      active_tab.value = next;
+      leave_panel(() => {
+        active_tab.value = next;
+      });
     }
   },
 );
 
+onMounted(() => {
+  void try_vocabulary_store()
+    ?.load_custom_tags()
+    .catch(() => undefined);
+});
+
 function select_tab(value: string): void {
   const next = value as LibraryCategory;
-  active_tab.value = next;
-  try_assets_store()?.set_active_tab(next);
-  if ((ASSET_BACKED_TABS as readonly string[]).includes(next)) {
-    props.controller.set_active_asset_category(next as AssetCategory);
-  }
+  leave_panel(() => {
+    active_tab.value = next;
+    try_assets_store()?.set_active_tab(next);
+    if ((ASSET_BACKED_TABS as readonly string[]).includes(next)) {
+      props.controller.set_active_asset_category(next as AssetCategory);
+    }
+  });
 }
 
 function bound_elsewhere(payload: Readonly<Record<string, unknown>>): boolean {
@@ -150,7 +208,6 @@ const tab_items = computed<readonly AppTabItem[]>(() => {
       value: "prompt_tag",
       label: t("assets.tabs.prompt_tags"),
       icon: ShieldCheck,
-      count: assets_loading.value ? undefined : listed_count("prompt_tag"),
     },
     {
       value: "vocabulary",
@@ -161,11 +218,8 @@ const tab_items = computed<readonly AppTabItem[]>(() => {
   ];
 });
 
-async function handle_duplicate_preset(preset_id: Uuid): Promise<void> {
-  if (typeof props.controller.duplicate_prompt_preset !== "function") {
-    return;
-  }
-  const copy = await props.controller.duplicate_prompt_preset(preset_id);
+async function duplicate_preset(preset_id: Uuid, display_name: string): Promise<void> {
+  const copy = await props.controller.duplicate_prompt_preset(preset_id, display_name);
   await props.controller.select_prompt_preset(copy.id);
   try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
 }
@@ -224,9 +278,9 @@ async function handle_duplicate_preset(preset_id: Uuid): Promise<void> {
         v-else-if="active_tab === 'prompt_preset'"
         :state="state"
         :test-regex="(rule, sample) => controller.test_prompt_regex(rule, sample)"
-        @select-preset="(id) => void controller.select_prompt_preset(id)"
+        @select-preset="(id) => void report_failure(t, () => controller.select_prompt_preset(id))"
         @new-preset="() => controller.start_new_prompt_preset()"
-        @duplicate-preset="(id) => void handle_duplicate_preset(id)"
+        @duplicate-preset="(id, name) => void report_failure(t, () => duplicate_preset(id, name))"
         @bulk-delete-presets="(ids) => void controller.bulk_remove_prompt_presets(ids)"
         @update-draft="(patch) => controller.update_prompt_draft(patch)"
         @save="(draft) => void controller.save_prompt_preset(draft)"
@@ -247,5 +301,19 @@ async function handle_duplicate_preset(preset_id: Uuid): Promise<void> {
         :locale="resolved_locale"
       />
     </AppTabs>
+
+    <ConfirmDialog
+      :open="discard_action !== null"
+      :title="t('confirmations.discard_unsaved.title')"
+      :description="t('confirmations.discard_unsaved.description')"
+      :confirm-label="t('confirmations.discard_unsaved.discard_action')"
+      :cancel-label="t('confirmations.discard_unsaved.stay_action')"
+      @update:open="
+        (open) => {
+          if (!open) keep_editing();
+        }
+      "
+      @confirm="confirm_discard"
+    />
   </div>
 </template>

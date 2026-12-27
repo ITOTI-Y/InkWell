@@ -6,6 +6,7 @@ import {
 import type { StorageDatabase } from "@tavern-canvas/storage";
 
 import type { SecretDestinationPort } from "../../host/secret_destination.js";
+import { CodedError } from "../../modules/failure.js";
 import type { SlimStore } from "../../modules/world_info/slim_store.js";
 import type {
   BrowserSecretVaultPort,
@@ -220,20 +221,35 @@ export function create_settings_capability(deps: SettingsCapabilityDeps): Settin
     async export_archive() {
       await deps.settings.flush();
       await deps.slims?.flush?.();
-      const { export_archive } = await import("@tavern-canvas/storage/archive");
-      return export_archive({
-        database: require_database(deps.database),
-        namespace: deps.settings.get_settings().active_namespace,
-        extension_version: deps.extension_version,
-      });
+      const { ArchiveExportError, export_archive } = await import("@tavern-canvas/storage/archive");
+      try {
+        return await export_archive({
+          database: require_database(deps.database),
+          namespace: deps.settings.get_settings().active_namespace,
+          extension_version: deps.extension_version,
+        });
+      } catch (error) {
+        throw error instanceof ArchiveExportError && error.reason === "missing_asset_blob"
+          ? new CodedError("image_missing", error.message)
+          : error;
+      }
     },
     async import_archive(archive) {
-      const { import_archive } = await import("@tavern-canvas/storage/archive");
-      await import_archive({
-        database: require_database(deps.database),
-        archive,
-        namespace: deps.settings.get_settings().active_namespace,
-      });
+      const { ArchiveImportError, import_archive } = await import("@tavern-canvas/storage/archive");
+      try {
+        await import_archive({
+          database: require_database(deps.database),
+          archive,
+          namespace: deps.settings.get_settings().active_namespace,
+        });
+      } catch (error) {
+        throw error instanceof ArchiveImportError
+          ? new CodedError(
+              error.reason === "size_limit_exceeded" ? "backup_too_large" : "backup_invalid",
+              error.message,
+            )
+          : error;
+      }
       const reloaded = await deps.settings.reload_from_storage();
       await deps.slims?.hydrate?.();
       events.emit({ type: "settings_changed", settings: reloaded });

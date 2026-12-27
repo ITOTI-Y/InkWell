@@ -22,21 +22,17 @@ const props = withDefaults(
     readonly readImage: (record: GalleryRecordSummary) => Promise<Blob>;
     readonly thumbnailFailedLabel: string;
     readonly pinnedLabel: string;
-    readonly detachedLabel?: string;
-    readonly corruptedLabel?: string;
-    readonly corruptedTitle?: string;
+    readonly detachedLabel: string;
+    readonly corruptedLabel: string;
+    readonly corruptedTitle: string;
     readonly selectLabel: string;
     readonly openLabel: string;
-    readonly previewLabel?: string;
+    readonly previewLabel: string;
     readonly gridLabel: string;
     readonly widthOverride?: number | null;
   }>(),
   {
     activeId: null,
-    detachedLabel: "No message",
-    corruptedLabel: "Damaged",
-    corruptedTitle: "Image damaged",
-    previewLabel: "Preview",
     widthOverride: null,
   },
 );

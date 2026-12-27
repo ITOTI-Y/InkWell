@@ -33,6 +33,7 @@ import {
 } from "../../components/layout/index.js";
 import { CREATION_KEY, type StripMessageView } from "../../contracts/creation_port.js";
 import { ACTIVE_CHAT_ID_KEY } from "../../contracts/portal_keys.js";
+import { error_label } from "../../error_label.js";
 import type { StudioState } from "../../contracts/view_models.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
 import {
@@ -41,12 +42,13 @@ import {
   useSettingsStore,
   useToastStore,
 } from "../../stores/index.js";
+import type { PlanTarget, PromptDraft, StoryDraft } from "../../stores/use_creation_store.js";
 import type {
   Creation,
   CreationKind,
   CreationScene,
-  ImageSize,
 } from "../../../modules/creation/creation_record.js";
+import { CodedError, failure_code } from "../../../modules/failure.js";
 import { active_sizes } from "../../../modules/illustration/size_choice.js";
 import ImageSizeField from "../settings/ImageSizeField.vue";
 import { page_rows } from "./comic_page.js";
@@ -85,13 +87,8 @@ watch(configured_story_max, (next) => {
   story_max_scenes.value = next;
 });
 
-const action_error = ref<string | null>(null);
 const detail_open = ref(true);
 const history_search = ref("");
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function media_type(image_id: string): string {
   return gallery_store.records.find((record) => record.id === image_id)?.media_type ?? "image/png";
@@ -110,30 +107,22 @@ async function read_thumbnail(image_id: string): Promise<Blob> {
 /* ---------- Selection ---------- */
 
 const selected = computed<Creation | null>(() => creation_store.selected);
-const view_mode = ref<"plan" | "panels">("plan");
-const editing_story = ref(false);
-const mode = ref<CreationKind>("story");
-const current_kind = computed<CreationKind>(() => selected.value?.kind ?? mode.value);
+const current_kind = computed<CreationKind>(() => selected.value?.kind ?? creation_store.mode);
 
 function has_pictures(creation: Creation): boolean {
   return creation.scenes.some((scene) => scene.active_image_id !== null);
 }
 
+function first_view(creation: Creation | null): "plan" | "panels" {
+  return creation !== null && has_pictures(creation) ? "panels" : "plan";
+}
+
+const view_mode = ref(first_view(selected.value));
+
 function select(id: string | null): void {
-  action_error.value = null;
-  editing_story.value = false;
   creation_store.select(id);
   detail_open.value = true;
-  const creation = id === null ? null : creation_store.get(id);
-  view_mode.value = creation !== null && has_pictures(creation) ? "panels" : "plan";
-  if (creation?.kind === "prompt") {
-    const first = creation.scenes[0];
-    if (first !== undefined) {
-      prompt_positive.value = first.positive_prompt;
-      prompt_negative.value = first.negative_prompt;
-      prompt_size.value = { ...first.size };
-    }
-  }
+  view_mode.value = first_view(selected.value);
 }
 
 const mode_options = computed(() => [
@@ -241,14 +230,26 @@ function confirm_rename(): void {
   rename_open.value = false;
 }
 
+const duplicating = ref(false);
+
 async function duplicate_selected(): Promise<void> {
   const current = selected.value;
-  if (current === null) {
+  if (current === null || duplicating.value) {
     return;
   }
-  const copy = await creation_store.duplicate(current.id);
-  if (copy !== null) {
+  duplicating.value = true;
+  const copy = await creation_store.duplicate(
+    current.id,
+    t("common.labels.copy_name", { name: current.display_name }),
+  );
+  duplicating.value = false;
+  if (copy === null) {
+    return;
+  }
+  if (creation_store.selected_id === current.id) {
     select(copy.id);
+  }
+  if (copy.saved) {
     toast.success(t("create.duplicated"));
   }
 }
@@ -258,31 +259,43 @@ function delete_selected(): void {
   if (current === null) {
     return;
   }
-  const snapshot: Creation = JSON.parse(JSON.stringify(current)) as Creation;
   const deleted_id = current.id;
   select(null);
-  void creation_store.remove(deleted_id).catch((error: unknown) => {
-    action_error.value = t("create.save_failed", { reason: reason(error) });
-  });
-  toast.push({
-    title: t("app.deletion.deleted_named", { name: snapshot.display_name }),
-    tone: "warning",
-    duration_ms: 8000,
-    action: {
-      label: t("app.deletion.undo"),
-      on_click: async () => {
-        await creation_store.add(snapshot);
-        select(snapshot.id);
-      },
-    },
+  void creation_store.remove(deleted_id, () => {
+    if (creation_store.selected_id === null) {
+      select(deleted_id);
+    }
   });
 }
 
 /* ---------- Story Mode ---------- */
 
-const story_text = ref("");
 const worldbooks = ref<readonly string[]>([]);
-const chosen_worldbooks = ref<readonly string[]>([]);
+const editing_story = computed(
+  () => selected.value !== null && creation_store.story_edits.has(selected.value.id),
+);
+const story_draft = computed<StoryDraft>({
+  get: () =>
+    (selected.value === null ? undefined : creation_store.story_edits.get(selected.value.id)) ??
+    creation_store.new_story,
+  set: (draft) => {
+    if (selected.value === null) {
+      creation_store.new_story = draft;
+    } else {
+      creation_store.story_edits.set(selected.value.id, draft);
+    }
+  },
+});
+const story_text = computed({
+  get: () => story_draft.value.text,
+  set: (text) => {
+    story_draft.value = { ...story_draft.value, text };
+  },
+});
+/** Books the story already uses stay listed, so they can be removed even when they no longer exist. */
+const worldbook_options = computed(() => [
+  ...new Set([...worldbooks.value, ...story_draft.value.worldbooks]),
+]);
 
 onMounted(async () => {
   try {
@@ -293,9 +306,13 @@ onMounted(async () => {
 });
 
 function toggle_worldbook(name: string): void {
-  chosen_worldbooks.value = chosen_worldbooks.value.includes(name)
-    ? chosen_worldbooks.value.filter((candidate) => candidate !== name)
-    : [...chosen_worldbooks.value, name];
+  const chosen = story_draft.value.worldbooks;
+  story_draft.value = {
+    ...story_draft.value,
+    worldbooks: chosen.includes(name)
+      ? chosen.filter((candidate) => candidate !== name)
+      : [...chosen, name],
+  };
 }
 
 function title_from(text: string): string {
@@ -319,65 +336,81 @@ function new_creation(kind: CreationKind, display_name: string): Creation {
   };
 }
 
-async function plan_story(): Promise<void> {
-  const story = story_text.value.trim();
-  if (port === null || story === "" || creation_store.planning) {
+/** Opens a plan that has just arrived, unless the user has moved on to something else. */
+function show_plan(target: PlanTarget, creation_id: string): void {
+  if (
+    creation_store.selected_id === target.id &&
+    (target.id !== null || creation_store.mode === target.kind)
+  ) {
+    creation_store.select(creation_id);
+    view_mode.value = "plan";
+  }
+}
+
+async function plan_story(target_id: string | null, draft: StoryDraft): Promise<void> {
+  const story = draft.text.trim();
+  if (port === null || story === "") {
     return;
   }
-  action_error.value = null;
+  const target = { id: target_id, kind: "story" } as const;
+  const from_edit = target_id !== null && creation_store.story_edits.has(target_id);
   const max_scenes = Math.min(12, Math.max(1, Math.round(story_max_scenes.value)));
-  try {
-    const scenes = await creation_store.plan_story(
-      port,
-      story,
-      chosen_worldbooks.value,
-      max_scenes,
-    );
-    const current = selected.value;
-    if (current !== null && current.kind === "story") {
-      creation_store.edit(current.id, (creation) => {
-        creation.story = story;
-        creation.worldbooks = [...chosen_worldbooks.value];
-        creation.display_name = title_from(story);
-        creation.scenes = [...scenes];
-      });
-    } else {
-      const creation = new_creation("story", title_from(story));
-      creation.story = story;
-      creation.worldbooks = [...chosen_worldbooks.value];
-      creation.scenes = [...scenes];
-      await creation_store.add(creation);
-      creation_store.select(creation.id);
-    }
-    editing_story.value = false;
-    story_text.value = "";
-    chosen_worldbooks.value = [];
-    view_mode.value = "plan";
-  } catch (error) {
-    action_error.value = t("create.plan_failed", { reason: reason(error) });
+  const scenes = await creation_store.plan(target, () =>
+    port.plan_story(story, draft.worldbooks, max_scenes),
+  );
+  if (scenes === null) {
+    return;
   }
+  if (target_id === null) {
+    const creation = new_creation("story", title_from(story));
+    creation.story = story;
+    creation.worldbooks = [...draft.worldbooks];
+    creation.scenes = [...scenes];
+    void creation_store.add(creation);
+    if (creation_store.new_story.text === draft.text) {
+      creation_store.new_story = { text: "", worldbooks: [] };
+    }
+    show_plan(target, creation.id);
+    return;
+  }
+  if (from_edit && !creation_store.story_edits.has(target_id)) {
+    return;
+  }
+  creation_store.edit(target_id, (creation) => {
+    if (creation.display_name === title_from(creation.story)) {
+      creation.display_name = title_from(story);
+    }
+    creation.story = story;
+    creation.worldbooks = [...draft.worldbooks];
+    creation.scenes = [...scenes];
+  });
+  if (creation_store.story_edits.get(target_id)?.text === draft.text) {
+    creation_store.story_edits.delete(target_id);
+  }
+  show_plan(target, target_id);
 }
 
 function edit_story(): void {
   const current = selected.value;
-  if (current === null) {
-    return;
+  if (current !== null) {
+    creation_store.story_edits.set(current.id, {
+      text: current.story,
+      worldbooks: current.worldbooks,
+    });
   }
-  story_text.value = current.story;
-  chosen_worldbooks.value = current.worldbooks.filter((name) => worldbooks.value.includes(name));
-  editing_story.value = true;
+}
+
+function cancel_story_edit(): void {
+  if (selected.value !== null) {
+    creation_store.story_edits.delete(selected.value.id);
+  }
 }
 
 async function replan(): Promise<void> {
   const current = selected.value;
-  if (current === null) {
-    return;
-  }
-  if (current.kind === "story") {
-    story_text.value = current.story;
-    chosen_worldbooks.value = [...current.worldbooks];
-    await plan_story();
-  } else if (current.kind === "strip") {
+  if (current?.kind === "story") {
+    await plan_story(current.id, { text: current.story, worldbooks: current.worldbooks });
+  } else if (current?.kind === "strip") {
     await plan_strip();
   }
 }
@@ -392,6 +425,7 @@ const strip_chat_id = ref<string | null>(null);
 const strip_messages = ref<readonly StripMessageView[]>([]);
 const strip_error = ref<string | null>(null);
 const strip_loading = ref(false);
+let strip_load = 0;
 const strip_from = ref(0);
 const strip_to = ref(0);
 const strip_style = ref<"strip" | "default">(strip_settings.value.style);
@@ -406,20 +440,29 @@ async function load_strip_messages(): Promise<void> {
   if (port === null) {
     return;
   }
+  const current = (strip_load += 1);
   strip_loading.value = true;
   strip_error.value = null;
   try {
     const { chat_id, messages } = await port.strip_messages();
+    if (current !== strip_load) {
+      return;
+    }
     strip_chat_id.value = chat_id;
     strip_messages.value = messages;
     const reply = messages.findLast((message) => !message.is_user) ?? messages.at(-1);
     strip_from.value = reply?.message_id ?? 0;
     strip_to.value = reply?.message_id ?? 0;
-  } catch {
-    strip_error.value = t("create.strip_no_chat");
-    strip_messages.value = [];
+  } catch (error) {
+    if (current === strip_load) {
+      strip_error.value =
+        failure_code(error) === "no_chat_open" ? t("create.strip_no_chat") : error_label(t, error);
+      strip_messages.value = [];
+    }
   } finally {
-    strip_loading.value = false;
+    if (current === strip_load) {
+      strip_loading.value = false;
+    }
   }
 }
 
@@ -432,7 +475,7 @@ const scene_sizes = computed(() => {
 });
 
 watch(
-  () => [selected.value === null && mode.value === "strip", active_chat_id.value] as const,
+  () => [selected.value === null && creation_store.mode === "strip", active_chat_id.value] as const,
   ([needed]) => {
     if (needed) {
       strip_style.value = strip_settings.value.style;
@@ -440,69 +483,98 @@ watch(
       void load_strip_messages();
     }
   },
+  { immediate: true },
 );
 
 async function plan_strip(): Promise<void> {
-  if (port === null || creation_store.planning) {
+  if (port === null) {
     return;
   }
   const current = selected.value;
+  const target = { id: current?.id ?? null, kind: "strip" } as const;
   const from = current?.from_message ?? strip_from.value;
   const to = current?.to_message ?? strip_to.value;
-  action_error.value = null;
-  try {
-    if (current !== null) {
-      const { chat_id } = await port.strip_messages();
-      if (chat_id !== current.chat_id) {
-        throw new Error(t("create.strip_other_chat"));
-      }
+  const chat_id = strip_chat_id.value;
+  const style = strip_style.value;
+  const max = current === null ? strip_max.value : strip_settings.value.max_panels;
+  const scenes = await creation_store.plan(target, async () => {
+    if (current !== null && (await port.strip_messages()).chat_id !== current.chat_id) {
+      throw new CodedError("strip_other_chat", "The strip belongs to another chat");
     }
-    const max = current === null ? strip_max.value : strip_settings.value.max_panels;
-    const scenes = await creation_store.plan_strip(port, from, to, max);
-    if (current !== null) {
-      creation_store.edit(current.id, (creation) => {
-        creation.scenes = [...scenes];
-      });
-    } else {
-      const creation = new_creation(
-        "strip",
-        t("create.strip_title", { from: String(from), to: String(to) }),
-      );
-      creation.chat_id = strip_chat_id.value;
-      creation.from_message = from;
-      creation.to_message = to;
-      creation.style = strip_style.value;
-      creation.scenes = [...scenes];
-      await creation_store.add(creation);
-      creation_store.select(creation.id);
-    }
-    view_mode.value = "plan";
-  } catch (error) {
-    action_error.value = t("create.plan_failed", { reason: reason(error) });
+    return port.plan_strip(from, to, max);
+  });
+  if (scenes === null) {
+    return;
   }
+  if (target.id !== null) {
+    creation_store.edit(target.id, (creation) => {
+      creation.scenes = [...scenes];
+    });
+    show_plan(target, target.id);
+    return;
+  }
+  const creation = new_creation(
+    "strip",
+    t("create.strip_title", { from: String(from), to: String(to) }),
+  );
+  creation.chat_id = chat_id;
+  creation.from_message = from;
+  creation.to_message = to;
+  creation.style = style;
+  creation.scenes = [...scenes];
+  void creation_store.add(creation);
+  show_plan(target, creation.id);
 }
 
 /* ---------- Prompt Mode ---------- */
 
-const prompt_positive = ref("");
-const prompt_negative = ref("");
-const prompt_size = ref<ImageSize>({ width: 832, height: 1216 });
-const prompt_count = ref(1);
+function saved_prompt(creation: Creation): PromptDraft {
+  const latest = creation.scenes.at(-1);
+  return latest === undefined
+    ? { positive: "", negative: "", size: { width: 832, height: 1216 }, count: 1 }
+    : {
+        positive: latest.positive_prompt,
+        negative: latest.negative_prompt,
+        size: { ...latest.size },
+        count: 1,
+      };
+}
 
-async function generate_prompt(): Promise<void> {
-  if (port === null || prompt_positive.value.trim() === "") {
+const prompt_draft = computed<PromptDraft>(() => {
+  const current = selected.value;
+  return current === null
+    ? creation_store.new_prompt
+    : (creation_store.prompt_edits.get(current.id) ?? saved_prompt(current));
+});
+
+function change_prompt(patch: Partial<PromptDraft>): void {
+  const draft = { ...prompt_draft.value, ...patch };
+  if (selected.value === null) {
+    creation_store.new_prompt = draft;
+  } else {
+    creation_store.prompt_edits.set(selected.value.id, draft);
+  }
+}
+
+/** One batch at a time, so a second tap does not generate and charge for the same pictures again. */
+const prompt_running = computed(
+  () => selected.value?.scenes.some((scene) => creation_store.pending.has(scene.id)) ?? false,
+);
+
+function generate_prompt(): void {
+  const { positive, negative, size, count } = prompt_draft.value;
+  if (port === null || positive.trim() === "" || prompt_running.value) {
     return;
   }
-  action_error.value = null;
-  const scenes: CreationScene[] = Array.from({ length: prompt_count.value }, () => ({
+  const scenes: CreationScene[] = Array.from({ length: count }, () => ({
     id: crypto.randomUUID(),
     enabled: true,
     scene: "",
     excerpt: "",
     characters: [],
-    size: { ...prompt_size.value },
-    positive_prompt: prompt_positive.value,
-    negative_prompt: prompt_negative.value,
+    size: { ...size },
+    positive_prompt: positive,
+    negative_prompt: negative,
     character_prompts: [],
     image_ids: [],
     active_image_id: null,
@@ -510,19 +582,20 @@ async function generate_prompt(): Promise<void> {
   }));
   const current = selected.value;
   let id: string;
-  if (current !== null && current.kind === "prompt") {
+  if (current !== null) {
     id = current.id;
     creation_store.edit(id, (creation) => {
       creation.scenes.push(...scenes);
     });
   } else {
-    const creation = new_creation("prompt", title_from(prompt_positive.value));
+    const creation = new_creation("prompt", title_from(positive));
     creation.scenes = scenes;
-    await creation_store.add(creation);
-    creation_store.select(creation.id);
     id = creation.id;
+    void creation_store.add(creation);
+    creation_store.prompt_edits.set(id, creation_store.new_prompt);
+    creation_store.select(id);
   }
-  await creation_store.generate(
+  void creation_store.generate(
     port,
     id,
     scenes.map((scene) => scene.id),
@@ -622,26 +695,7 @@ function remove_scene(scene_id: string): void {
   if (removed === undefined) {
     return;
   }
-  const snapshot: CreationScene = JSON.parse(JSON.stringify(removed)) as CreationScene;
-  const creation_id = current.id;
-  creation_store.edit(creation_id, (creation) => {
-    creation.scenes = creation.scenes.filter((scene) => scene.id !== scene_id);
-  });
-  toast.push({
-    title: t("app.deletion.deleted_named", { name: snapshot.scene || `#${String(idx + 1)}` }),
-    tone: "warning",
-    duration_ms: 8000,
-    action: {
-      label: t("app.deletion.undo"),
-      on_click: () => {
-        creation_store.edit(creation_id, (creation) => {
-          if (!creation.scenes.some((scene) => scene.id === snapshot.id)) {
-            creation.scenes.splice(Math.min(idx, creation.scenes.length), 0, snapshot);
-          }
-        });
-      },
-    },
-  });
+  creation_store.remove_scene(current.id, scene_id, removed.scene || `#${String(idx + 1)}`);
 }
 
 function generate_planned(): void {
@@ -670,7 +724,7 @@ async function decode_blob_image(blob: Blob): Promise<HTMLImageElement> {
         resolve(img);
       };
       img.onerror = () => {
-        reject(new Error("Failed to decode panel image"));
+        reject(new CodedError("image_unreadable", "Failed to decode panel image"));
       };
       img.src = blob_url;
     });
@@ -727,7 +781,7 @@ async function export_comic_page_png(): Promise<void> {
     canvas.height = total_height;
     const ctx = canvas.getContext("2d");
     if (ctx === null) {
-      return;
+      throw new CodedError("page_too_large", "The browser has no canvas of this size");
     }
     ctx.fillStyle = "#16161c";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -751,17 +805,18 @@ async function export_comic_page_png(): Promise<void> {
     const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob(resolve, "image/png");
     });
-    if (blob !== null) {
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${current.display_name || "inkwell-comic"}.png`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-      toast.success(t("create.export_page_done"));
+    if (blob === null) {
+      throw new CodedError("page_too_large", "The browser cannot encode a canvas of this size");
     }
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${current.display_name || "inkwell-comic"}.png`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast.success(t("create.export_page_done"));
   } catch (error) {
-    toast.error(t("create.save_failed", { reason: reason(error) }));
+    toast.error(t("create.save_failed", { reason: error_label(t, error) }));
   } finally {
     exporting_page.value = false;
   }
@@ -771,7 +826,7 @@ const work_title = computed(() => selected.value?.display_name ?? t("create.titl
 const work_description = computed(() => {
   const current = selected.value;
   if (current === null) {
-    switch (mode.value) {
+    switch (creation_store.mode) {
       case "story":
         return t("create.description.story");
       case "prompt":
@@ -796,7 +851,17 @@ const work_description = computed(() => {
   }
 });
 
-const displayed_error = computed(() => action_error.value ?? creation_store.last_error);
+const displayed_error = computed(() => {
+  const id = creation_store.selected_id;
+  const { plan_error } = creation_store;
+  if (plan_error?.target.id === id && plan_error.target.kind === current_kind.value) {
+    return t("create.plan_failed", { reason: error_label(t, plan_error.code) });
+  }
+  const save_error = id === null ? undefined : creation_store.save_errors.get(id);
+  return save_error === undefined
+    ? null
+    : t("create.save_failed", { reason: error_label(t, save_error) });
+});
 </script>
 
 <template>
@@ -861,7 +926,9 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
               alt=""
               image-class="w-full h-full object-cover"
               :read-image="read_thumbnail"
-            />
+            >
+              <AppIcon :icon="kind_icon(creation_by_id(item.id)!.kind)" :size="18" />
+            </CreationImage>
             <AppIcon
               v-else-if="creation_by_id(item.id)"
               :icon="kind_icon(creation_by_id(item.id)!.kind)"
@@ -902,6 +969,7 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
             :label="t('create.duplicate')"
             variant="ghost"
             size="sm"
+            :pending="duplicating"
             @click="() => void duplicate_selected()"
           />
           <AppButton
@@ -917,7 +985,7 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
       <div class="iw-row iw-row--between">
         <SegmentedControl
           v-if="selected === null"
-          v-model="mode"
+          v-model="creation_store.mode"
           :options="mode_options"
           :label="t('create.mode_label')"
         />
@@ -956,18 +1024,18 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
 
         <div class="iw-grid-asymmetric">
           <FieldGroup
-            v-if="worldbooks.length > 0"
+            v-if="worldbook_options.length > 0"
             :label="t('create.worldbooks_label')"
             :hint="t('create.worldbooks_hint')"
           >
             <div class="iw-row flex-wrap gap-2">
               <button
-                v-for="name in worldbooks"
+                v-for="name in worldbook_options"
                 :key="name"
                 type="button"
                 class="iw-chip"
-                :class="chosen_worldbooks.includes(name) && 'is-active'"
-                :aria-pressed="chosen_worldbooks.includes(name)"
+                :class="story_draft.worldbooks.includes(name) && 'is-active'"
+                :aria-pressed="story_draft.worldbooks.includes(name)"
                 @click="toggle_worldbook(name)"
               >
                 <AppIcon :icon="BookOpen" :size="14" />
@@ -996,13 +1064,13 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
                   variant="primary"
                   :pending="creation_store.planning"
                   :disabled="story_text.trim() === ''"
-                  @click="() => void plan_story()"
+                  @click="() => void plan_story(selected?.id ?? null, story_draft)"
                 />
                 <AppButton
                   v-if="editing_story"
                   :label="t('common.actions.cancel')"
                   variant="ghost"
-                  @click="editing_story = false"
+                  @click="cancel_story_edit"
                 />
               </div>
             </template>
@@ -1018,7 +1086,7 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
           selected.worldbooks.length > 0
             ? t('create.story_summary_books', {
                 n: selected.story.length,
-                books: selected.worldbooks.join('、'),
+                books: selected.worldbooks.join(locale === 'zh-CN' ? '、' : ', '),
               })
             : t('create.story_summary', { n: selected.story.length })
         "
@@ -1041,40 +1109,46 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
       <template v-if="current_kind === 'prompt'">
         <SectionCard :title="t('create.mode.prompt')" :subtitle="t('create.generate_hint')">
           <PromptCodeEditor
-            v-model="prompt_positive"
+            :model-value="prompt_draft.positive"
             mode="danbooru"
             :label="t('create.positive_label')"
             :placeholder="t('create.positive_hint')"
+            @update:model-value="change_prompt({ positive: $event })"
           />
 
           <PromptCodeEditor
-            v-model="prompt_negative"
+            :model-value="prompt_draft.negative"
             mode="danbooru"
             compact
             :label="t('create.negative_label')"
+            @update:model-value="change_prompt({ negative: $event })"
           />
 
           <div class="iw-grid-asymmetric">
-            <ImageSizeField v-model="prompt_size" />
+            <ImageSizeField
+              :model-value="prompt_draft.size"
+              @update:model-value="change_prompt({ size: $event })"
+            />
             <FieldGroup :label="t('create.count_label')">
               <template #default="{ fieldId }">
                 <div class="iw-row gap-3">
                   <NumberStepper
                     :id="fieldId"
-                    :model-value="prompt_count"
+                    :model-value="prompt_draft.count"
                     :label="t('create.count_label')"
                     :min="1"
                     :max="PROMPT_MAX_COUNT"
                     :increment-label="t('common.actions.increase')"
                     :decrement-label="t('common.actions.decrease')"
-                    @update:model-value="prompt_count = $event ?? 1"
+                    @update:model-value="change_prompt({ count: $event ?? 1 })"
                   />
                   <AppButton
                     :icon="Sparkles"
-                    :label="t('create.generate_count', { n: prompt_count })"
+                    :label="t('create.generate_count', { n: prompt_draft.count })"
                     variant="primary"
-                    :disabled="prompt_positive.trim() === ''"
-                    @click="() => void generate_prompt()"
+                    :pending="prompt_running"
+                    :disabled="prompt_draft.positive.trim() === ''"
+                    @click="generate_prompt"
                   />
                 </div>
               </template>
@@ -1101,7 +1175,7 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
 
       <!-- Strip range, before planning. -->
       <SectionCard
-        v-if="selected === null && mode === 'strip'"
+        v-if="selected === null && creation_store.mode === 'strip'"
         :title="t('create.mode.strip')"
         :subtitle="t('create.plan_strip_hint')"
       >
@@ -1144,8 +1218,7 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
             </FieldGroup>
           </div>
 
-          <div class="iw-row iw-row--between">
-            <span class="iw-hint">{{ t("create.plan_strip_hint") }}</span>
+          <div class="iw-row justify-end">
             <AppButton
               :icon="LayoutPanelTop"
               :label="t('create.plan_strip')"
@@ -1276,7 +1349,8 @@ const displayed_error = computed(() => action_error.value ?? creation_store.last
             <PanelFigure
               v-for="cell in row.cells"
               :key="cell.item.id"
-              :style="{ flex: `${String(cell.ratio)} 1 0` }"
+              class="sm:[flex:var(--panel-ratio)_1_0px]"
+              :style="{ '--panel-ratio': cell.ratio }"
               :scene="cell.item"
               :index="cell.index"
               :pending="creation_store.pending.has(cell.item.id)"

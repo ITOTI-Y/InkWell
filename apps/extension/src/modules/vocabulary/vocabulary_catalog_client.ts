@@ -7,14 +7,17 @@ import { open_database, type StorageDatabase } from "@tavern-canvas/storage";
 import {
   CatalogFetchError,
   CatalogInstallError,
+  CatalogValidationError,
   create_catalog_client,
   install_catalog_entry,
+  PackageVerificationError,
   type CatalogClient,
   type CatalogInstallProgress,
   type PackageUpdateResult,
 } from "@tavern-canvas/vocabulary";
 
 import type { SecretResolverPort } from "../../host/sillytavern_secret_resolver.js";
+import { failure_code } from "../failure.js";
 import { is_hub_host } from "./catalog_url.js";
 
 // Must match VOCABULARY_NAMESPACE in vocabulary_worker.ts, which does not export it.
@@ -38,9 +41,22 @@ export class VocabularyCatalogError extends Error {
   }
 }
 
+/** The network error of `fetch` with the code the interface has a text for. */
+function network_failure(error: unknown): unknown {
+  return error instanceof Error && failure_code(error) === "network_failed"
+    ? new VocabularyCatalogError("network_failed", error.message)
+    : error;
+}
+
 function catalog_failure(error: unknown): unknown {
-  if (!(error instanceof CatalogFetchError) || error.status === null) {
-    return error;
+  if (
+    error instanceof CatalogValidationError ||
+    (error instanceof CatalogFetchError && error.status === null)
+  ) {
+    return new VocabularyCatalogError("catalog_invalid", error.message);
+  }
+  if (!(error instanceof CatalogFetchError)) {
+    return network_failure(error);
   }
   const code =
     error.status === 401 || error.status === 403
@@ -101,7 +117,7 @@ export class VocabularyCatalogClient {
     this.#open_database_impl = options.open_database_impl ?? open_database;
   }
 
-  /** Throws VocabularyCatalogError for a rejected request and CatalogValidationError for a malformed catalog. */
+  /** Throws VocabularyCatalogError for a rejected request and for a malformed catalog. */
   async list(): Promise<readonly VocabularyCatalogEntry[]> {
     try {
       return await this.#catalog.list_supported_entries(this.#current_extension_version);
@@ -138,9 +154,13 @@ export class VocabularyCatalogClient {
         ...(this.#fetch_impl === undefined ? {} : { fetch_impl: this.#fetch_impl }),
       });
     } catch (error) {
-      throw error instanceof CatalogInstallError
-        ? new VocabularyCatalogError(error.reason, error.message)
-        : error;
+      if (error instanceof CatalogInstallError) {
+        throw new VocabularyCatalogError(error.reason, error.message);
+      }
+      if (error instanceof PackageVerificationError) {
+        throw new VocabularyCatalogError("package_invalid", error.message);
+      }
+      throw network_failure(error);
     } finally {
       this.#install_controller = null;
     }

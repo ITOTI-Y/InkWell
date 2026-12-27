@@ -26,6 +26,7 @@ import {
   DEFAULT_NOVELAI_MODEL_ID,
   novelai_default_parameters,
 } from "../novelai/novelai_request_defaults.js";
+import { CodedError } from "../failure.js";
 
 export interface ReferenceDraftItem {
   readonly asset_id: AssetId;
@@ -57,9 +58,9 @@ export interface ComfyUiDraft {
   readonly defaults: ComfyUiDefaults;
 }
 
-export class ComfyUiWorkflowMissingError extends Error {
+export class ComfyUiWorkflowMissingError extends CodedError {
   constructor() {
-    super("The ComfyUI profile has no workflow; choose one in Settings > Providers");
+    super("comfyui_workflow_missing", "The ComfyUI profile has no workflow");
     this.name = "ComfyUiWorkflowMissingError";
   }
 }

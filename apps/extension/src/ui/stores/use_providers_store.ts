@@ -33,10 +33,15 @@ import { useStudioRuntimeStore } from "./studio_runtime.js";
 export const useProvidersStore = defineStore("providers", () => {
   const profiles = ref<readonly ProviderProfileSummary[]>([]);
   const fallback_active_id = ref<Uuid | null>(null);
-  const novelai_account = ref<NovelAiAccountStatus | null>(null);
   const novelai_models = ref<readonly ResolvedNovelAiModel[]>([]);
   const provider_model_catalogs = ref<Readonly<Record<string, ProviderModelCatalog>>>({});
   const loading_models = ref<ReadonlySet<string>>(new Set());
+  const pending_removal_ids = ref<ReadonlySet<Uuid>>(new Set());
+
+  /** Leaves out the profiles whose deletion can still be undone. */
+  const visible_profiles = computed(() =>
+    profiles.value.filter((profile) => !pending_removal_ids.value.has(profile.id)),
+  );
 
   /** Single source of truth: derived from persisted settings once loaded. */
   const active_profile_id = computed<Uuid | null>(() => {
@@ -98,7 +103,7 @@ export const useProvidersStore = defineStore("providers", () => {
 
   async function duplicate(
     profile_id: Uuid,
-    display_name?: string,
+    display_name: string,
   ): Promise<ProviderProfileSummary> {
     const runtime = useStudioRuntimeStore();
     const copy = await runtime.capabilities.profiles.duplicate(profile_id, display_name);
@@ -108,15 +113,26 @@ export const useProvidersStore = defineStore("providers", () => {
     return copy;
   }
 
+  function set_pending_removal(profile_id: Uuid, pending: boolean): void {
+    const next = new Set(pending_removal_ids.value);
+    if (pending) {
+      next.add(profile_id);
+    } else {
+      next.delete(profile_id);
+    }
+    pending_removal_ids.value = next;
+  }
+
   async function remove(profile_id: Uuid): Promise<void> {
     const runtime = useStudioRuntimeStore();
     await runtime.capabilities.profiles.remove(profile_id);
-    const remaining = profiles.value.filter((item) => item.id !== profile_id);
     if (!runtime.stopped) {
-      profiles.value = remaining;
+      profiles.value = profiles.value.filter((item) => item.id !== profile_id);
     }
+    set_pending_removal(profile_id, false);
     if (active_profile_id.value === profile_id) {
-      await set_active(remaining[0]?.id ?? null);
+      const next = visible_profiles.value.find((item) => item.id !== profile_id);
+      await set_active(next?.id ?? null);
     }
   }
 
@@ -241,13 +257,12 @@ export const useProvidersStore = defineStore("providers", () => {
     return profile;
   }
 
-  async function load_novelai_account(): Promise<NovelAiAccountStatus> {
-    const runtime = useStudioRuntimeStore();
-    const status = await runtime.capabilities.novelai.get_account();
-    if (!runtime.stopped) {
-      novelai_account.value = status;
-    }
-    return status;
+  function load_novelai_account(profile_id: Uuid): Promise<NovelAiAccountStatus> {
+    const { novelai, profiles: stored_profiles } = useStudioRuntimeStore().capabilities;
+    // `get_account` also updates the balance that cost estimates use, so it is only for the active profile.
+    return profile_id === active_profile_id.value
+      ? novelai.get_account()
+      : stored_profiles.load_novelai_account(profile_id);
   }
 
   async function load_novelai_models(): Promise<readonly ResolvedNovelAiModel[]> {
@@ -270,9 +285,9 @@ export const useProvidersStore = defineStore("providers", () => {
 
   return {
     profiles,
+    visible_profiles,
     active_profile_id,
     active_profile,
-    novelai_account,
     novelai_models,
     provider_model_catalogs,
     loading_models,
@@ -282,6 +297,7 @@ export const useProvidersStore = defineStore("providers", () => {
     set_active,
     save,
     duplicate,
+    set_pending_removal,
     remove,
     test_connection,
     list_provider_models,

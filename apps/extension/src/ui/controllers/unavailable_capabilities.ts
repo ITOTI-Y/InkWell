@@ -132,6 +132,7 @@ export function create_unavailable_capabilities(): StudioCapabilities {
     duplicate: unavailable_command,
     remove: unavailable_command,
     test_connection: unavailable_command,
+    load_novelai_account: unavailable_command,
     list_provider_models: unavailable_command,
     inspect_comfyui: unavailable_command,
     list_comfyui_workflows: unavailable_command,

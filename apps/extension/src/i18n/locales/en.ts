@@ -18,7 +18,7 @@ const app = {
   },
   deletion: {
     deleted_named: "Deleted “{name}”",
-    deleted_count: "Deleted {n} items",
+    deleted_count: "Deleted {n} item | Deleted {n} items",
     undo: "Undo",
     failed: "Delete failed and was undone",
   },
@@ -99,7 +99,6 @@ const create = {
   plan_strip: "Split into panels",
   plan_strip_hint: "Lists what each panel shows; nothing is generated until you confirm",
   strip_no_chat: "No chat is open. Open a chat to make a comic strip.",
-  strip_other_chat: "This strip comes from another chat; switch back to it to split again.",
   strip_title: "Messages {from} to {to}",
   panels_title: "Panels",
   scenes_title: "Scenes",
@@ -135,12 +134,12 @@ const create = {
   range_hint_end: "Click another message to end it.",
   range_more: "Show earlier messages",
   panel_pending: "Generating…",
-  panel_missing: "This picture is no longer in the gallery",
+  panel_missing: "This picture cannot be shown. It may have been deleted from the gallery",
   panel_empty: "Not generated yet",
   panel_regenerate: "Regenerate",
   panel_edit_prompt: "Edit prompt",
   search_placeholder: "Search creations...",
-  history_empty: "No matching creations",
+  history_empty: "No creations yet",
   rename: "Rename",
   rename_title: "Rename creation",
   duplicate: "Duplicate",
@@ -177,13 +176,17 @@ const common = {
     deselect_all: "Deselect all",
     back: "Back",
     resume_detail: "Return to {title}",
-    next: "Next",
     edit: "Edit",
     increase: "Increase",
     decrease: "Decrease",
+    move_up: "Move up",
+    move_down: "Move down",
+    restore_default: "Restore default",
   },
   labels: {
     name: "Name",
+    copy_name: "{name} copy",
+    no_match: "Nothing matches your search",
   },
   inspector: {
     title: "Details",
@@ -231,7 +234,9 @@ const prompt = {
     bulk_delete_action: "Delete selected",
     bulk_delete_confirm_title: "Delete {n} preset? | Delete {n} presets?",
     bulk_delete_confirm_description:
-      "This removes the selected presets permanently and cannot be undone.",
+      "The selected presets are deleted. You can undo this for a few seconds afterwards.",
+    select_title: "Choose a preset",
+    select_description: "Pick one from the list to edit it, or create a new one.",
     new_preset_action: "New preset",
     random_group_action: "Pick random from group",
     ungrouped_label: "Ungrouped",
@@ -266,7 +271,10 @@ const prompt = {
     test_input_label: "Test text",
     test_action: "Test pattern",
     test_result_label: "Test result",
-    invalid_pattern: "This is not a valid regular expression: {message}",
+    valid_label: "Valid",
+    invalid_label: "Not valid",
+    invalid_pattern:
+      "This is not a valid regular expression. Check that every bracket is closed and the flags are correct.",
     empty_title: "No regular expression rules yet",
     empty_description:
       "Add a rule to change text in the prompt with a regular expression before it is sent to the image provider.",
@@ -301,13 +309,20 @@ const assets = {
     no_results_title: "No matching tags",
     no_results_description: "Try another keyword; Chinese and English both work.",
     search_failed: "Search failed; the vocabulary may still be preparing",
+    load_more_action: "Load more",
     updates_title: "Vocabulary updates",
     no_updates_title: "No other packages to download",
     no_updates_description: "The current vocabulary works as is.",
-    catalog_failed_code:
-      "The list of vocabulary packages could not be fetched (error code {code}). The bundled vocabulary is unaffected.",
-    install_failed_code: "Install failed (error code {code}).",
+    catalog_failed:
+      "The list of vocabulary packages could not be fetched: {reason}. The bundled vocabulary still works.",
+    install_failed: "The package was not installed: {reason}",
     failures: {
+      catalog_fetch_failed:
+        "The server did not return the list of vocabulary packages. Try again later; the bundled vocabulary still works.",
+      catalog_invalid:
+        "The vocabulary download address does not return a readable list of packages. Check it in Settings > Translation.",
+      package_invalid:
+        "The downloaded package is damaged or does not match the list, so it was not installed. Check for updates and try again.",
       catalog_url_missing: "Set the vocabulary download address in Settings > Translation first.",
       catalog_unauthorized:
         "Access refused (401 or 403). A private dataset needs a Hugging Face token, saved in Settings > Translation.",
@@ -342,7 +357,7 @@ const assets = {
     custom_add_action: "Add tag",
     custom_aliases_label: "Aliases",
     custom_category_label: "Category",
-    custom_deleted_toast: "Deleted tag “{tag}”",
+    custom_exists: "There is already a tag “{tag}”. Choose it in the list to edit it.",
     custom_empty: "No tags of your own or changed translations yet.",
     custom_form_create: "Add tag",
     custom_form_edit: "Edit tag",
@@ -468,7 +483,7 @@ const assets = {
     add_action: "Add LoRA",
     file_name_label: "File name",
     file_name_hint:
-      "For SD WebUI, the file name without the extension, such as seraphina_v2. ComfyUI needs the full file name, which can be chosen below.",
+      "For SD WebUI, the file name without the extension, such as seraphina_v2. ComfyUI needs the full file name: load the LoRAs from the server and choose one.",
     server_file_label: "Choose from ComfyUI",
     server_file_hint:
       "Lists the LoRA files on the ComfyUI server; choosing one fills in the file name.",
@@ -481,6 +496,8 @@ const assets = {
     model_section: "File and weight",
     server_empty: "No LoRA files were found on the server.",
     server_failed: "Could not load the LoRA list: {reason}",
+    server_no_profile:
+      "No ComfyUI or SD WebUI service yet. Add one in Settings > Image providers first.",
     server_fetched_toast: "Found {n} LoRA | Found {n} LoRAs",
     syntax_preview_label: "Text added to the prompt",
   },
@@ -529,12 +546,12 @@ const assets = {
     format_editor: "Editor format, converted on import",
     format_unreadable: "Not recognised",
     detect_action: "Detect nodes",
-    edit_action: "Edit workflow",
     json_label: "Workflow JSON",
     unmapped: "Not set",
     mapping_hint:
       "Choose which node of the workflow receives each item below. Items that are not set keep the workflow's own value; the positive prompt, image count and output node are required. LoRAs are loaded just before the node chosen as the LoRA position.",
     mapping_missing: "Still to set: {names}",
+    json_error_line: "Check the commas, quotes, and brackets near line {line}.",
     format_not_json: "This is not valid JSON.",
     format_not_api:
       'This workflow is not in API format. Save it again from ComfyUI with "Export (API)".',
@@ -586,11 +603,10 @@ const assets = {
   duplicated_toast: "Duplicated “{name}”",
   filter_all_characters: "All characters",
   filter_unlinked: "No character",
-  move_down_action: "Move down",
-  move_up_action: "Move up",
   promote_selected_action: "Use in all chats",
   promoted_none_toast: "The selected items are already used in all chats.",
   promoted_toast: "{n} item is now used in all chats | {n} items are now used in all chats",
+  new_badge: "Not saved yet",
   saved_badge: "Saved",
   saved_toast: "Saved “{name}”",
   scope_all: "All",
@@ -621,6 +637,7 @@ const gallery = {
     status_corrupted: "Damaged",
     summary: "Showing {shown} / {total}",
     reset: "Reset filters",
+    no_match_hint: "No image matches the current search and filters.",
     pinned_only_label: "Pinned only",
   },
   status: {
@@ -645,7 +662,10 @@ const gallery = {
     confirm: "Import",
     success: "Image imported to gallery",
     failed: "Import failed: {reason}",
+    unsupported: "This file is not a PNG, WebP or JPEG image",
   },
+  imported_label: "Imported image",
+  action_failed: "That did not work: {reason}",
   orphan_label: "Not linked to any message",
   cache_occupancy: {
     label: "Space used by images",
@@ -675,7 +695,6 @@ const gallery = {
     redraw_action: "Generate again with this prompt",
     redraw_started: "New image saved to the gallery",
     redraw_failed: "Could not generate again: {reason}",
-    inpaint_action: "Inpaint",
     detached_toast: "No longer linked to the message",
     copy_action: "Copy parameters",
     copied_toast: "Parameters copied",
@@ -692,9 +711,12 @@ const gallery = {
     detach_action: "Unlink from message",
     tag_action: "Add tags",
     tag_dialog_title: "Add tags to selected images",
-    tag_dialog_description: "The tags are added to all {n} selected images.",
+    tag_dialog_description:
+      "The tags are added to the selected image. | The tags are added to all {n} selected images.",
     tag_apply: "Add",
-    tag_applied: "Added tags to {n} images",
+    tag_applied: "Added tags to {n} image | Added tags to {n} images",
+    download_failed:
+      "{n} image was not downloaded: {reason} | {n} images were not downloaded: {reason}",
   },
   preview: {
     zoom_in: "Zoom in",
@@ -710,6 +732,7 @@ const gallery = {
 };
 
 const diagnostics = {
+  refresh_failed: "The check did not complete: {reason}",
   capability_matrix: {
     title: "Feature check",
     available: "Available",
@@ -779,7 +802,7 @@ const diagnostics = {
     description:
       "Attach this report when reporting a problem. It contains the version, feature check, settings, error codes and activity log, and never prompts, message content, keys or image names.",
     export_action: "Create report",
-    exported_toast: "Diagnostic report created",
+    summary: "Report created, with {errors} error codes and {entries} activity records.",
     copied_toast: "Diagnostic report copied",
     copy_action: "Copy",
     preview_action: "View",
@@ -847,10 +870,14 @@ const settings = {
     free_badge: "Opus free",
     active_chips_hint: "Selected sizes (click to remove):",
     deleted_toast: "Removed size set {name}",
+    name_too_long: "A name can have up to {max} characters.",
+    limit_reached: "You can have up to {max} size sets. Delete one you do not use first.",
+    custom_snapped:
+      "Width and height must be multiples of 64, so this is added as {width} × {height}.",
   },
   saved: "Saved",
   save_failed:
-    "The settings could not be saved (error code {code}); the last change did not take effect. Try again.",
+    "The settings were not saved: {reason}. Your last change is not in effect. Try again.",
   nav: {
     illustration: "Illustration",
     providers: "Image providers",
@@ -913,7 +940,7 @@ const settings = {
     custom_key_clear: "Remove key",
     custom_key_saved: "Key saved.",
     custom_key_cleared: "Key removed.",
-    custom_key_failed: "The key could not be changed.",
+    custom_key_failed: "The key was not changed: {reason}",
     skip_thought_label: "Ask the model to skip reasoning",
     skip_thought_hint:
       "Ends each request with Advanced Preset's skip-thought instruction, so Gemini answers directly. Gemini returns empty results for some mature story text without it. Works with Inkwell's built-in preset only.",
@@ -990,12 +1017,12 @@ const settings = {
       "Glossary terms and vocabulary names are applied first; the rest is translated by DeepL. DeepL does not accept requests from a browser page, so SillyTavern forwards them.",
     key_label: "DeepL key",
     key_hint:
-      "Kept in SillyTavern's secret store and shared with its own translation extension. Choose the DeepL plan that matches the key below.",
+      "Kept in SillyTavern's secret store and shared with its own translation extension. In the field above, choose the DeepL plan that matches the key.",
     key_save: "Save key",
     key_clear: "Remove key",
     key_saved: "Key saved.",
     key_cleared: "Key removed.",
-    key_failed: "SillyTavern did not accept the change.",
+    key_failed: "The key was not changed: {reason}",
     endpoint_label: "DeepL plan",
     endpoint_free: "Free",
     endpoint_pro: "Pro",
@@ -1010,6 +1037,8 @@ const settings = {
     glossary_empty: "No glossary terms yet. Add one above.",
     glossary_no_match: "No matching glossary terms.",
     glossary_deleted_toast: "Removed glossary term {term}",
+    glossary_too_long: "A term can have up to {source} characters, and a tag up to {target}.",
+    glossary_full: "The glossary holds up to {max} terms. Delete one you do not use first.",
   },
   vocabulary_sources: {
     index_title: "Vocabulary downloads",
@@ -1049,6 +1078,10 @@ const settings = {
     mapping_none: "Not in this file",
     mapping_confirm: "Import",
     source_removed_toast: "Removed vocabulary {name}",
+    sources_full: "You can keep up to {max} vocabulary sources. Delete one you do not use first.",
+    column_label: "Column {n}",
+    download_failed:
+      "The download failed with status code {status}. Check the address, or try again later.",
   },
   novelai: {
     title: "NovelAI defaults",
@@ -1069,6 +1102,7 @@ const settings = {
     variety_label: "Variety+",
     vibes_title: "Vibe transfer",
     vibes_empty: "No vibe transfer image yet. Add one in Library > Vibe transfer.",
+    vibes_full: "You can choose up to {count} vibe transfer images.",
     ignored_title: "The selected model ignores these settings:",
     ignored_vibe_transfer: "vibe transfer",
     ignored_smea: "SMEA",
@@ -1079,7 +1113,7 @@ const settings = {
     invalid_size: "Width and height must be multiples of 64 within the model's pixel limit.",
     save: "Save defaults",
     saved: "Defaults saved.",
-    save_failed: "The defaults could not be saved.",
+    save_failed: "The defaults were not saved: {reason}",
   },
   onboarding: {
     label: "First setup",
@@ -1096,7 +1130,7 @@ const settings = {
     add_action: "Add image provider",
     connection_test_action: "Test connection",
     connection_test_latency: "{ms} ms",
-    connection_test_failed: "Connection test failed: {code}",
+    connection_test_failed: "Connection test failed: {reason}",
     dialog_add_title: "Add image provider",
     provider_label: "Provider type",
     model_label: "Model",
@@ -1137,6 +1171,8 @@ const settings = {
       "Use only http:// or https://, the host and the port, such as http://127.0.0.1:7860.",
     set_credential_action: "Set API key",
     clear_credential_action: "Remove API key",
+    credential_cleared: "API key removed",
+    credential_clear_failed: "The API key was not removed: {reason}",
     credential_set: "API key set",
     credential_unset: "No API key set",
     credential_dialog_title: "Set API key for {name}",
@@ -1161,11 +1197,13 @@ const settings = {
     refresh_models_action: "Refresh model list",
     models_synced_hint: "{count} in the list",
     models_refreshed_toast: "Found {count} models",
-    models_refresh_failed: "Could not load the model list",
+    models_refresh_failed: "Could not load the model list: {reason}",
     model_combobox_hint: "Type a model ID or choose one from the list.",
     update_credential_action: "Update key",
     prompt_tags_label: "Quality and negative tags",
     save_profile_action: "Save",
+    save_first_hint:
+      "You have unsaved changes. Save them before testing the connection or refreshing the model list.",
     select_empty: "Choose or add an image provider.",
   },
   sd_webui: {
@@ -1188,6 +1226,12 @@ const settings = {
     background_label: "Background",
     output_format_label: "Output format",
     compression_label: "Compression (JPEG / WebP)",
+    option_auto: "Auto",
+    quality_low: "Low",
+    quality_medium: "Medium",
+    quality_high: "High",
+    background_opaque: "Opaque",
+    background_transparent: "Transparent",
   },
   google_image: {
     aspect_ratio_label: "Aspect ratio",
@@ -1224,9 +1268,6 @@ const settings = {
       "These keys are deleted permanently and must be entered again for each service.",
     passphrase_too_short: "Use at least {count} characters.",
     passphrase_mismatch: "The passphrases do not match.",
-    invalid_passphrase: "The passphrase is incorrect.",
-    unlock_required:
-      "Keys cannot be read right now. Unlock them in Settings > General, or choose another place to save them.",
     unavailable: "This browser does not support encrypted storage.",
     error: "The keys protected by the passphrase could not be read.",
     device_ready_badge: "Ready",
@@ -1286,8 +1327,9 @@ const settings = {
     vocabulary_token_clear: "Delete token",
     vocabulary_token_present: "A token is saved.",
     vocabulary_token_absent: "No token saved.",
-    vocabulary_token_failed:
-      "The token could not be changed. Check where keys are saved in Settings > General.",
+    vocabulary_token_saved: "Token saved",
+    vocabulary_token_cleared: "Token deleted",
+    vocabulary_token_failed: "The token was not changed: {reason}",
     vocabulary_import: {
       action: "Import local package",
       cancel_action: "Cancel import",
@@ -1300,7 +1342,6 @@ const settings = {
       progress_cancelled: "Import cancelled",
       success: "Vocabulary imported.",
     },
-    vocabulary_import_error: "Vocabulary import failed ({code}).",
     archive_export_action: "Export backup",
     archive_import_action: "Import backup",
     archive_import_description:
@@ -1322,12 +1363,101 @@ const settings = {
     archive_item_security_val: "Keys and activity log",
     archive_exported_toast: "Backup exported",
     archive_imported_toast: "Backup imported",
+    archive_export_failed: "The backup was not exported: {reason}",
+    archive_import_failed: "The backup was not imported: {reason}",
   },
 };
 
 const errors = {
   validation_required: "This field is required.",
   unexpected: "Something went wrong. See Diagnostics under Settings > General for details.",
+  auth_failed: "the image provider rejected the API key",
+  rate_limited: "rate limited, try again later",
+  content_blocked: "blocked by the provider's content filter",
+  invalid_request: "the provider rejected the request",
+  provider_unavailable: "the provider is unavailable",
+  timed_out: "timed out",
+  cancelled: "cancelled",
+  malformed_response: "the provider returned an unreadable response",
+  not_configured:
+    "the image provider is not set up: its API key is missing or unreadable, or its server address is wrong",
+  storage_failed: "the image could not be saved to browser storage, which may be full",
+  interrupted: "the page was reloaded or closed before the job finished",
+  analysis_unparsable: "the model did not reply in the requested format",
+  inline_missing:
+    "this reply came without an image plan, so it gets no images; use “Illustrate this reply” to analyze it separately, and check that Advanced Preset is enabled with one of its built-in presets selected",
+  message_changed: "the reply was edited or swiped while it was being analyzed",
+  no_chat_open: "no chat is open; open a chat first",
+  no_active_profile:
+    "No image service is selected. Add one in Settings > Image providers and set it as current",
+  generation_failed: "The generation did not finish and gave no reason",
+  network_failed:
+    "The server could not be reached. Check the network, the service address and its cross-origin settings",
+  already_analyzing: "This reply is already being analyzed. Wait for it to finish",
+  already_generating:
+    "The image for this paragraph is already being generated. Wait for it to finish",
+  message_unavailable: "This reply is not in the chat that is open",
+  not_assistant_reply: "Only replies from a character can be illustrated",
+  deepl_key_missing: "No DeepL key is set. Enter one in Settings > Translation",
+  deepl_failed: "DeepL did not complete the translation (status {detail})",
+  comfyui_workflow_missing:
+    "The current ComfyUI service has no workflow. Choose one in Settings > Image providers",
+  comfyui_mapping_missing:
+    "The workflow has no node for: {detail}. Set them in Library > Workflows",
+  workflow_not_json: "The file is not valid JSON",
+  workflow_not_api_format: "This is not a workflow in ComfyUI API format",
+  workflow_not_editor_format: "The file is not a ComfyUI workflow",
+  workflow_has_subgraphs:
+    "The workflow contains subgraphs and cannot be converted. Save it with Export (API) in ComfyUI, then import that file",
+  workflow_nodes_missing: "The server does not have these nodes: {detail}",
+  workflow_empty: "The workflow has no nodes the server can run",
+  novelai_model_unknown: "NovelAI has no image model named “{detail}”",
+  novelai_vibe_unsupported:
+    "{detail} does not support vibe transfer. Choose another model or turn off the vibes",
+  novelai_models_failed: "The model list was not refreshed. The built-in list stays in use",
+  novelai_required: "This needs NovelAI as the current image service",
+  novelai_token_missing:
+    "The NovelAI service has no saved token. Enter one in Settings > Image providers",
+  keys_unreadable:
+    "SillyTavern does not allow saved keys to be read. Set allowKeysExposure to true in config.yaml, or change where keys are saved in Settings > General",
+  key_store_unavailable:
+    "Keys cannot be read or saved. Check where keys are saved in Settings > General",
+  key_not_found: "The saved key was not found. Enter it again",
+  key_store_locked: "Saved keys are locked. Unlock them with your passphrase in Settings > General",
+  key_store_corrupted:
+    "The saved keys are damaged and cannot be read. Clear them in Settings > General and enter them again",
+  invalid_passphrase: "The passphrase is incorrect",
+  cors_proxy_disabled:
+    "SillyTavern's CORS proxy is off. Set enableCorsProxy to true in config.yaml",
+  image_missing: "The image file is no longer stored on this device",
+  image_unreadable: "The image cannot be read. The file may be damaged",
+  page_too_large: "The page is too long for this browser. Generate fewer panels, then export again",
+  strip_other_chat: "This strip comes from another chat. Switch back to it to split again",
+  video_not_supported: "A video cannot be used as a reference image",
+  browser_unsupported: "This browser does not support this kind of image processing",
+  capability_unavailable: "This is not available in the current environment",
+  opening_host_unavailable:
+    "Install and enable JS-Slash-Runner first, or update it to the latest version",
+  book_exists: "There is already a world book named “{detail}”",
+  entry_missing: "This entry is no longer in the world book",
+  host_write_failed: "SillyTavern did not complete this change",
+  host_data_invalid: "SillyTavern returned data that could not be recognized",
+  invalid_value: "Something is out of the allowed range or in the wrong format",
+  copy_blocked: "The browser did not allow copying. Select the text and copy it yourself",
+  translate_outdated:
+    "The text changed during the translation, so it was not replaced. Translate again",
+  command_failed: "The action did not complete",
+  vocabulary_import_busy: "Another tag list is being imported. Wait for it to finish",
+  vocabulary_import_cancelled: "Import cancelled",
+  vocabulary_import_invalid_file: "The file is not a tag list that can be recognized",
+  vocabulary_import_invalid_format: "The tag list has the wrong format",
+  vocabulary_import_size_limit: "The tag list is larger than can be imported",
+  vocabulary_import_unavailable: "This browser cannot store tag lists",
+  vocabulary_import_failed: "The tag list was not imported",
+  backup_invalid:
+    "The file is not an Inkwell backup or is damaged, or the browser is out of storage",
+  backup_too_large: "A file in the backup is larger than can be imported",
+  unknown: "Unknown error ({detail})",
 };
 
 const confirmations = {
@@ -1351,6 +1481,9 @@ const chat = {
   paragraph: {
     illustrate: "Illustrate this paragraph",
     analyzing: "Analysing this paragraph…",
+    ready_later:
+      "The prompt for that paragraph is ready; edit it or generate the image on its card",
+    failed_later: "That paragraph could not be illustrated; try again later",
   },
   slot: {
     generate: "Generate",
@@ -1364,6 +1497,8 @@ const chat = {
     image_missing: "This image is no longer in the gallery",
     failed: "Generation failed: {reason}",
     delete: "Delete this image spot",
+    restore_failed:
+      "This image spot could not be restored: the chat was switched or the reply has changed",
   },
   dialog: {
     title: "Illustrate reply",
@@ -1388,6 +1523,7 @@ const chat = {
     outfit_label: "{name}'s outfit",
     outfit_none: "No outfit chosen",
     outfit_conditions: "Temporary state, such as wet clothes",
+    outfit_failed: "The outfit was not saved: {reason}",
     positive_prompt: "Positive prompt",
     negative_prompt: "Negative prompt",
     cost_anlas: "About {anlas} Anlas",
@@ -1472,25 +1608,6 @@ const chat = {
     canvas_title: "Paint the area to redraw",
     params_title: "Redraw settings",
   },
-  errors: {
-    auth_failed: "the image provider rejected the API key",
-    rate_limited: "rate limited, try again later",
-    content_blocked: "blocked by the provider's content filter",
-    invalid_request: "the provider rejected the request",
-    provider_unavailable: "the provider is unavailable",
-    timed_out: "timed out",
-    cancelled: "cancelled",
-    malformed_response: "the provider returned an unreadable response",
-    not_configured:
-      "the image provider is not set up: its API key is missing or unreadable, or its server address is wrong",
-    storage_failed: "the image could not be saved to browser storage, which may be full",
-    interrupted: "the page was reloaded or closed before the job finished",
-    analysis_unparsable: "the model did not reply in the requested format",
-    inline_missing:
-      "this reply came without an image plan, so it gets no images; use “Illustrate this reply” to analyze it separately, and check that Advanced Preset is enabled with one of its built-in presets selected",
-    message_changed: "the reply was edited or swiped while it was being analyzed",
-    no_chat_open: "no chat is open; open a chat first",
-  },
 };
 
 const prompt_tags = {
@@ -1515,6 +1632,7 @@ const prompt_tags = {
   builtin_badge: "Built-in",
   builtin_group: "Built-in NovelAI presets",
   builtin_readonly_hint: "Built-in presets cannot be changed. Copy one to edit it.",
+  copy_text_action: "Copy the tags",
   clone_action: "Copy to edit",
   cloned_toast: "Copied “{name}”",
   kind_all: "All",

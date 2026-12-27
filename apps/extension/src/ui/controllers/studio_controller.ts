@@ -108,7 +108,7 @@ export interface StudioController {
   save_provider_profile(draft: ProviderProfileDraft): Promise<ProviderProfileSummary>;
   duplicate_provider_profile(
     profile_id: Uuid,
-    display_name?: string,
+    display_name: string,
   ): Promise<ProviderProfileSummary>;
   /** Chooses the one profile generation uses. */
   set_active_provider_profile(profile_id: Uuid | null): Promise<void>;
@@ -143,7 +143,7 @@ export interface StudioController {
     profile_id: Uuid,
     selection: PromptTagSelection,
   ): Promise<ProviderProfileSummary>;
-  load_novelai_account(): Promise<NovelAiAccountStatus>;
+  load_novelai_account(profile_id: Uuid): Promise<NovelAiAccountStatus>;
   load_novelai_models(): Promise<readonly ResolvedNovelAiModel[]>;
   set_deepl_key(plaintext_value: string): Promise<void>;
   clear_deepl_key(): Promise<void>;
@@ -231,7 +231,7 @@ export function create_studio_controller(options: StudioControllerOptions): Stud
 
   const computed_state = scope.run(() => {
     const generation_vm = computed<GenerationViewModel>(() => ({
-      profiles: providers.profiles,
+      profiles: providers.visible_profiles,
       active_profile_id: providers.active_profile_id,
       jobs: shell.jobs,
     }));
@@ -387,7 +387,7 @@ export function create_studio_controller(options: StudioControllerOptions): Stud
     save_google_defaults: (profile_id, defaults) =>
       providers.save_google_defaults(profile_id, defaults),
     save_prompt_tags: (profile_id, selection) => providers.save_prompt_tags(profile_id, selection),
-    load_novelai_account: () => providers.load_novelai_account(),
+    load_novelai_account: (profile_id) => providers.load_novelai_account(profile_id),
     load_novelai_models: () => providers.load_novelai_models(),
     set_deepl_key: (value) => settings.set_deepl_key(value),
     clear_deepl_key: () => settings.clear_deepl_key(),

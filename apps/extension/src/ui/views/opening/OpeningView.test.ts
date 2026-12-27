@@ -5,12 +5,15 @@ import { createI18n } from "vue-i18n";
 
 import { en_messages as opening_en } from "../../../i18n/locales/deferred/opening_en.js";
 import { en_messages } from "../../../i18n/locales/en.js";
+import { CodedError } from "../../../modules/failure.js";
 import type { OpeningBookEntry, OpeningHost } from "../../../modules/opening/opening_host.js";
 import { content_hash } from "../../../modules/world_info/slim_store.js";
 import { OPENING_KEY, type OpeningPort } from "../../contracts/opening_port.js";
 import { create_unavailable_capabilities } from "../../controllers/unavailable_capabilities.js";
 import { useOpeningStore, useSettingsStore, useStudioRuntimeStore } from "../../stores/index.js";
+import AppSwitch from "../../components/AppSwitch.vue";
 import OpeningBooks from "./OpeningBooks.vue";
+import OpeningView from "./OpeningView.vue";
 import OpeningWriteDialog from "./OpeningWriteDialog.vue";
 
 function make_i18n() {
@@ -188,5 +191,249 @@ describe("OpeningWriteDialog: de-hardcoded editable depth (0 to 99)", () => {
     expect(host.save_entries).toHaveBeenCalledTimes(1);
     const changes = vi.mocked(host.save_entries).mock.calls[0]?.[1];
     expect(changes?.upsert[0]?.placement?.depth).toBe(12);
+  });
+});
+
+const FOG: OpeningBookEntry = {
+  uid: 1,
+  name: "Fog",
+  enabled: true,
+  constant: true,
+  keys: ["/fog{1,2}/i", "mist"],
+  content: "The fog rolls in.",
+  order: 10,
+};
+
+async function mount_books(host: OpeningHost, books: readonly string[]) {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const wrapper = mount(OpeningBooks, {
+    props: {
+      host,
+      hostError: null,
+      lists: { books, presets: [], proxies: [], chat_book: null },
+      noRecursionBooks: [],
+      slimBooks: [],
+      slimGuidance: "",
+      port: null,
+    },
+    global: { plugins: [pinia, make_i18n()] },
+    attachTo: document.body,
+  });
+  await flushPromises();
+  return wrapper;
+}
+
+function button(label: string) {
+  return new DOMWrapper(document.body).get(`button[aria-label="${label}"]`);
+}
+
+describe("OpeningBooks: entries stay with their book", () => {
+  it("ignores the late entries of a book the user already left", async () => {
+    const host = make_host([]);
+    let answer_a: (entries: OpeningBookEntry[]) => void = () => undefined;
+    vi.mocked(host.read_entries).mockImplementation((name) =>
+      name === "A"
+        ? new Promise((resolve) => {
+            answer_a = resolve;
+          })
+        : Promise.resolve([{ ...FOG, name: "Lamp" }]),
+    );
+    const wrapper = await mount_books(host, ["A", "B"]);
+
+    await wrapper.findAll('[role="option"]')[1]?.trigger("click");
+    await flushPromises();
+    answer_a([FOG]);
+    await flushPromises();
+
+    const table = wrapper.get('[data-testid="worldbook-entries-card"]');
+    expect(table.text()).toContain("Lamp");
+    expect(table.text()).not.toContain("Fog");
+  });
+
+  it("keeps the table in place while an entry is switched and read again", async () => {
+    const host = make_host([FOG]);
+    const wrapper = await mount_books(host, ["A"]);
+    const table = wrapper.get('[data-testid="worldbook-entries-card"]').element;
+
+    vi.mocked(host.read_entries)
+      .mockResolvedValueOnce([FOG])
+      .mockReturnValue(new Promise(() => undefined));
+    wrapper.getComponent(AppSwitch).vm.$emit("update:modelValue", false);
+    await flushPromises();
+
+    expect(host.save_entries).toHaveBeenCalledWith("A", {
+      upsert: [{ ...FOG, enabled: false }],
+      remove: [],
+    });
+    expect(wrapper.get('[data-testid="worldbook-entries-card"]').element).toBe(table);
+  });
+
+  it("writes only the edited field and keeps regex keys and unused keys", async () => {
+    const host = make_host([FOG]);
+    await mount_books(host, ["A"]);
+
+    await button("Edit entry").trigger("click");
+    await flushPromises();
+    await new DOMWrapper(document.body).get("[role=dialog] textarea").setValue("Clear sky.");
+    await button("Save").trigger("click");
+    await flushPromises();
+
+    expect(host.save_entries).toHaveBeenCalledWith("A", {
+      upsert: [{ ...FOG, content: "Clear sky." }],
+      remove: [],
+    });
+  });
+
+  it("copies an entry once on a double click", async () => {
+    const host = make_host([FOG]);
+    await mount_books(host, ["A"]);
+
+    await button("Duplicate entry").trigger("click");
+    await flushPromises();
+    await button("Duplicate entry").trigger("click");
+    await flushPromises();
+
+    expect(host.save_entries).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows why a world book was not created inside the dialog", async () => {
+    const host = make_host([]);
+    vi.mocked(host.create_worldbook).mockRejectedValue(
+      new CodedError("book_exists", "exists", "Harbor"),
+    );
+    await mount_books(host, []);
+
+    await button("New world book").trigger("click");
+    await flushPromises();
+    await new DOMWrapper(document.body).get("[role=dialog] input").setValue("Harbor");
+    await button("Save").trigger("click");
+    await flushPromises();
+
+    expect(new DOMWrapper(document.body).get("[role=dialog]").text()).toContain(
+      "There is already a world book named “Harbor”",
+    );
+  });
+});
+
+describe("OpeningView", () => {
+  async function mount_view(host: OpeningHost, section: "build" | "books") {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const base_caps = create_unavailable_capabilities();
+    useStudioRuntimeStore().bind({
+      ...base_caps,
+      assets: {
+        ...base_caps.assets,
+        save: (_category, asset) => Promise.resolve({ ...asset, updated_at: "" }),
+      },
+    });
+    const opening_store = useOpeningStore();
+    opening_store.active_section = section;
+    const wrapper = mount(OpeningView, {
+      global: {
+        plugins: [pinia, make_i18n()],
+        provide: { [OPENING_KEY as symbol]: make_port(host) },
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    return { wrapper, opening_store };
+  }
+
+  it("keeps a deleted world book hidden after the user leaves the list and comes back", async () => {
+    const host = make_host([]);
+    host.list_worldbooks = () => ["Mist Harbor", "Lamp Street"];
+    const { wrapper, opening_store } = await mount_view(host, "books");
+
+    await button("Delete world book").trigger("click");
+    await flushPromises();
+    await button("Delete").trigger("click");
+    await flushPromises();
+    opening_store.active_section = "build";
+    await flushPromises();
+    opening_store.active_section = "books";
+    await flushPromises();
+
+    expect(wrapper.findAll('[role="option"]').map((item) => item.text())).toEqual(["Lamp Street"]);
+    expect(host.delete_worldbook).not.toHaveBeenCalled();
+  });
+
+  it("creates one draft on a double click, and offers to start a step that was interrupted", async () => {
+    const { wrapper, opening_store } = await mount_view(make_host([]), "build");
+
+    const create = wrapper.findAll("button").find((item) => item.text() === "New draft");
+    await create?.trigger("click");
+    await create?.trigger("click");
+    await flushPromises();
+    expect(opening_store.drafts).toHaveLength(1);
+
+    const [draft] = opening_store.drafts;
+    if (draft === undefined) {
+      throw new Error("no draft");
+    }
+    opening_store.edit(draft, (item) => {
+      item.started = true;
+    });
+    await flushPromises();
+    expect(button("Start this step").attributes("disabled")).toBeUndefined();
+  });
+});
+
+describe("OpeningWriteDialog: a write that failed halfway", () => {
+  async function open_dialog(host: OpeningHost) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const wrapper = mount(OpeningWriteDialog, {
+      props: {
+        open: false,
+        host,
+        entries: [{ id: "e1", title: "Rules", constant: true, keys: [], content: "Tides." }],
+        defaultName: "Harbor Book",
+        lists: { books: ["Mist Harbor"], presets: [], proxies: [], chat_book: null },
+        written: {},
+      },
+      global: { plugins: [pinia, make_i18n()] },
+      attachTo: document.body,
+    });
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+    return wrapper;
+  }
+
+  it("does not create the new book again", async () => {
+    const host = make_host([]);
+    vi.mocked(host.save_entries).mockRejectedValueOnce(new Error("offline"));
+    const wrapper = await open_dialog(host);
+
+    await button("Write 1 entries").trigger("click");
+    await flushPromises();
+    await wrapper.setProps({
+      lists: { books: ["Mist Harbor", "Harbor Book"], presets: [], proxies: [], chat_book: null },
+    });
+    await button("Write 1 entries").trigger("click");
+    await flushPromises();
+
+    expect(host.create_worldbook).toHaveBeenCalledTimes(1);
+    expect(host.save_entries).toHaveBeenCalledTimes(2);
+    expect(wrapper.emitted("finished")).toEqual([["Harbor Book"]]);
+  });
+
+  it("only binds the book when the entries were already written", async () => {
+    const host = make_host([]);
+    vi.mocked(host.bind_chat_worldbook).mockRejectedValueOnce(new Error("offline"));
+    const wrapper = await open_dialog(host);
+
+    await button("Write 1 entries").trigger("click");
+    await flushPromises();
+    expect(wrapper.emitted("written")).toHaveLength(1);
+    expect(wrapper.emitted("finished")).toBeUndefined();
+    await button("Finish the remaining steps").trigger("click");
+    await flushPromises();
+
+    expect(host.save_entries).toHaveBeenCalledTimes(1);
+    expect(host.bind_chat_worldbook).toHaveBeenCalledTimes(2);
+    expect(wrapper.emitted("written")).toHaveLength(1);
+    expect(wrapper.emitted("finished")).toEqual([["Harbor Book"]]);
   });
 });

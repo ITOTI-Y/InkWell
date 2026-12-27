@@ -17,6 +17,7 @@ import {
   type ImageSize,
   type NovelAiImageOperations,
 } from "./novelai_image_operations.js";
+import { CodedError } from "../failure.js";
 
 export interface VibeEncodingKey {
   readonly image_sha256: string;
@@ -43,9 +44,9 @@ export interface NovelAiPreparationDeps {
   readonly sha256: (bytes: Uint8Array) => Promise<string>;
 }
 
-export class NovelAiPreparationError extends Error {
-  constructor(message: string) {
-    super(message);
+export class NovelAiPreparationError extends CodedError {
+  constructor(code: string, message: string, detail: string) {
+    super(code, message, detail);
     this.name = "NovelAiPreparationError";
   }
 }
@@ -53,7 +54,7 @@ export class NovelAiPreparationError extends Error {
 function require_profile(model_id: string): NovelAiModelProfile {
   const resolved = resolve_novelai_model(model_id);
   if (resolved === null) {
-    throw new NovelAiPreparationError(`"${model_id}" is not a NovelAI image model`);
+    throw new NovelAiPreparationError("novelai_model_unknown", "Unknown NovelAI model", model_id);
   }
   return resolved.profile;
 }
@@ -146,7 +147,11 @@ async function prepare_vibes(
   }
   switch (profile.vibe_transfer) {
     case "unsupported":
-      throw new NovelAiPreparationError(`${profile.display_name} does not support vibe transfer`);
+      throw new NovelAiPreparationError(
+        "novelai_vibe_unsupported",
+        "The model does not support vibe transfer",
+        profile.display_name,
+      );
     case "encoded":
       return encode_vibes(deps, request, signal);
     case "raw_image": {

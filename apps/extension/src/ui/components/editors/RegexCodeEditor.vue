@@ -4,6 +4,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, keymap, placeholder as cmPlaceholder } from "@codemirror/view";
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
+import { failure_code } from "../../../modules/failure.js";
 import { SHADOW_ROOT_KEY } from "../../contracts/portal_keys.js";
 import {
   bind_visual_viewport_measure,
@@ -21,8 +22,8 @@ const props = withDefaults(
     readonly readonly?: boolean;
     readonly disabled?: boolean;
     readonly ariaLabel?: string | undefined;
-    readonly validLabel?: string;
-    readonly invalidLabel?: string;
+    readonly validLabel: string;
+    readonly invalidLabel: string;
   }>(),
   {
     flags: "gu",
@@ -31,8 +32,6 @@ const props = withDefaults(
     readonly: false,
     disabled: false,
     ariaLabel: undefined,
-    validLabel: "RegExp",
-    invalidLabel: "Invalid RegExp",
   },
 );
 
@@ -52,7 +51,7 @@ const regex_state = computed<{ readonly valid: boolean; readonly error: string |
     new RegExp(props.modelValue, props.flags);
     return { valid: true, error: null };
   } catch (cause) {
-    return { valid: false, error: cause instanceof Error ? cause.message : String(cause) };
+    return { valid: false, error: failure_code(cause) };
   }
 });
 
@@ -63,6 +62,11 @@ watch(
   },
   { immediate: true },
 );
+
+/** The field holds one line; a line break is written as the escape that matches it. */
+function single_line(pattern: string): string {
+  return pattern.replace(/\r?\n/gu, "\\n");
+}
 
 function mount_editor(): void {
   unbind_viewport?.();
@@ -80,6 +84,7 @@ function mount_editor(): void {
     inkwell_cm_theme(),
     regex_highlighter(),
     single_line_filter,
+    EditorView.clipboardInputFilter.of((text) => single_line(text.replace(/[\r\n]+$/u, ""))),
     EditorView.editable.of(!props.disabled && !props.readonly),
     EditorState.readOnly.of(props.disabled || props.readonly),
     EditorView.updateListener.of((update) => {
@@ -98,7 +103,7 @@ function mount_editor(): void {
   }
   const root = resolve_editor_root(host, injected_shadow_root);
   editor_view = new EditorView({
-    state: EditorState.create({ doc: props.modelValue, extensions }),
+    state: EditorState.create({ doc: single_line(props.modelValue), extensions }),
     parent: host,
     root,
   });
@@ -107,7 +112,8 @@ function mount_editor(): void {
 
 watch(
   () => props.modelValue,
-  (next) => {
+  (value) => {
+    const next = single_line(value);
     if (!editor_view) {
       return;
     }
@@ -151,13 +157,5 @@ onBeforeUnmount(() => {
     </div>
 
     <div ref="host_el" class="iw-cm-host" />
-
-    <p
-      v-if="!regex_state.valid && regex_state.error"
-      class="iw-field-error px-3 py-1.5"
-      role="alert"
-    >
-      {{ regex_state.error }}
-    </p>
   </div>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Uuid } from "@tavern-canvas/contracts";
 import { Plus, Search, Shuffle, Trash2 } from "lucide-vue-next";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppButton from "../../components/AppButton.vue";
@@ -37,7 +37,7 @@ const surface_status = computed<"loading" | "empty" | "error" | "ready">(() => {
   if (props.hasError) {
     return "error";
   }
-  return props.presets.length === 0 ? "empty" : "ready";
+  return filtered.value.length === 0 ? "empty" : "ready";
 });
 
 const filtered = computed(() => {
@@ -71,6 +71,19 @@ const groups = computed(() => {
   });
 });
 
+/** Only ticked presets the list shows, so nothing hidden by the search is deleted. */
+const checked_ids = computed(() =>
+  filtered.value.filter((preset) => bulk_selected.value.has(preset.id)).map(({ id }) => id),
+);
+
+watch(
+  () => props.presets,
+  (presets) => {
+    const present = new Set(presets.map(({ id }) => id));
+    bulk_selected.value = new Set([...bulk_selected.value].filter((id) => present.has(id)));
+  },
+);
+
 function toggle_bulk(preset_id: Uuid, checked: boolean): void {
   const next = new Set(bulk_selected.value);
   if (checked) {
@@ -93,8 +106,7 @@ function pick_random(group_presets: readonly PromptPresetSummary[]): void {
 }
 
 function confirm_bulk_delete(): void {
-  emit("bulk-delete", [...bulk_selected.value]);
-  bulk_selected.value = new Set();
+  emit("bulk-delete", checked_ids.value);
   bulk_delete_open.value = false;
 }
 </script>
@@ -128,11 +140,11 @@ function confirm_bulk_delete(): void {
       />
 
       <div
-        v-if="bulk_selected.size > 0"
+        v-if="checked_ids.length > 0"
         class="iw-toolbar rounded-[10px] bg-[var(--iw-accent-soft)] px-2.5 py-2 justify-between"
       >
         <span class="iw-num text-[12px] font-semibold">
-          {{ t("assets.selected_count", { n: bulk_selected.size }) }}
+          {{ t("assets.selected_count", { n: checked_ids.length }) }}
         </span>
         <AppButton
           :label="t('prompt.preset_browser.bulk_delete_action')"
@@ -148,8 +160,14 @@ function confirm_bulk_delete(): void {
     <div class="iw-rail-body">
       <StateSurface
         :status="surface_status"
-        :empty-title="t('prompt.preset_browser.empty_title')"
-        :empty-message="t('prompt.preset_browser.empty_description')"
+        :empty-title="
+          props.presets.length === 0
+            ? t('prompt.preset_browser.empty_title')
+            : t('common.labels.no_match')
+        "
+        :empty-message="
+          props.presets.length === 0 ? t('prompt.preset_browser.empty_description') : ''
+        "
         :error-message="t('prompt.preset_browser.load_error')"
         min-height="140px"
       >
@@ -206,8 +224,8 @@ function confirm_bulk_delete(): void {
       :title="
         t(
           'prompt.preset_browser.bulk_delete_confirm_title',
-          { n: bulk_selected.size },
-          bulk_selected.size,
+          { n: checked_ids.length },
+          checked_ids.length,
         )
       "
       :description="t('prompt.preset_browser.bulk_delete_confirm_description')"

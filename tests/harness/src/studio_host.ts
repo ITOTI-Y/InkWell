@@ -12,6 +12,7 @@ import {
 } from "../../../apps/extension/src/dev/stylesheet_hmr.js";
 import { create_mock_capabilities, type ScenarioName } from "./mock_capabilities.js";
 import { create_mock_creation_port } from "./mock_creation.js";
+import { create_mock_opening_port } from "./mock_opening.js";
 
 const params = new URLSearchParams(window.location.search);
 const scenario = (params.get("scenario") ?? "full") as ScenarioName;
@@ -43,6 +44,7 @@ const app = createApp(AppRoot, {
   shadowRoot: markRaw(surface.shadow_root),
   capabilities: create_mock_capabilities(scenario),
   creation: create_mock_creation_port(),
+  opening: create_mock_opening_port(),
 });
 app.use(createPinia());
 app.use(locale_runtime.i18n);

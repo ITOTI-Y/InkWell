@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check } from "lucide-vue-next";
 import { getActivePinia } from "pinia";
-import { ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppButton from "../../components/AppButton.vue";
@@ -12,7 +12,9 @@ import type {
   ProviderProfileSummary,
 } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import { useToastStore } from "../../stores/index.js";
+import { use_saved_draft } from "./saved_draft.js";
 
 const props = defineProps<{
   readonly profile: ProviderProfileSummary;
@@ -23,25 +25,25 @@ const { t } = useI18n();
 const active_pinia = getActivePinia();
 const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
 
-const SIZE_OPTIONS = [
-  { value: "auto", label: "auto" },
-  { value: "1024x1024", label: "1024x1024" },
-  { value: "1536x1024", label: "1536x1024" },
-  { value: "1024x1536", label: "1024x1536" },
-] as const;
+const size_options = computed(() => [
+  { value: "auto", label: t("settings.openai_image.option_auto") },
+  { value: "1024x1024", label: "1024×1024" },
+  { value: "1536x1024", label: "1536×1024" },
+  { value: "1024x1536", label: "1024×1536" },
+]);
 
-const QUALITY_OPTIONS = [
-  { value: "auto", label: "auto" },
-  { value: "low", label: "low" },
-  { value: "medium", label: "medium" },
-  { value: "high", label: "high" },
-] as const;
+const quality_options = computed(() => [
+  { value: "auto", label: t("settings.openai_image.option_auto") },
+  { value: "low", label: t("settings.openai_image.quality_low") },
+  { value: "medium", label: t("settings.openai_image.quality_medium") },
+  { value: "high", label: t("settings.openai_image.quality_high") },
+]);
 
-const BACKGROUND_OPTIONS = [
-  { value: "auto", label: "auto" },
-  { value: "opaque", label: "opaque" },
-  { value: "transparent", label: "transparent" },
-] as const;
+const background_options = computed(() => [
+  { value: "auto", label: t("settings.openai_image.option_auto") },
+  { value: "opaque", label: t("settings.openai_image.background_opaque") },
+  { value: "transparent", label: t("settings.openai_image.background_transparent") },
+]);
 
 const FORMAT_OPTIONS = [
   { value: "png", label: "PNG" },
@@ -69,20 +71,18 @@ function build_draft(profile: ProviderProfileSummary): OpenAiDraft {
 }
 
 const draft = ref<OpenAiDraft>(build_draft(props.profile));
-watch(
-  () => props.profile.id,
-  () => {
-    draft.value = build_draft(props.profile);
-  },
-);
-
+const { is_dirty, begin_save } = use_saved_draft(draft);
+defineExpose({ is_dirty });
 const save_pending = ref(false);
+const save_error = ref<string | null>(null);
 
 async function save(): Promise<void> {
   if (save_pending.value) {
     return;
   }
   save_pending.value = true;
+  const mark_saved = begin_save();
+  save_error.value = null;
   try {
     const payload: OpenAiImageGenerationDefaults =
       draft.value.output_format === "png"
@@ -100,9 +100,10 @@ async function save(): Promise<void> {
             compression: draft.value.compression,
           };
     await props.controller.save_openai_defaults(props.profile.id, payload);
+    mark_saved();
     toast_store?.success(t("settings.novelai.saved"));
-  } catch {
-    toast_store?.error(t("settings.novelai.save_failed"));
+  } catch (error) {
+    save_error.value = t("settings.novelai.save_failed", { reason: error_label(t, error) });
   } finally {
     save_pending.value = false;
   }
@@ -117,7 +118,7 @@ async function save(): Promise<void> {
         <div class="max-w-full overflow-x-auto">
           <SegmentedControl
             :model-value="draft.size"
-            :options="SIZE_OPTIONS"
+            :options="size_options"
             :label="t('settings.openai_image.size_label')"
             @update:model-value="(value) => (draft.size = value as OpenAiDraft['size'])"
           />
@@ -129,7 +130,7 @@ async function save(): Promise<void> {
         <div class="max-w-full overflow-x-auto">
           <SegmentedControl
             :model-value="draft.quality"
-            :options="QUALITY_OPTIONS"
+            :options="quality_options"
             :label="t('settings.openai_image.quality_label')"
             @update:model-value="(value) => (draft.quality = value as OpenAiDraft['quality'])"
           />
@@ -143,7 +144,7 @@ async function save(): Promise<void> {
         <div class="max-w-full overflow-x-auto">
           <SegmentedControl
             :model-value="draft.background"
-            :options="BACKGROUND_OPTIONS"
+            :options="background_options"
             :label="t('settings.openai_image.background_label')"
             @update:model-value="(value) => (draft.background = value as OpenAiDraft['background'])"
           />
@@ -175,6 +176,8 @@ async function save(): Promise<void> {
       unit="%"
       @update:model-value="(value) => (draft.compression = value)"
     />
+
+    <p v-if="save_error" class="iw-field-error m-0" role="alert">{{ save_error }}</p>
 
     <div class="flex justify-end pt-2">
       <AppButton

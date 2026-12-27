@@ -18,6 +18,7 @@ import type {
   InlineStructureStatus,
 } from "./host_adapter.js";
 import { content_hash, is_slimmable } from "../modules/world_info/slim_store.js";
+import { CodedError } from "../modules/failure.js";
 
 export type SillyTavernEventListener = (...arguments_: readonly unknown[]) => void;
 
@@ -646,10 +647,10 @@ export class SillyTavernHost {
       body: JSON.stringify({ text, lang: target, endpoint }),
     });
     if (response.status === 400) {
-      throw new Error("No DeepL key is stored in SillyTavern; set it in Settings > Translation");
+      throw new CodedError("deepl_key_missing", "No DeepL key is stored in SillyTavern");
     }
     if (!response.ok) {
-      throw new Error(`DeepL translation failed with status ${String(response.status)}`);
+      throw new CodedError("deepl_failed", "DeepL translation failed", String(response.status));
     }
     return response.text();
   }
@@ -665,7 +666,8 @@ export class SillyTavernHost {
   async #write_extra(location: HostSwipeLocation, key: string, record: unknown): Promise<void> {
     const extra = this.#find_extra(location, true);
     if (extra === null) {
-      throw new Error(
+      throw new CodedError(
+        "message_unavailable",
         `Chat ${location.chat_id} message ${String(location.message_id)} swipe ${String(location.swipe_id)} is not available`,
       );
     }

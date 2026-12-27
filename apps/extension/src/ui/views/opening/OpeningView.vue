@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { WorldInfoOverrides } from "@tavern-canvas/contracts";
-import { computed, inject, onMounted, ref, shallowRef } from "vue";
+import { computed, inject, onMounted, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { failure_code } from "../../../modules/failure.js";
 import type { OpeningHost } from "../../../modules/opening/opening_host.js";
 import {
   builtin_template,
@@ -11,14 +12,15 @@ import {
 } from "../../../modules/opening/opening_model.js";
 import StateSurface from "../../components/StateSurface.vue";
 import { OPENING_KEY } from "../../contracts/opening_port.js";
+import { ACTIVE_CHAT_ID_KEY } from "../../contracts/portal_keys.js";
 import type { StudioState } from "../../contracts/view_models.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
-import { useOpeningStore, useSettingsStore } from "../../stores/index.js";
+import { error_label } from "../../error_label.js";
+import { useOpeningStore, useSettingsStore, useToastStore } from "../../stores/index.js";
 import OpeningBooks from "./OpeningBooks.vue";
 import OpeningBuild from "./OpeningBuild.vue";
 import OpeningSectionSwitch from "./OpeningSectionSwitch.vue";
 import OpeningTemplates from "./OpeningTemplates.vue";
-import { reason, type OpeningLists } from "./opening_section.js";
 import { use_opening_messages } from "./use_opening_messages.js";
 
 defineProps<{
@@ -32,26 +34,20 @@ const ready = use_opening_messages();
 
 const opening_store = useOpeningStore();
 const settings_store = useSettingsStore();
+const toast = useToastStore();
+const active_chat_id = inject(ACTIVE_CHAT_ID_KEY, ref(null));
 
 const host = shallowRef<OpeningHost | null>(null);
-const host_error = ref<string | null>(null);
-const lists = ref<OpeningLists>({ books: [], presets: ["in_use"], proxies: [], chat_book: null });
+const host_failure = ref<string | null>(null);
+const host_error = computed(() => {
+  const failure = host_failure.value ?? opening_store.lists_error;
+  return failure === null ? null : error_label(t, failure);
+});
 
-/** Reads the world book, preset and chat binding lists again, after a write or on demand. */
+/** Reads the world book, preset and chat binding lists again, after a write or a chat switch. */
 function refresh_lists(): void {
-  const current = host.value;
-  if (current === null) {
-    return;
-  }
-  try {
-    lists.value = {
-      books: current.list_worldbooks(),
-      presets: current.preset_names(),
-      proxies: current.proxy_preset_names(),
-      chat_book: current.chat_worldbook(),
-    };
-  } catch (error) {
-    host_error.value = reason(error);
+  if (host.value !== null) {
+    opening_store.refresh_lists(host.value);
   }
 }
 
@@ -64,9 +60,11 @@ onMounted(async () => {
     host.value = await port.host();
     refresh_lists();
   } catch (error) {
-    host_error.value = reason(error);
+    host_failure.value = failure_code(error);
   }
 });
+
+watch(active_chat_id, refresh_lists);
 
 function step_text(id: BuiltinStepId): { readonly name: string; readonly instruction: string } {
   switch (id) {
@@ -122,11 +120,20 @@ const slim_min_length = computed(() => current_overrides().slim_min_length);
 const slim_max_ratio = computed(() => current_overrides().slim_max_ratio);
 const slim_concurrency = computed(() => current_overrides().slim_concurrency);
 
+async function update_overrides(patch: Partial<WorldInfoOverrides>): Promise<void> {
+  if ((await settings_store.update_world_info_overrides(patch)) === null) {
+    toast.error(
+      t("opening.errors.settings"),
+      error_label(t, settings_store.save_error?.code ?? "command_failed"),
+    );
+  }
+}
+
 function set_slim_guidance(text: string): void {
   if (text === slim_guidance.value) {
     return;
   }
-  void settings_store.update_world_info_overrides({ slim_guidance: text });
+  void update_overrides({ slim_guidance: text });
 }
 
 function set_slim_config(patch: {
@@ -134,19 +141,19 @@ function set_slim_config(patch: {
   readonly slim_max_ratio?: number;
   readonly slim_concurrency?: number;
 }): void {
-  void settings_store.update_world_info_overrides(patch);
+  void update_overrides(patch);
 }
 
 function set_slim(book: string, value: boolean): void {
   const others = slim_books.value.filter((name) => name !== book);
-  void settings_store.update_world_info_overrides({
+  void update_overrides({
     slim_books: value ? [...others, book] : others,
   });
 }
 
 function set_no_recursion(book: string, value: boolean): void {
   const others = no_recursion_books.value.filter((name) => name !== book);
-  void settings_store.update_world_info_overrides({
+  void update_overrides({
     no_recursion_books: value ? [...others, book] : others,
   });
 }
@@ -166,7 +173,7 @@ function set_no_recursion(book: string, value: boolean): void {
         <OpeningSectionSwitch
           v-model="opening_store.active_section"
           :draft-count="opening_store.drafts.length"
-          :book-count="lists.books.length"
+          :book-count="opening_store.lists.books.length"
           :template-count="templates.length"
         />
       </div>
@@ -185,7 +192,7 @@ function set_no_recursion(book: string, value: boolean): void {
       :port="port"
       :host="host"
       :host-error="host_error"
-      :lists="lists"
+      :lists="opening_store.lists"
       :templates="templates"
       @refresh-lists="refresh_lists"
     />
@@ -193,7 +200,7 @@ function set_no_recursion(book: string, value: boolean): void {
       v-else-if="opening_store.active_section === 'books'"
       :host="host"
       :host-error="host_error"
-      :lists="lists"
+      :lists="opening_store.lists"
       :no-recursion-books="no_recursion_books"
       :slim-books="slim_books"
       :slim-guidance="slim_guidance"

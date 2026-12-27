@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { X } from "lucide-vue-next";
 import { getActivePinia } from "pinia";
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "../components/AppIcon.vue";
 import type { GalleryRecordSummary } from "../contracts/ui_capabilities.js";
 import type { InspectorSelection } from "../contracts/view_models.js";
+import { on_page_keydown } from "../keyboard.js";
 import { useGalleryStore } from "../stores/index.js";
 import { use_portal_target } from "./use_portal_target.js";
 
@@ -65,19 +66,13 @@ watch(
 );
 
 function on_keydown(event: KeyboardEvent): void {
-  if (props.open && event.key === "Escape") {
+  if (props.open && event.key === "Escape" && !event.defaultPrevented) {
     event.preventDefault();
     close();
   }
 }
 
-onMounted(() => {
-  window.addEventListener("keydown", on_keydown);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", on_keydown);
-});
+onBeforeUnmount(on_page_keydown(on_keydown));
 
 const selection_kind_label = computed(() =>
   props.selection ? t("common.inspector.selection.kind_gallery_record") : null,
@@ -87,10 +82,6 @@ const selection_id = computed(() => props.selection?.record_id ?? null);
 
 function handle_open_preview(record_id: string): void {
   gallery_store?.open_preview(record_id);
-}
-
-function handle_quick_edit(record_id: string): void {
-  gallery_store?.open_quick_edit(record_id);
 }
 </script>
 
@@ -125,7 +116,6 @@ function handle_quick_edit(record_id: string): void {
             :show-preview="true"
             @close="close"
             @open-preview="handle_open_preview"
-            @quick-edit="handle_quick_edit"
           />
           <template v-else-if="selection">
             <p class="text-xs font-semibold text-iw-text-muted">{{ selection_kind_label }}</p>

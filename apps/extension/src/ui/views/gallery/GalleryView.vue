@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { Uuid } from "@tavern-canvas/contracts";
 import { PanelRight, Pin, RotateCcw, Search, Upload } from "lucide-vue-next";
-import { computed, inject, ref } from "vue";
+import { computed, inject, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { format_byte_size } from "../../../i18n/create_i18n.js";
@@ -14,10 +15,12 @@ import FieldGroup from "../../components/FieldGroup.vue";
 import StateSurface from "../../components/StateSurface.vue";
 import { EntityInspector, PageHeader } from "../../components/layout/index.js";
 import { SHELL_INSPECTOR_HOST_KEY } from "../../contracts/portal_keys.js";
-import type { GalleryMediaType, GalleryRecordSummary } from "../../contracts/ui_capabilities.js";
+import type { GalleryRecordSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioState } from "../../contracts/view_models.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import {
+  IMPORTED_PROVIDER,
   useDiagnosticsStore,
   useGalleryStore,
   useShellStore,
@@ -25,12 +28,13 @@ import {
   type GalleryStatusFilter,
   type GalleryTimeFilter,
 } from "../../stores/index.js";
-import { provider_type_label } from "../settings/provider_labels.js";
 import BulkActionBar from "./BulkActionBar.vue";
+import { gallery_provider_label } from "./gallery_provider_label.js";
 import ImageGrid from "./ImageGrid.vue";
 import ImageMetadataInspector from "./ImageMetadataInspector.vue";
 import ImagePreviewDialog from "./ImagePreviewDialog.vue";
-import { extract_generation_parameters } from "./image_metadata.js";
+import { extract_generation_parameters, image_media_type } from "./image_metadata.js";
+import { use_gallery_action } from "./use_gallery_action.js";
 
 const props = defineProps<{
   readonly state?: StudioState;
@@ -43,6 +47,7 @@ const gallery = useGalleryStore();
 const shell = useShellStore();
 const diagnostics = useDiagnosticsStore();
 const toast = useToastStore();
+const attempt = use_gallery_action();
 const shell_hosts_inspector = inject(SHELL_INSPECTOR_HOST_KEY, false);
 
 const ALL_PROVIDERS = "all";
@@ -51,7 +56,7 @@ const provider_options = computed<readonly AppSelectOption[]>(() => [
   { value: ALL_PROVIDERS, label: t("gallery.filters.all_providers") },
   ...gallery.available_providers.map((provider_id) => ({
     value: provider_id,
-    label: provider_type_label(t, provider_id),
+    label: gallery_provider_label(t, provider_id === IMPORTED_PROVIDER ? null : provider_id),
   })),
 ]);
 
@@ -148,18 +153,34 @@ function open_preview(record_id: string): void {
   gallery.open_preview(record_id);
 }
 
+/** The images shown when the preview opened, so unpinning one there does not end the browsing. */
+const preview_ids = shallowRef<readonly Uuid[]>([]);
+watch(
+  () => gallery.preview_record_id,
+  (record_id, previous_id) => {
+    if (record_id !== null && (previous_id ?? null) === null) {
+      const shown = gallery.filtered_records.map((record) => record.id);
+      preview_ids.value = shown.includes(record_id) ? shown : [record_id];
+    }
+  },
+  { immediate: true },
+);
+const preview_list = computed(() => {
+  const existing = new Set(gallery.records.map((record) => record.id));
+  return preview_ids.value.filter((id) => existing.has(id));
+});
 const preview_index = computed(() =>
-  gallery.filtered_records.findIndex((record) => record.id === gallery.preview_record_id),
+  gallery.preview_record_id === null ? -1 : preview_list.value.indexOf(gallery.preview_record_id),
 );
 const has_previous = computed(() => preview_index.value > 0);
 const has_next = computed(
-  () => preview_index.value >= 0 && preview_index.value < gallery.filtered_records.length - 1,
+  () => preview_index.value >= 0 && preview_index.value < preview_list.value.length - 1,
 );
 
 function step_preview(direction: -1 | 1): void {
-  const next = gallery.filtered_records[preview_index.value + direction];
-  if (next) {
-    gallery.open_preview(next.id);
+  const next = preview_list.value[preview_index.value + direction];
+  if (next !== undefined) {
+    gallery.open_preview(next);
   }
 }
 
@@ -180,10 +201,37 @@ async function download_record(record: GalleryRecordSummary): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
+function download_preview(): void {
+  const record = gallery.preview_record;
+  if (record !== null) {
+    void attempt(() => download_record(record));
+  }
+}
+
+function toggle_preview_pin(): void {
+  const record = gallery.preview_record;
+  if (record !== null) {
+    void attempt(() => gallery.pin(record.id, !record.pinned));
+  }
+}
+
 async function download_selected(): Promise<void> {
-  const targets = gallery.filtered_records.filter((record) => gallery.checked_ids.has(record.id));
+  const targets = gallery.records.filter((record) => gallery.checked_ids.has(record.id));
+  const failures: unknown[] = [];
   for (const record of targets) {
-    await download_record(record);
+    try {
+      await download_record(record);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) {
+    toast.error(
+      t("gallery.selection.download_failed", {
+        n: failures.length,
+        reason: error_label(t, failures[0]),
+      }),
+    );
   }
 }
 
@@ -198,14 +246,17 @@ async function bulk_delete_selected(): Promise<void> {
   });
 }
 
+const checked_linked_ids = computed(() =>
+  gallery.records
+    .filter((record) => gallery.checked_ids.has(record.id) && record.source_message_id !== null)
+    .map((record) => record.id),
+);
+
 async function bulk_detach_selected(): Promise<void> {
-  const ids = [...gallery.checked_ids];
-  if (ids.length === 0) {
-    return;
+  if (await attempt(() => gallery.bulk_detach(checked_linked_ids.value))) {
+    gallery.clear_checked();
+    toast.info(t("gallery.metadata_inspector.detached_toast"));
   }
-  await gallery.bulk_detach(ids);
-  gallery.clear_checked();
-  toast.info(t("gallery.metadata_inspector.detached_toast"));
 }
 
 /* ---------- Bulk Tag Dialog ---------- */
@@ -220,19 +271,20 @@ async function apply_bulk_tags(): Promise<void> {
     .split(/[,，、]/u)
     .map((item) => item.trim())
     .filter((item) => item !== "");
-  if (ids.length === 0 || tags.length === 0) {
+  if (ids.length === 0 || tags.length === 0 || bulk_tagging.value) {
     return;
   }
   bulk_tagging.value = true;
-  try {
+  const applied = await attempt(async () => {
     for (const tag of tags) {
       await gallery.bulk_add_tag(ids, tag);
     }
+  });
+  bulk_tagging.value = false;
+  if (applied) {
     bulk_tag_open.value = false;
     bulk_tag_input.value = "";
     toast.success(t("gallery.selection.tag_applied", { n: ids.length }));
-  } finally {
-    bulk_tagging.value = false;
   }
 }
 
@@ -245,20 +297,6 @@ const import_tags = ref("");
 const import_pin = ref(false);
 const importing = ref(false);
 const import_file_input = ref<HTMLInputElement | null>(null);
-
-function resolve_media_type(file: File): GalleryMediaType {
-  if (file.type === "image/jpeg" || file.type === "image/webp" || file.type === "image/png") {
-    return file.type;
-  }
-  const lower = file.name.toLowerCase();
-  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
-    return "image/jpeg";
-  }
-  if (lower.endsWith(".webp")) {
-    return "image/webp";
-  }
-  return "image/png";
-}
 
 function on_import_file_change(event: Event): void {
   const input = event.target as HTMLInputElement;
@@ -282,6 +320,11 @@ async function confirm_import(): Promise<void> {
   try {
     const buffer = await file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
+    const media_type = image_media_type(bytes);
+    if (media_type === null) {
+      toast.error(t("gallery.import.failed", { reason: t("gallery.import.unsupported") }));
+      return;
+    }
     const extracted = extract_generation_parameters(bytes);
     const tags = import_tags.value
       .split(/[,，、]/u)
@@ -290,7 +333,8 @@ async function confirm_import(): Promise<void> {
     const steps_num = extracted?.steps ? Number.parseInt(extracted.steps, 10) : null;
     const record = await gallery.import_image({
       bytes,
-      media_type: resolve_media_type(file),
+      media_type,
+      ...(extracted === null ? {} : { provider_id: extracted.source }),
       note: import_note.value.trim(),
       tags,
       positive_prompt: extracted?.positive_prompt ?? null,
@@ -307,8 +351,7 @@ async function confirm_import(): Promise<void> {
     gallery.select_record(record.id, true);
     toast.success(t("gallery.import.success"));
   } catch (caught) {
-    const reason_text = caught instanceof Error ? caught.message : String(caught);
-    toast.error(t("gallery.import.failed", { reason: reason_text }));
+    toast.error(t("gallery.import.failed", { reason: error_label(t, caught) }));
   } finally {
     importing.value = false;
   }
@@ -484,8 +527,14 @@ const grid_status = computed(() => {
 
       <StateSurface
         :status="grid_status"
-        :empty-title="t('gallery.empty_title')"
-        :empty-message="t('gallery.empty_description')"
+        :empty-title="
+          gallery.records.length === 0 ? t('gallery.empty_title') : t('common.labels.no_match')
+        "
+        :empty-message="
+          gallery.records.length === 0
+            ? t('gallery.empty_description')
+            : t('gallery.filters.no_match_hint')
+        "
         min-height="240px"
       >
         <template #skeleton>
@@ -528,7 +577,7 @@ const grid_status = computed(() => {
           :active-id="shell.inspector_open ? gallery.selected_record_id : null"
           :read-image="read_tile_image"
           :thumbnail-failed-label="t('gallery.thumbnail_failed')"
-          :pinned-label="t('gallery.pin_action')"
+          :pinned-label="t('gallery.filters.status_pinned')"
           :detached-label="t('gallery.status.detached')"
           :corrupted-label="t('gallery.status.corrupted')"
           :corrupted-title="t('gallery.status.corrupted_title')"
@@ -572,6 +621,7 @@ const grid_status = computed(() => {
       :delete-label="t('gallery.selection.delete_action')"
       :detach-label="t('gallery.selection.detach_action')"
       :clear-label="t('common.actions.deselect_all')"
+      :can-detach="checked_linked_ids.length > 0"
       @select-all="gallery.toggle_select_all_visible()"
       @tag="bulk_tag_open = true"
       @download="() => void download_selected()"
@@ -584,19 +634,15 @@ const grid_status = computed(() => {
       :open="gallery.preview_record !== null"
       :record="gallery.preview_record"
       :current-index="preview_index"
-      :total-count="gallery.filtered_records.length"
+      :total-count="preview_list.length"
       :has-previous="has_previous"
       :has-next="has_next"
       :read-bytes="(id) => gallery.read_bytes(id)"
       @update:open="(value) => !value && gallery.close_preview()"
       @previous="step_preview(-1)"
       @next="step_preview(1)"
-      @toggle-pin="
-        () =>
-          gallery.preview_record &&
-          void gallery.pin(gallery.preview_record.id, !gallery.preview_record.pinned)
-      "
-      @download="() => gallery.preview_record && void download_record(gallery.preview_record)"
+      @toggle-pin="toggle_preview_pin"
+      @download="download_preview"
     />
 
     <AppDialog

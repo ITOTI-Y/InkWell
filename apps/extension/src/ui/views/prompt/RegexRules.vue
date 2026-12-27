@@ -3,6 +3,7 @@ import { Play, Plus, Trash2 } from "lucide-vue-next";
 import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { apply_preset } from "../../../modules/illustration/slot_prompt.js";
 import AppButton from "../../components/AppButton.vue";
 import AppInput from "../../components/AppInput.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
@@ -34,16 +35,12 @@ const sample_text_by_rule = reactive<Record<string, string>>({});
 const live_sample = ref("");
 
 function pattern_error(rule: PromptRegexRule): string | null {
-  if (!rule.pattern) {
-    return null;
-  }
   try {
     const validity_check = new RegExp(rule.pattern, rule.flags);
     void validity_check;
     return null;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return t("prompt.regex_rules.invalid_pattern", { message });
+  } catch {
+    return t("prompt.regex_rules.invalid_pattern");
   }
 }
 
@@ -80,33 +77,12 @@ function test_result_text(rule_id: string): string | null {
   return result?.status === "success" ? result.result : null;
 }
 
-const live_pipeline_result = computed(() => {
-  let output = live_sample.value;
-  const errors: string[] = [];
-
-  for (const rule of props.replacementRules) {
-    for (const trigger of rule.triggers) {
-      const needle = trigger.trim();
-      if (needle !== "" && output.includes(needle)) {
-        output = output.split(needle).join(rule.replacement);
-      }
-    }
-  }
-
-  for (const rule of props.rules) {
-    if (!rule.pattern) {
-      continue;
-    }
-    try {
-      const regex = new RegExp(rule.pattern, rule.flags);
-      output = output.replace(regex, rule.replacement);
-    } catch (cause) {
-      errors.push(cause instanceof Error ? cause.message : String(cause));
-    }
-  }
-
-  return { output, errors };
-});
+const live_output = computed(() =>
+  apply_preset(live_sample.value, {
+    replacement_rules: props.replacementRules,
+    regex_rules: props.rules,
+  }),
+);
 </script>
 
 <template>
@@ -158,8 +134,18 @@ const live_pipeline_result = computed(() => {
               :flags="rule.flags"
               :label="t('prompt.regex_rules.pattern_label')"
               :placeholder="t('prompt.regex_rules.pattern_placeholder')"
+              :valid-label="t('prompt.regex_rules.valid_label')"
+              :invalid-label="t('prompt.regex_rules.invalid_label')"
               @update:model-value="(pattern) => update_rule(rule.id, { pattern })"
             />
+            <p
+              v-if="pattern_error(rule) !== null"
+              class="iw-field-error mt-1.5 mb-0"
+              role="alert"
+              data-testid="regex-pattern-error"
+            >
+              {{ pattern_error(rule) }}
+            </p>
           </div>
 
           <div class="iw-grid-2">
@@ -209,7 +195,7 @@ const live_pipeline_result = computed(() => {
               :label="t('prompt.regex_rules.test_action')"
               :icon="Play"
               size="sm"
-              :disabled="Boolean(pattern_error(rule))"
+              :disabled="pattern_error(rule) !== null"
               data-testid="regex-test-run"
               @click="run_test(rule)"
             />
@@ -260,15 +246,8 @@ const live_pipeline_result = computed(() => {
               class="rounded-[10px] border border-[var(--iw-border-soft)] bg-[var(--iw-surface)] px-3.5 py-2.5 iw-mono text-[13px] min-h-[92px] whitespace-pre-wrap break-words"
               data-testid="regex-live-output"
             >
-              {{ live_pipeline_result.output }}
+              {{ live_output }}
             </div>
-            <p
-              v-if="live_pipeline_result.errors.length > 0"
-              class="iw-field-error m-0"
-              role="alert"
-            >
-              {{ live_pipeline_result.errors.join("; ") }}
-            </p>
           </template>
         </FieldGroup>
       </div>

@@ -1,7 +1,10 @@
 import {
   DEFAULT_CUSTOM_PROMPT_TEMPLATES,
+  type GlossaryEntry,
+  type SizeSet,
   type TavernCanvasSettings,
   type Uuid,
+  type VocabularySourceConfig,
 } from "@tavern-canvas/contracts";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,11 +31,15 @@ import {
   type StudioController,
 } from "../../controllers/studio_controller.js";
 import { create_unavailable_capabilities } from "../../controllers/unavailable_capabilities.js";
-import { useToastStore } from "../../stores/index.js";
+import { useSettingsStore, useToastStore } from "../../stores/index.js";
 import type { BrowserSecretVaultStatus } from "../../../storage/browser_secret_vault.js";
 import { en_messages } from "../../../i18n/locales/en.js";
 import { zh_cn_messages } from "../../../i18n/locales/zh_cn.js";
+import { CodedError } from "../../../modules/failure.js";
 import AppSelect from "../../components/AppSelect.vue";
+import AppTabs from "../../components/AppTabs.vue";
+import PromptCodeEditor from "../../components/editors/PromptCodeEditor.vue";
+import ImageSizeField from "./ImageSizeField.vue";
 import SettingsView from "./SettingsView.vue";
 
 const PROFILE_ID: Uuid = "11111111-1111-4111-8111-111111111111";
@@ -417,6 +424,34 @@ describe("SettingsView provider profiles", () => {
     expect(removed).toEqual([PROFILE_ID]);
   });
 
+  it("keeps a deleted profile hidden after the section is opened again, until Undo", async () => {
+    const capabilities = create_unavailable_capabilities();
+    const controller = build_controller({
+      ...capabilities,
+      profiles: {
+        ...capabilities.profiles,
+        load: () => Promise.resolve([PROFILE]),
+        subscribe: () => () => {},
+      },
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+    await wrapper
+      .get('[data-testid="provider-profile-row"]')
+      .findAll("button")
+      .find((button) => button.text().trim() === "Delete")
+      ?.trigger("click");
+    controller.set_settings_section("general");
+    await flushPromises();
+    controller.set_settings_section("providers");
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="provider-profile-row"]')).toHaveLength(0);
+    expect(controller.state.generation.profiles).toHaveLength(0);
+
+    await click_undo();
+    expect(wrapper.findAll('[data-testid="provider-profile-row"]')).toHaveLength(1);
+  });
+
   it("tests a provider profile's connection and shows the latency inline", async () => {
     const capabilities = create_unavailable_capabilities();
     const profiles: ProfilesCapability = {
@@ -450,9 +485,10 @@ describe("SettingsView provider profiles", () => {
 
 function recording_settings_capability(
   updates: Partial<TavernCanvasSettings>[],
+  initial: TavernCanvasSettings = DEFAULT_SETTINGS,
 ): SettingsCapability {
   const capabilities = create_unavailable_capabilities();
-  let current = DEFAULT_SETTINGS;
+  let current = initial;
   return {
     ...capabilities.settings,
     load: () =>
@@ -473,6 +509,47 @@ function recording_settings_capability(
     clear_deepl_key: vi.fn(() => Promise.resolve()),
   };
 }
+
+async function click_undo(): Promise<void> {
+  await useToastStore()
+    .visible_toasts.find((toast) => toast.action !== undefined)
+    ?.action?.on_click();
+  await flushPromises();
+}
+
+async function mount_with_settings(initial: TavernCanvasSettings) {
+  const controller = build_controller({
+    ...create_unavailable_capabilities(),
+    settings: recording_settings_capability([], initial),
+  });
+  const { wrapper } = await mount_view_with_live_controller(controller);
+  return { wrapper, controller, settings_store: useSettingsStore() };
+}
+
+function mount_with_glossary(glossary: GlossaryEntry[]) {
+  return mount_with_settings({
+    ...DEFAULT_SETTINGS,
+    translation: { deepl_endpoint: "free", glossary },
+  });
+}
+
+function mount_with_size_sets(size_sets: SizeSet[], size_set_id: string | null) {
+  return mount_with_settings({
+    ...DEFAULT_SETTINGS,
+    illustration: {
+      ...DEFAULT_SETTINGS.illustration,
+      size_sets,
+      size_set_id,
+      size_set_by_chat: Object.fromEntries(size_sets.map((set) => [`chat-${set.id}`, set.id])),
+    },
+  });
+}
+
+const size_set = (id: string): SizeSet => ({
+  id,
+  name: id,
+  sizes: [{ width: 1024, height: 1024 }],
+});
 
 describe("SettingsView illustration settings", () => {
   beforeEach(() => {
@@ -507,14 +584,17 @@ describe("SettingsView illustration settings", () => {
     const { wrapper } = await mount_view_with_live_controller(controller);
     const input = wrapper.get('[data-testid="analysis-preset-input"]');
 
-    await input.setValue("  ");
-    await input.trigger("blur");
     await input.setValue("Analysis preset");
     await input.trigger("blur");
+    await flushPromises();
+    await input.trigger("blur");
+    await input.setValue("  ");
+    await input.trigger("blur");
+    await flushPromises();
 
     expect(updates.map((update) => update.illustration?.preset_name)).toEqual([
-      "in_use",
       "Analysis preset",
+      "in_use",
     ]);
   });
 
@@ -619,6 +699,99 @@ describe("SettingsView illustration settings", () => {
     expect(wrapper.find('[data-testid="system-prompt-templates"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="system-template-editor"]').exists()).toBe(true);
   });
+
+  async function open_templates() {
+    const mounted = await mount_with_settings(DEFAULT_SETTINGS);
+    await mounted.wrapper.get('[data-testid="illustration-advanced"] button').trigger("click");
+    await flushPromises();
+    const editor = () =>
+      mounted.wrapper.get('[data-testid="system-prompt-templates"]').getComponent(PromptCodeEditor);
+    const type_template = async (text: string) => {
+      editor().vm.$emit("update:modelValue", text);
+      await nextTick();
+    };
+    const stored = () => mounted.settings_store.settings?.illustration.custom_prompt_templates;
+    return { ...mounted, editor, type_template, stored };
+  }
+
+  it("saves an edited template when another template tab or section is opened", async () => {
+    const { wrapper, controller, type_template, stored } = await open_templates();
+
+    await type_template("My analysis task");
+    wrapper
+      .findAllComponents(AppTabs)
+      .find((tabs) => tabs.props("modelValue") === "analysis")
+      ?.vm.$emit("update:modelValue", "wardrobe");
+    await flushPromises();
+    expect(stored()).toMatchObject({ analysis: "My analysis task", wardrobe: "" });
+
+    await type_template("My wardrobe task");
+    controller.set_settings_section("general");
+    await flushPromises();
+    expect(stored()).toMatchObject({
+      analysis: "My analysis task",
+      wardrobe: "My wardrobe task",
+    });
+  });
+
+  it("keeps a template and a guidance text that are being typed when another setting is saved", async () => {
+    const { wrapper, settings_store, editor, type_template } = await open_templates();
+    const preset = wrapper.get<HTMLInputElement>('[data-testid="analysis-preset-input"]');
+    await preset.setValue("Half typed");
+    await type_template("Half typed task");
+
+    await settings_store.update_illustration({ max_chat_history: 9 });
+    await flushPromises();
+
+    expect(preset.element.value).toBe("Half typed");
+    expect(editor().props("modelValue")).toBe("Half typed task");
+  });
+
+  it("undoes only the deleted size set and keeps choices made since", async () => {
+    const { wrapper, settings_store } = await mount_with_size_sets(
+      [size_set("first"), size_set("second")],
+      "first",
+    );
+    await wrapper
+      .get('[data-testid="size-set-settings"]')
+      .findAll("button")
+      .find((button) => button.text().trim() === "Delete set")
+      ?.trigger("click");
+    await flushPromises();
+    const after_delete = settings_store.settings?.illustration;
+    expect(after_delete?.size_sets.map((set) => set.id)).toEqual(["second"]);
+    expect(after_delete?.size_set_id).toBeNull();
+
+    await settings_store.update_illustration({
+      size_sets: [{ ...size_set("second"), name: "Renamed" }],
+      size_set_by_chat: { "chat-first": "second", "chat-second": "second" },
+    });
+    await click_undo();
+
+    const restored = settings_store.settings?.illustration;
+    expect(restored?.size_sets.map((set) => set.name)).toEqual(["first", "Renamed"]);
+    expect(restored?.size_set_id).toBe("first");
+    expect(restored?.size_set_by_chat).toEqual({ "chat-first": "second", "chat-second": "second" });
+  });
+
+  it("adds a custom size on the 64 px grid", async () => {
+    const { wrapper, settings_store } = await mount_with_size_sets([size_set("first")], null);
+    wrapper
+      .getComponent(ImageSizeField)
+      .vm.$emit("update:modelValue", { width: 1000, height: 1000 });
+    await nextTick();
+    wrapper
+      .getComponent(ImageSizeField)
+      .vm.$emit("update:modelValue", { width: 1000, height: 700 });
+    await nextTick();
+    await wrapper.get('[data-testid="size-set-add-custom"]').trigger("click");
+    await flushPromises();
+
+    expect(settings_store.settings?.illustration.size_sets[0]?.sizes).toContainEqual({
+      width: 1024,
+      height: 704,
+    });
+  });
 });
 
 describe("SettingsView translation & community vocabulary sources", () => {
@@ -659,6 +832,18 @@ describe("SettingsView translation & community vocabulary sources", () => {
     expect(updates.at(-1)?.translation?.glossary).toEqual([
       { source: "爱丽丝", target: "alice (wonderland)" },
     ]);
+
+    const toast_store = useToastStore();
+    toast_store.clear();
+    const delete_button = wrapper
+      .get('[data-testid="glossary-card"]')
+      .findAll("button")
+      .find((b) => b.text().trim() === en_messages.settings.translation.glossary_remove);
+    await delete_button?.trigger("click");
+    await flushPromises();
+    expect(updates.at(-1)?.translation?.glossary).toEqual([]);
+    expect(toast_store.visible_toasts).toHaveLength(1);
+    expect(toast_store.visible_toasts[0]?.action).toBeDefined();
   });
 
   it("lists all 4 curated community Danbooru sources and saves catalog URL & HF token", async () => {
@@ -698,10 +883,10 @@ describe("SettingsView translation & community vocabulary sources", () => {
     expect(tokens).toEqual(["hf_abc"]);
   });
 
-  it("imports a local vocabulary file with progress and supports cancellation", async () => {
+  it("imports a local vocabulary file, reports it once, and reloads the installed vocabulary", async () => {
     const capabilities = create_unavailable_capabilities();
     const imported: Blob[] = [];
-    const cancel = vi.fn();
+    const installed = vi.fn(() => Promise.resolve(null));
     const settings: SettingsCapability = {
       ...recording_settings_capability([]),
       import_vocabulary_package: (file, on_progress) => {
@@ -717,10 +902,14 @@ describe("SettingsView translation & community vocabulary sources", () => {
         });
         return Promise.resolve();
       },
-      cancel_vocabulary_import: cancel,
     };
-    const controller = build_controller({ ...capabilities, settings });
+    const controller = build_controller({
+      ...capabilities,
+      settings,
+      vocabulary: { ...capabilities.vocabulary, installed },
+    });
     const { wrapper } = await mount_view_with_live_controller(controller);
+    installed.mockClear();
 
     const file = new File(['{"tag":"smile","aliases":[],"popularity":1}'], "tags.jsonl", {
       type: "application/x-ndjson",
@@ -731,8 +920,150 @@ describe("SettingsView translation & community vocabulary sources", () => {
     await flushPromises();
 
     expect(imported).toEqual([file]);
-    expect(wrapper.find('[data-testid="vocabulary-import-success"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain("Imported 1 tags");
+    expect(installed).toHaveBeenCalledOnce();
+    expect(wrapper.find('[data-testid="vocabulary-import-progress"]').exists()).toBe(false);
+    expect(useToastStore().visible_toasts.map((toast) => toast.title)).toEqual([
+      en_messages.settings.data.vocabulary_import.success,
+    ]);
+  });
+
+  it("keeps showing a running download after the section is opened again, and can cancel it", async () => {
+    const capabilities = create_unavailable_capabilities();
+    let reject_sync: (reason: Error) => void = () => {};
+    const cancel_install = vi.fn(() => {
+      reject_sync(new CodedError("vocabulary_import_cancelled", "Cancelled"));
+    });
+    const controller = build_controller({
+      ...capabilities,
+      settings: recording_settings_capability([]),
+      vocabulary: {
+        ...capabilities.vocabulary,
+        installed: () => Promise.resolve(null),
+        sync_community_source: () =>
+          new Promise((_resolve, reject) => {
+            reject_sync = reject;
+          }),
+        cancel_install,
+      },
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+    const use_source = wrapper
+      .get('[data-testid="community-vocab-source"]')
+      .findAll("button")
+      .find((button) => button.text().trim() === "Use only this");
+    await use_source?.trigger("click");
+    await flushPromises();
+    controller.set_settings_section("general");
+    await flushPromises();
+    controller.set_settings_section("translation");
+    await flushPromises();
+    useToastStore().clear();
+
+    const progress = wrapper.get('[data-testid="vocabulary-import-progress"]');
+    await progress.get("button").trigger("click");
+    await flushPromises();
+
+    expect(cancel_install).toHaveBeenCalledOnce();
+    expect(wrapper.find('[data-testid="vocabulary-import-progress"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="vocabulary-import-error"]').exists()).toBe(false);
+    expect(useToastStore().visible_toasts.map((toast) => [toast.tone, toast.title])).toEqual([
+      ["info", "Import cancelled"],
+    ]);
+  });
+
+  it("puts a removed source back without touching sources added since", async () => {
+    const source = (id: string): VocabularySourceConfig => ({
+      id,
+      name: id,
+      kind: "custom_csv",
+      url: `https://example.com/${id}.csv`,
+      enabled: false,
+    });
+    const capabilities = create_unavailable_capabilities();
+    const controller = build_controller({
+      ...capabilities,
+      settings: recording_settings_capability([], {
+        ...DEFAULT_SETTINGS,
+        vocabulary_remote: { catalog_url: "", token_saved: false, sources: [source("first")] },
+      }),
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+    const settings_store = useSettingsStore();
+
+    await wrapper
+      .findAll('[data-testid="community-vocab-source"] button')
+      .find((button) => button.text().trim() === "Delete")
+      ?.trigger("click");
+    await flushPromises();
+    expect(settings_store.settings?.vocabulary_remote.sources).toEqual([]);
+    await settings_store.update_vocabulary_remote({ sources: [source("second")] });
+    await click_undo();
+
+    expect(settings_store.settings?.vocabulary_remote.sources.map((item) => item.id)).toEqual([
+      "first",
+      "second",
+    ]);
+  });
+
+  it("saves an edited term over the same term after another one was added above it", async () => {
+    const { wrapper, settings_store } = await mount_with_glossary([
+      { source: "猫", target: "cat" },
+      { source: "狗", target: "dog" },
+    ]);
+    const edit = wrapper
+      .findAll('[data-testid="glossary-row"]')[1]
+      ?.findAll("button")
+      .find((button) => button.text().trim() === "Edit");
+    await edit?.trigger("click");
+    await wrapper.get('[data-testid="glossary-edit-target"]').setValue("puppy");
+
+    await wrapper.get('[data-testid="glossary-add-source"]').setValue("鸟");
+    await wrapper.get('[data-testid="glossary-add-target"]').setValue("bird");
+    await wrapper.get('[data-testid="glossary-card"] form').trigger("submit");
+    await flushPromises();
+    await wrapper.get('[data-testid="glossary-edit-save"]').trigger("click");
+    await flushPromises();
+
+    expect(settings_store.settings?.translation.glossary).toEqual([
+      { source: "鸟", target: "bird" },
+      { source: "猫", target: "cat" },
+      { source: "狗", target: "puppy" },
+    ]);
+  });
+
+  it("undoes only the deleted term, even after leaving the section", async () => {
+    const { wrapper, controller, settings_store } = await mount_with_glossary([
+      { source: "猫", target: "cat" },
+      { source: "狗", target: "dog" },
+    ]);
+    await wrapper
+      .get('[data-testid="glossary-row"]')
+      .findAll("button")
+      .find((button) => button.text().trim() === "Remove")
+      ?.trigger("click");
+    await flushPromises();
+    controller.set_settings_section("general");
+    await flushPromises();
+    await settings_store.update_translation({ glossary: [{ source: "狗", target: "puppy" }] });
+    await click_undo();
+
+    expect(settings_store.settings?.translation.glossary).toEqual([
+      { source: "猫", target: "cat" },
+      { source: "狗", target: "puppy" },
+    ]);
+  });
+
+  it("keeps a term that is too long in the form and explains the limit", async () => {
+    const { wrapper, settings_store } = await mount_with_glossary([]);
+    const source = wrapper.get<HTMLInputElement>('[data-testid="glossary-add-source"]');
+    await source.setValue("字".repeat(33));
+    await wrapper.get('[data-testid="glossary-add-target"]').setValue("tag");
+    await wrapper.get('[data-testid="glossary-card"] form').trigger("submit");
+    await flushPromises();
+
+    expect(settings_store.settings?.translation.glossary).toEqual([]);
+    expect(source.element.value).toHaveLength(33);
+    expect(wrapper.get('[data-testid="glossary-card"] [role="alert"]').text()).toContain("32");
   });
 
   it("opens interactive column-mapping preview for a local CSV file and imports via vocabulary capability", async () => {
@@ -808,6 +1139,56 @@ describe("SettingsView translation & community vocabulary sources", () => {
 describe("SettingsView general, appearance, credential vault, archive & diagnostics", () => {
   beforeEach(() => {
     current_section = "general";
+  });
+
+  it("shows a failed save once, in plain words", async () => {
+    const capabilities = create_unavailable_capabilities();
+    const controller = build_controller({
+      ...capabilities,
+      settings: {
+        ...recording_settings_capability([]),
+        update: () => Promise.reject(new CodedError("invalid_value", "bad value")),
+      },
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+    await useSettingsStore().update_ui({ density: "compact" });
+    await flushPromises();
+
+    const banner = wrapper.get('[data-testid="settings-save-failed"]').text();
+    expect(banner).toContain(en_messages.errors.invalid_value);
+    expect(banner).not.toContain("invalid_value");
+    expect(useToastStore().visible_toasts).toEqual([]);
+  });
+
+  it("shows no key as set after the vault is cleared", async () => {
+    const capabilities = create_unavailable_capabilities();
+    const with_key = { ...PROFILE, credential_reference: "tavern_canvas:default:key" };
+    let stored_profile: ProviderProfileSummary = with_key;
+    const controller = build_controller({
+      ...capabilities,
+      profiles: {
+        ...capabilities.profiles,
+        load: () => Promise.resolve([stored_profile]),
+        subscribe: () => () => {},
+      },
+      settings: {
+        ...recording_settings_capability([], {
+          ...DEFAULT_SETTINGS,
+          vocabulary_remote: { catalog_url: "", token_saved: true, sources: [] },
+        }),
+        reset_browser_secret_vault: () => {
+          stored_profile = PROFILE;
+          return Promise.resolve({ state: "uninitialized", secret_count: 0 });
+        },
+      },
+    });
+    await controller.start();
+    expect(controller.state.generation.profiles[0]?.credential_reference).not.toBeNull();
+
+    await controller.reset_browser_secret_vault();
+
+    expect(controller.state.generation.profiles[0]?.credential_reference).toBeNull();
+    expect(useSettingsStore().settings?.vocabulary_remote.token_saved).toBe(false);
   });
 
   it("changes theme and palette mood through the controller", async () => {

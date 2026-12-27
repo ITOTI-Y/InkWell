@@ -14,6 +14,8 @@ import type {
   SdWebUiGenerationDefaults,
 } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { CodedError } from "../../../modules/failure.js";
+import AppSelect from "../../components/AppSelect.vue";
 import ProviderProfiles from "./ProviderProfiles.vue";
 
 const PROFILE_ID = "8d0f0b5e-6f4b-4c43-9a59-1f3c5c2a9b10" as Uuid;
@@ -122,6 +124,53 @@ function create_test_i18n() {
 afterEach(() => {
   document.body.innerHTML = "";
 });
+
+function mount_profiles(
+  profiles: readonly ProviderProfileSummary[],
+  commands: Record<string, unknown> = {},
+  workflows: readonly AssetRecordSummary[] = [],
+) {
+  const drafts: ProviderProfileDraft[] = [];
+  const controller = {
+    save_provider_profile: (draft: ProviderProfileDraft) => {
+      drafts.push(draft);
+      return Promise.resolve(profiles[0]);
+    },
+    ...commands,
+  } as unknown as StudioController;
+  const portal_target = document.createElement("div");
+  document.body.append(portal_target);
+  const wrapper = mount(ProviderProfiles, {
+    props: {
+      profiles,
+      promptTagPresets: [],
+      workflows,
+      activeProfileId: profiles[0]?.id ?? null,
+      controller,
+    },
+    global: {
+      plugins: [create_test_i18n()],
+      provide: { [PORTAL_TARGET_KEY as unknown as string]: portal_target },
+    },
+    attachTo: document.body,
+  });
+  return { wrapper, drafts };
+}
+
+async function choose_provider(
+  wrapper: ReturnType<typeof mount_profiles>["wrapper"],
+  provider_id: string,
+): Promise<void> {
+  wrapper
+    .findAllComponents(AppSelect)
+    .find((select) =>
+      (select.props("options") as readonly { value: string }[]).some(
+        (option) => option.value === provider_id,
+      ),
+    )
+    ?.vm.$emit("update:modelValue", provider_id);
+  await flushPromises();
+}
 
 describe("ProviderProfiles", () => {
   it("saves numbers and character_prompt_mode in the inline ComfyUI editor panel", async () => {
@@ -241,6 +290,151 @@ describe("ProviderProfiles", () => {
     await flushPromises();
     expect(google_saved).toHaveLength(1);
     expect(google_saved[0]?.aspect_ratio).toBe("1:1");
+    wrapper.unmount();
+  });
+
+  it("changes a profile to ComfyUI with the first workflow and ComfyUI's default address", async () => {
+    const { wrapper, drafts } = mount_profiles([SD_PROFILE], {}, [WORKFLOW_RECORD]);
+    await choose_provider(wrapper, "comfyui");
+    await wrapper.get('[data-testid="save-provider-header"]').trigger("click");
+    await flushPromises();
+
+    expect(drafts[0]).toMatchObject({
+      provider_id: "comfyui",
+      workflow_id: WORKFLOW_ID,
+      base_url: "http://127.0.0.1:8188",
+    });
+    wrapper.unmount();
+  });
+
+  it("explains where to import a workflow instead of saving a ComfyUI profile without one", async () => {
+    const { wrapper, drafts } = mount_profiles([SD_PROFILE]);
+    await choose_provider(wrapper, "comfyui");
+    const save = wrapper.get('[data-testid="save-provider-header"]');
+    await save.trigger("click");
+    await flushPromises();
+
+    expect(drafts).toEqual([]);
+    expect(save.attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain(en_messages.settings.provider_profiles.comfyui.no_workflows);
+    wrapper.unmount();
+  });
+
+  it("keeps an unsaved name when the profile is replaced by another save", async () => {
+    const { wrapper } = mount_profiles([SD_PROFILE]);
+    const name = wrapper.get<HTMLInputElement>('[data-testid="provider-edit-name-input"]');
+    await name.setValue("Workstation");
+    await wrapper.setProps({
+      profiles: [{ ...SD_PROFILE, updated_at: "2026-02-01T00:00:00.000Z" }],
+    });
+
+    expect(name.element.value).toBe("Workstation");
+    wrapper.unmount();
+  });
+
+  it("tests and refreshes only while the form matches the stored profile", async () => {
+    const { wrapper } = mount_profiles([SD_PROFILE]);
+    const disabled = () =>
+      ["test-connection", "refresh-server-models"].map(
+        (id) => wrapper.get(`[data-testid="${id}"]`).attributes("disabled") !== undefined,
+      );
+    expect(disabled()).toEqual([false, false]);
+
+    await wrapper.get('[data-testid="sd-webui-base-url-input"]').setValue("http://127.0.0.1:7861");
+    expect(disabled()).toEqual([true, true]);
+    expect(wrapper.find('[data-testid="provider-unsaved-hint"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("makes one named copy when Duplicate is pressed twice", async () => {
+    const duplicate_provider_profile = vi.fn(() => Promise.resolve(SD_PROFILE));
+    const { wrapper } = mount_profiles([SD_PROFILE], { duplicate_provider_profile });
+    const duplicate = wrapper
+      .findAll("button")
+      .find((button) => button.text().trim() === "Duplicate");
+    void duplicate?.trigger("click");
+    void duplicate?.trigger("click");
+    await flushPromises();
+
+    expect(duplicate_provider_profile.mock.calls).toEqual([[SD_PROFILE_ID, "SD WebUI Local copy"]]);
+    wrapper.unmount();
+  });
+
+  it("keeps the typed key and shows the reason when the key cannot be saved", async () => {
+    const { wrapper } = mount_profiles([OPENAI_PROFILE], {
+      set_provider_profile_credential: () =>
+        Promise.reject(new CodedError("key_store_locked", "locked")),
+    });
+    await wrapper.get('[data-testid="set-credential-button"]').trigger("click");
+    await flushPromises();
+    const input = document.querySelector<HTMLInputElement>(
+      '[data-testid="provider-credential-input"]',
+    );
+    if (input === null) {
+      throw new Error("The key field is missing");
+    }
+    input.value = "sk-typed";
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'))
+      .find((button) => button.textContent.trim() === "Save")
+      ?.click();
+    await flushPromises();
+
+    expect(input.value).toBe("sk-typed");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      en_messages.errors.key_store_locked,
+    );
+    wrapper.unmount();
+  });
+
+  it("asks before another profile replaces unsaved edits", async () => {
+    const { wrapper } = mount_profiles([SD_PROFILE, OPENAI_PROFILE]);
+    const name = () =>
+      wrapper.get<HTMLInputElement>('[data-testid="provider-edit-name-input"]').element.value;
+    const open_second = async () => {
+      await wrapper.findAll('[data-testid="provider-profile-row"]')[1]?.trigger("click");
+      await flushPromises();
+    };
+    const address = wrapper.get('[data-testid="sd-webui-base-url-input"]');
+    await address.setValue("http://127.0.0.1:7861");
+    await open_second();
+    expect(name()).toBe(SD_PROFILE.display_name);
+    expect(document.body.textContent).toContain(en_messages.confirmations.discard_unsaved.title);
+
+    [...document.querySelectorAll("button")]
+      .find(
+        (button) =>
+          button.textContent.trim() === en_messages.confirmations.discard_unsaved.discard_action,
+      )
+      ?.click();
+    await flushPromises();
+    expect(name()).toBe(OPENAI_PROFILE.display_name);
+    wrapper.unmount();
+  });
+
+  it("reads the NovelAI account of the profile on screen and drops it for the next one", async () => {
+    const first = { ...OPENAI_PROFILE, provider_id: "novelai", model_id: "nai-diffusion-5-full" };
+    const profiles = [first, { ...first, id: GOOGLE_PROFILE_ID }] as ProviderProfileSummary[];
+    const load_novelai_account = vi.fn(() =>
+      Promise.resolve({ tier: "opus", anlas: 4321, expires_at: null }),
+    );
+    const { wrapper } = mount_profiles(profiles, { load_novelai_account });
+    const refresh_account = () =>
+      wrapper
+        .get('[data-testid="novelai-settings"]')
+        .findAll("button")
+        .find((button) => button.text().trim() === en_messages.settings.novelai.refresh_account)
+        ?.trigger("click");
+    await refresh_account();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="novelai-account"]').exists()).toBe(true);
+
+    await wrapper.findAll('[data-testid="provider-profile-row"]')[1]?.trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[data-testid="novelai-account"]').exists()).toBe(false);
+    await refresh_account();
+    expect(load_novelai_account.mock.calls).toEqual([[OPENAI_PROFILE_ID], [GOOGLE_PROFILE_ID]]);
     wrapper.unmount();
   });
 });

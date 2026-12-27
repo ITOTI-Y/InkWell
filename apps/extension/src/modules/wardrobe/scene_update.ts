@@ -18,6 +18,7 @@ import {
   type WardrobeOutfit,
 } from "./wardrobe_library.js";
 import { initial_wearing, outfit_tags, wearing_of } from "./wearing.js";
+import { CodedError } from "../failure.js";
 
 const TAG_ARRAY = { type: "array", items: { type: "string" } } as const;
 
@@ -168,9 +169,12 @@ export interface SceneUpdate {
   readonly initial_outfits: Readonly<Record<string, SceneOutfit | null>>;
 }
 
-export class SceneUpdateParseError extends Error {
+export class SceneUpdateParseError extends CodedError {
   constructor(raw: string) {
-    super(`The wardrobe reply contains no characters JSON object: ${raw.slice(0, 200)}`);
+    super(
+      "analysis_unparsable",
+      `The wardrobe reply contains no characters JSON object: ${raw.slice(0, 200)}`,
+    );
     this.name = "SceneUpdateParseError";
   }
 }

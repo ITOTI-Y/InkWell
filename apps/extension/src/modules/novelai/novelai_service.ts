@@ -27,6 +27,8 @@ export type PageTextFetcher = (url: string, signal: AbortSignal) => Promise<stri
 export interface NovelAiServiceDeps {
   /** Resolves the transport of the active NovelAI profile, or throws why there is none. */
   readonly transport: () => ProviderTransport;
+  /** Identifies the account the transport signs in with; the balance is read again when it changes. */
+  readonly account_reference: () => Promise<string | null>;
   readonly preparation: Pick<NovelAiPreparationDeps, "assets" | "vibe_cache" | "sha256">;
   readonly image_operations: NovelAiImageOperations;
   readonly page_fetchers: readonly PageTextFetcher[];
@@ -62,14 +64,18 @@ async function fetch_published_model_ids(
 
 export function create_novelai_service(deps: NovelAiServiceDeps): NovelAiService {
   let published_ids: readonly string[] = NOVELAI_PUBLISHED_MODEL_IDS;
-  let last_account: NovelAiAccountStatus | null = null;
-  let account_attempted = false;
+  let last_account: {
+    readonly reference: string | null;
+    readonly status: NovelAiAccountStatus | null;
+  } | null = null;
 
   async function get_account(signal: AbortSignal): Promise<NovelAiAccountStatus> {
-    account_attempted = true;
+    const reference = await deps.account_reference();
+    last_account = { reference, status: null };
     const { fetch_novelai_account } = await import("@tavern-canvas/providers/adapters");
-    last_account = await fetch_novelai_account(deps.transport(), signal);
-    return last_account;
+    const status = await fetch_novelai_account(deps.transport(), signal);
+    last_account = { reference, status };
+    return status;
   }
 
   return {
@@ -90,6 +96,7 @@ export function create_novelai_service(deps: NovelAiServiceDeps): NovelAiService
         }
       }
       throw new NovelAiServiceUnavailableError(
+        "novelai_models_failed",
         failures.length === 0
           ? "No relay can reach novelai.net from this host; the bundled model list stays in use"
           : `The NovelAI model list could not be refreshed (${failures.join("; ")}); the bundled list stays in use`,
@@ -97,7 +104,7 @@ export function create_novelai_service(deps: NovelAiServiceDeps): NovelAiService
     },
     async estimate_cost(request, signal) {
       // Free Opus generations only show once the tier is known; one failed lookup is not retried.
-      if (!account_attempted) {
+      if (last_account === null || last_account.reference !== (await deps.account_reference())) {
         await get_account(signal).catch(() => undefined);
       }
       const unencoded_vibes = await count_unencoded_vibes(deps.preparation, request, signal);
@@ -108,7 +115,7 @@ export function create_novelai_service(deps: NovelAiServiceDeps): NovelAiService
         source_pixels = size.width * size.height;
       }
       return estimate_novelai_cost(request, {
-        account: last_account,
+        account: last_account?.status ?? null,
         unencoded_vibes,
         ...(source_pixels === undefined ? {} : { source_pixels }),
       });

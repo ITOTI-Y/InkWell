@@ -150,7 +150,8 @@ export function write_changes(
     const base = {
       name: entry.title,
       constant: entry.constant,
-      keys: entry.constant ? [] : entry.keys,
+      // The keys an always-active entry has in the book are unused, and kept.
+      keys: entry.constant ? (row.existing?.keys ?? []) : entry.keys,
       content: entry.content,
     };
     if (row.existing !== null) {

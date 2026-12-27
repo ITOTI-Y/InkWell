@@ -9,6 +9,7 @@ import AppInput from "../../components/AppInput.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
 import ZoomableImage from "../../components/ZoomableImage.vue";
 import { REFERENCE_IMAGE_KEY } from "../../contracts/portal_keys.js";
+import { error_label } from "../../error_label.js";
 import { read_reference_image } from "./reference_image.js";
 import { use_asset_image_src } from "./store_helpers.js";
 
@@ -60,7 +61,7 @@ async function generate(): Promise<void> {
     composing.value = false;
   } catch (cause) {
     error.value = t("assets.outfits.preview_failed", {
-      reason: cause instanceof Error ? cause.message : String(cause),
+      reason: error_label(t, cause),
     });
   } finally {
     generating.value = false;
@@ -88,7 +89,7 @@ async function generate(): Promise<void> {
         <AppIcon :icon="Shirt" :size="22" />
         <span>{{ t("assets.outfits.preview_label") }}</span>
       </div>
-      <span v-if="blobSha256" class="iw-badge iw-mono truncate" :title="blobSha256">
+      <span v-if="blobSha256" class="iw-badge truncate">
         {{ t("assets.blob_stored_badge") }}
       </span>
     </div>
@@ -96,7 +97,7 @@ async function generate(): Promise<void> {
     <div class="iw-stack iw-stack--sm">
       <slot name="identity-fields" />
 
-      <p class="iw-hint m-0">{{ t("assets.outfits.preview_hint") }}</p>
+      <p v-if="generator !== null" class="iw-hint m-0">{{ t("assets.outfits.preview_hint") }}</p>
 
       <div v-if="generator !== null || display_image !== null" class="iw-row">
         <AppButton

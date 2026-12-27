@@ -32,13 +32,20 @@ import type {
   ProviderProfileSummary,
 } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import { useToastStore } from "../../stores/index.js";
 import { workflow_target_label } from "../assets/workflow_target_label.js";
+import { use_saved_draft } from "./saved_draft.js";
 
 const props = defineProps<{
   readonly profile: ProviderProfileSummary;
   readonly workflows: readonly AssetRecordSummary[];
   readonly controller: StudioController;
+}>();
+
+const emit = defineEmits<{
+  /** Whether the server address on screen differs from the saved one. */
+  "update:addressChanged": [changed: boolean];
 }>();
 
 const { t } = useI18n();
@@ -87,6 +94,8 @@ function build_draft(profile: ProviderProfileSummary): ComfyDraft {
 }
 
 const draft = ref<ComfyDraft>(build_draft(props.profile));
+const { is_dirty, begin_save } = use_saved_draft(draft);
+defineExpose({ is_dirty });
 const inspection = ref<ComfyUiInspection | null>(null);
 const inspect_pending = ref(false);
 const inspect_error = ref<string | null>(null);
@@ -94,13 +103,11 @@ const save_pending = ref(false);
 const save_error = ref<string | null>(null);
 
 watch(
-  () => props.profile.id,
-  () => {
-    draft.value = build_draft(props.profile);
-    inspection.value = null;
-    inspect_error.value = null;
-    save_error.value = null;
+  () => http_origin(draft.value.base_url) !== (props.profile.base_url ?? DEFAULT_COMFYUI_URL),
+  (changed) => {
+    emit("update:addressChanged", changed);
   },
+  { immediate: true },
 );
 
 const workflow_options = computed(() =>
@@ -290,6 +297,7 @@ async function save(): Promise<void> {
     return;
   }
   save_pending.value = true;
+  const mark_saved = begin_save();
   save_error.value = null;
   try {
     await props.controller.save_provider_profile({
@@ -302,10 +310,10 @@ async function save(): Promise<void> {
       updated_at: new Date().toISOString(),
       comfyui_defaults,
     });
+    mark_saved();
     toast_store?.success(t("settings.novelai.saved"));
-  } catch {
-    save_error.value = t("errors.unexpected");
-    toast_store?.error(t("errors.unexpected"));
+  } catch (error) {
+    save_error.value = t("settings.novelai.save_failed", { reason: error_label(t, error) });
   } finally {
     save_pending.value = false;
   }

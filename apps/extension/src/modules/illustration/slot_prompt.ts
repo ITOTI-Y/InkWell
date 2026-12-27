@@ -5,7 +5,12 @@ import {
 } from "@tavern-canvas/contracts";
 
 import { apply_regex_rules, type RegexRule } from "../prompt/regex_transform.js";
-import { deduplicate_tags, get_base_tag, join_prompt_parts } from "../prompt/tag_normalizer.js";
+import {
+  deduplicate_tags,
+  get_base_tag,
+  join_prompt_parts,
+  split_tags,
+} from "../prompt/tag_normalizer.js";
 import { POSITION_COLUMNS, type ProposedCharacter } from "./analysis.js";
 import type { WardrobeCharacter } from "../wardrobe/wardrobe_library.js";
 import { is_named, type LibraryMatch } from "./library_match.js";
@@ -42,7 +47,7 @@ const SUBJECT_TAG = /^(?:\d+)?(girl|boy|other)s?$/u;
 function split_subject(tags: string): { readonly subject: Subject | null; readonly rest: string } {
   let subject: Subject | null = null;
   const rest: string[] = [];
-  for (const tag of tags.split(",")) {
+  for (const tag of split_tags(tags)) {
     const match = SUBJECT_TAG.exec(get_base_tag(tag).toLowerCase());
     if (match === null) {
       rest.push(tag);
@@ -71,11 +76,14 @@ function replace_tags(prompt: string, rules: SlotPromptPreset["replacement_rules
     }
   }
   return join_prompt_parts(
-    prompt.split(",").map((tag) => replacements.get(get_base_tag(tag)) ?? tag),
+    split_tags(prompt).map((tag) => replacements.get(get_base_tag(tag)) ?? tag),
   );
 }
 
-function apply_preset(prompt: string, preset: SlotPromptPreset | null): string {
+export function apply_preset(
+  prompt: string,
+  preset: Pick<SlotPromptPreset, "replacement_rules" | "regex_rules"> | null,
+): string {
   if (preset === null) {
     return deduplicate_tags(prompt);
   }
@@ -99,7 +107,7 @@ function appearance_tags(character: WardrobeCharacter, has_own_tags: boolean): s
 function drop_outfit_names(tags: string, outfit_names: readonly string[]): string {
   const names = new Set(outfit_names.map((name) => name.trim().toLowerCase()));
   return join_prompt_parts(
-    tags.split(",").filter((tag) => {
+    split_tags(tags).filter((tag) => {
       const base = get_base_tag(tag)
         .toLowerCase()
         .replace(/^wearing\s+/u, "");

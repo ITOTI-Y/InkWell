@@ -110,6 +110,7 @@ import {
   live_transport,
   type ActiveProfile,
 } from "./provider_transports.js";
+import { CodedError } from "../modules/failure.js";
 
 export interface ComposeCapabilitiesOptions {
   readonly probe: BootstrapProbeResult;
@@ -156,9 +157,6 @@ const SETTINGS_HOST_UNAVAILABLE =
 const NOVELAI_PREPARATION_TIMEOUT_MS = 120_000;
 // NovelAI answers 429 to image requests that arrive together on one account; spacing them avoids it.
 const PROVIDER_START_INTERVAL_MS = { novelai: 1_500 } as const;
-
-const ANALYSIS_KEY_UNREADABLE =
-  "This host cannot reveal stored credentials, so the analysis API key cannot be read back; enable allowKeysExposure in SillyTavern's config.yaml or switch credential storage to the encrypted browser vault";
 
 function default_estimate_storage(): Promise<{ usage?: number; quota?: number } | undefined> {
   return navigator.storage.estimate();
@@ -330,7 +328,7 @@ export async function compose_studio_capabilities(
   const require_active_profile = async (): Promise<ActiveProfile> => {
     const profile = await read_active_profile();
     if (profile === null) {
-      throw new Error("No provider profile is active; choose one in Settings");
+      throw new CodedError("no_active_profile", "No provider profile is active");
     }
     return profile;
   };
@@ -354,6 +352,8 @@ export async function compose_studio_capabilities(
                     options.provider_fetch,
                   ),
                 ),
+              account_reference: async () =>
+                (await read_active_profile())?.direct_cloud.credential_reference ?? null,
               fetch: options.provider_fetch ?? globalThis.fetch.bind(globalThis),
             }),
           ));
@@ -591,7 +591,10 @@ export async function compose_studio_capabilities(
                     const adapter = (await load_provider_adapters())[provider_id];
                     const profile = await read_active_profile();
                     if (adapter === undefined || profile?.provider_id !== provider_id) {
-                      throw new Error(`No stored provider profile is active for ${provider_id}`);
+                      throw new CodedError(
+                        "no_active_profile",
+                        `No stored provider profile is active for ${provider_id}`,
+                      );
                     }
                     return adapter.validate_profile(adapter_profile_of(profile.record));
                   },
@@ -647,7 +650,9 @@ export async function compose_studio_capabilities(
             if (settings_adapter !== null) {
               const resolve_analysis_key = (): Promise<string> => {
                 if (secret_resolver === null) {
-                  return Promise.reject(new Error(ANALYSIS_KEY_UNREADABLE));
+                  return Promise.reject(
+                    new CodedError("keys_unreadable", "The analysis API key cannot be read back"),
+                  );
                 }
                 return secret_resolver.resolve_secret(
                   derive_analysis_credential_reference(

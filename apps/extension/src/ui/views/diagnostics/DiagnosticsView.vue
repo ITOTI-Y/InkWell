@@ -4,11 +4,13 @@ import { getActivePinia } from "pinia";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { copy_text } from "../../clipboard.js";
 import AppButton from "../../components/AppButton.vue";
 import AppDialog from "../../components/AppDialog.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import type { StudioState } from "../../contracts/view_models.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import { useDiagnosticsStore, useToastStore } from "../../stores/index.js";
 import CapabilityMatrix from "./CapabilityMatrix.vue";
 import StorageUsage from "./StorageUsage.vue";
@@ -71,14 +73,14 @@ function export_bundle(): void {
 }
 
 async function copy_bundle(): Promise<void> {
-  if (formatted_bundle.value === "" || typeof navigator === "undefined") {
+  if (formatted_bundle.value === "") {
     return;
   }
   try {
-    await navigator.clipboard.writeText(formatted_bundle.value);
+    await copy_text(formatted_bundle.value);
     toast_store?.success(t("diagnostics.support_bundle.copied_toast"));
-  } catch {
-    toast_store?.error(t("errors.unexpected"));
+  } catch (error) {
+    toast_store?.error(error_label(t, error));
   }
 }
 
@@ -90,7 +92,7 @@ function download_bundle(): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "tavern-canvas-support-bundle.json";
+  anchor.download = "inkwell-diagnostic-report.json";
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -98,6 +100,17 @@ function download_bundle(): void {
 
 <template>
   <div class="iw-stack" data-testid="diagnostics-view">
+    <p
+      v-if="diagnostics_store?.refresh_error"
+      class="iw-field-error m-0"
+      role="alert"
+      data-testid="diagnostics-refresh-error"
+    >
+      {{
+        t("diagnostics.refresh_failed", { reason: error_label(t, diagnostics_store.refresh_error) })
+      }}
+    </p>
+
     <div class="iw-grid-2">
       <CapabilityMatrix
         :matrix="snapshot?.capability_matrix ?? {}"
@@ -165,16 +178,19 @@ function download_bundle(): void {
         class="text-[13px] text-[var(--iw-success)]"
         data-testid="support-bundle-summary"
       >
-        {{ t("diagnostics.support_bundle.exported_toast") }} &middot;
-        {{ support_bundle_command.result.error_codes.length }} &middot;
-        {{ support_bundle_command.result.timeline.length }}
+        {{
+          t("diagnostics.support_bundle.summary", {
+            errors: support_bundle_command.result.error_codes.length,
+            entries: support_bundle_command.result.timeline.length,
+          })
+        }}
       </p>
       <p
         v-else-if="support_bundle_command.status === 'error'"
         class="text-[13px] text-[var(--iw-error)]"
         role="alert"
       >
-        {{ t("errors.unexpected") }}
+        {{ error_label(t, support_bundle_command.failure.code) }}
       </p>
 
       <pre

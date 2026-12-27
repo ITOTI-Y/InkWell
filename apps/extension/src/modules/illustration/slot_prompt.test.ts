@@ -33,6 +33,17 @@ describe("assemble_slot_prompt", () => {
     });
   });
 
+  it("treats a full-width comma as a tag separator", () => {
+    expect(
+      assemble_slot_prompt({
+        preset: PRESET,
+        library: { characters: [], outfit_names: [] },
+        characters: [],
+        scene_tags: "door，wildflower，door",
+      }).positive_prompt,
+    ).toBe("masterpiece, best quality, wooden door, wildflower");
+  });
+
   it("gives a library character its appearance, outfit and own action in a character prompt", () => {
     const prompt = assemble_slot_prompt({
       preset: PRESET,

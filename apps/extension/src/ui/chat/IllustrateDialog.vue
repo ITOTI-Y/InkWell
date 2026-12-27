@@ -31,7 +31,7 @@ import type { IllustrateRequest } from "./illustrate_request.js";
 import OutfitPicker from "./OutfitPicker.vue";
 import PromptField from "./PromptField.vue";
 import PromptTagChips from "./PromptTagChips.vue";
-import { slot_error_label } from "./slot_error_label.js";
+import { error_label } from "../error_label.js";
 
 interface SlotDraft {
   readonly slot_id: string;
@@ -76,6 +76,8 @@ const chosen = ref<readonly number[]>([]);
 const picker_open = ref(false);
 const adding = ref(false);
 const add_error = ref<string | null>(null);
+const wearing_error = ref<string | null>(null);
+let load_token = 0;
 
 const PARAGRAPH_LABEL_LENGTH = 120;
 const DEFAULT_SIZE_VALUE = "__default__";
@@ -175,15 +177,14 @@ function wearing_for(name: string): Wearing | null {
     : wearing_of(character, view.snapshot, view.library.outfits);
 }
 
-/** Saves the corrected outfit on this reply and swaps the outfit tags in every draft's prompt. */
-async function change_wearing(name: string, next: Wearing): Promise<void> {
+/** Shows the outfit in the picker and swaps its tags in every draft's prompt. */
+function show_wearing(name: string, from: Wearing, to: Wearing): void {
   const view = wardrobe.value;
-  const previous = wearing_for(name);
-  if (view === null || previous === null || state.value.status !== "ready") {
+  if (view === null) {
     return;
   }
-  const old_tags = wearing_tags(previous, view.library.outfits);
-  const new_tags = wearing_tags(next, view.library.outfits);
+  const old_tags = wearing_tags(from, view.library.outfits);
+  const new_tags = wearing_tags(to, view.library.outfits);
   for (const draft of drafts.value) {
     for (const character of draft.character_prompts) {
       if (character.name === name) {
@@ -193,9 +194,27 @@ async function change_wearing(name: string, next: Wearing): Promise<void> {
   }
   wardrobe.value = {
     ...view,
-    snapshot: [...view.snapshot.filter((item) => item.character_id !== next.character_id), next],
+    snapshot: [...view.snapshot.filter((item) => item.character_id !== to.character_id), to],
   };
-  await props.service.set_wearing(state.value.location, next);
+}
+
+/** Saves the corrected outfit on this reply. */
+async function change_wearing(name: string, next: Wearing): Promise<void> {
+  const previous = wearing_for(name);
+  if (previous === null || state.value.status !== "ready") {
+    return;
+  }
+  const token = load_token;
+  wearing_error.value = null;
+  show_wearing(name, previous, next);
+  try {
+    await props.service.set_wearing(state.value.location, next);
+  } catch (error) {
+    if (token === load_token) {
+      show_wearing(name, next, previous);
+      wearing_error.value = t("chat.dialog.outfit_failed", { reason: error_label(t, error) });
+    }
+  }
 }
 
 const selected = computed(() => drafts.value.filter((draft) => draft.selected));
@@ -230,6 +249,7 @@ async function estimate(location: HostSwipeLocation, draft: SlotDraft): Promise<
 }
 
 async function load(request: IllustrateRequest): Promise<void> {
+  const token = (load_token += 1);
   state.value = { status: "analyzing" };
   drafts.value = [];
   wardrobe.value = null;
@@ -238,22 +258,30 @@ async function load(request: IllustrateRequest): Promise<void> {
   chosen.value = [];
   picker_open.value = false;
   add_error.value = null;
+  wearing_error.value = null;
   try {
     const record = await props.service.analyze(request.message_id);
     const location = await props.service.active_location(request.message_id);
+    const view = await props.service.wardrobe_view(location);
+    const paragraphs =
+      request.slot_id === null ? await props.service.open_paragraphs(location) : [];
+    if (token !== load_token) {
+      return;
+    }
     drafts.value = record.slots
       .filter((slot) => request.slot_id === null || slot.slot_id === request.slot_id)
       .map((slot) => to_draft(slot, request.slot_id !== null || slot.image_ids.length === 0));
-    wardrobe.value = await props.service.wardrobe_view(location);
-    if (request.slot_id === null) {
-      open_paragraphs.value = await props.service.open_paragraphs(location);
-    }
+    wardrobe.value = view;
+    open_paragraphs.value = paragraphs;
     state.value = { status: "ready", location };
     await Promise.all(drafts.value.map((draft) => estimate(location, draft)));
   } catch (error) {
+    if (token !== load_token) {
+      return;
+    }
     state.value = {
       status: "failed",
-      message: slot_error_label(t, error instanceof Error ? error.message : String(error)),
+      message: error_label(t, error),
       excerpt: error instanceof AnalysisParseError ? error.excerpt : null,
     };
   }
@@ -290,7 +318,7 @@ async function add_chosen(): Promise<void> {
       drafts.value.slice(-added.length).map((draft) => estimate(current.location, draft)),
     );
   } catch (error) {
-    add_error.value = slot_error_label(t, error instanceof Error ? error.message : String(error));
+    add_error.value = error_label(t, error);
   } finally {
     adding.value = false;
   }
@@ -323,7 +351,7 @@ async function confirm(): Promise<void> {
     submit_error.value = t("chat.dialog.submit_partial", {
       submitted,
       total,
-      reason: slot_error_label(t, error instanceof Error ? error.message : String(error)),
+      reason: error_label(t, error),
     });
   } finally {
     submitting.value = false;
@@ -498,6 +526,9 @@ function update_open(open: boolean): void {
           </div>
         </AppCollapsible>
 
+        <p v-if="wearing_error !== null" class="iw-field-error m-0" role="alert">
+          {{ wearing_error }}
+        </p>
         <p v-if="submit_error !== null" class="iw-field-error m-0" role="alert">
           {{ submit_error }}
         </p>

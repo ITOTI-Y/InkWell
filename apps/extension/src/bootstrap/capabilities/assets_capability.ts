@@ -259,12 +259,28 @@ export function create_assets_capability(deps: AssetsCapabilityDeps): AssetsCapa
       return sorted.map((record) => to_summary(record, category));
     }
     const cached_models_by_sha = await load_vibe_cached_models(namespace);
-    return sorted.map((record) => {
-      const payload = read_payload(record);
-      const sha = typeof payload.image_sha256 === "string" ? payload.image_sha256 : null;
-      const cached_models = sha === null ? [] : (cached_models_by_sha.get(sha) ?? []);
-      return to_summary(record, category, { cached_models });
-    });
+    return sorted.map((record) => vibe_summary(record, cached_models_by_sha));
+  }
+
+  function vibe_summary(
+    record: NamespacedRecord,
+    cached_models_by_sha: ReadonlyMap<string, readonly string[]>,
+  ): AssetRecordSummary {
+    const sha = read_payload(record).image_sha256;
+    const cached_models = typeof sha === "string" ? (cached_models_by_sha.get(sha) ?? []) : [];
+    return to_summary(record, "vibe", { cached_models });
+  }
+
+  async function announce(
+    record: NamespacedRecord,
+    category: AssetCategory,
+  ): Promise<AssetRecordSummary> {
+    const summary =
+      category === "vibe"
+        ? vibe_summary(record, await load_vibe_cached_models(record.namespace))
+        : to_summary(record, category);
+    events.emit({ type: "asset_upserted", asset: summary });
+    return summary;
   }
 
   async function remove_one(category: AssetCategory, asset_id: Uuid): Promise<void> {
@@ -321,9 +337,7 @@ export function create_assets_capability(deps: AssetsCapabilityDeps): AssetsCapa
         }),
       };
       await repository.put(namespace, record);
-      const summary = to_summary(record, category);
-      events.emit({ type: "asset_upserted", asset: summary });
-      return summary;
+      return announce(record, category);
     },
     async duplicate(category, asset_id, display_name) {
       const repository = repository_for(deps.repositories, category);
@@ -360,9 +374,7 @@ export function create_assets_capability(deps: AssetsCapabilityDeps): AssetsCapa
         }),
       };
       await repository.put(namespace, record);
-      const summary = to_summary(record, category);
-      events.emit({ type: "asset_upserted", asset: summary });
-      return summary;
+      return announce(record, category);
     },
     remove: remove_one,
     async bulk_remove(category, asset_ids) {
@@ -374,15 +386,15 @@ export function create_assets_capability(deps: AssetsCapabilityDeps): AssetsCapa
       const repository = repository_for(deps.repositories, category);
       const namespace = deps.namespace();
       const all = [...(await repository.list(namespace))].sort(by_order);
-      const by_id = new Map(all.map((record) => [record.id, record]));
       const merged_ids = merge_scope_safe_order(
         all.map((record) => record.id),
         ordered_ids,
       );
       const now = deps.now();
       for (const [index, asset_id] of merged_ids.entries()) {
-        const existing = by_id.get(asset_id);
-        if (existing === undefined) {
+        // Read just before writing, so an edit saved while the others were written is not undone.
+        const existing = await repository.get(namespace, asset_id);
+        if (existing === null) {
           continue;
         }
         const current_order = read_number(read_payload(existing), "order", -1);

@@ -121,7 +121,7 @@ describe("convert_editor_workflow", () => {
         ),
         INFO,
       ),
-    ).toThrow("CustomLoader");
+    ).toThrow(expect.objectContaining({ code: "workflow_nodes_missing", detail: "CustomLoader" }));
   });
 
   it("lists the node classes to look up, leaving out editor-only nodes", () => {

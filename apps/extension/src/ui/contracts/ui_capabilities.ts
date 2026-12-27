@@ -135,9 +135,11 @@ export interface ProfilesCapability {
   load(): Promise<readonly ProviderProfileSummary[]>;
   subscribe(handler: (event: ProfilesDomainEvent) => void): Unsubscribe;
   save(profile: ProviderProfileDraft): Promise<ProviderProfileSummary>;
-  duplicate(profile_id: Uuid, display_name?: string): Promise<ProviderProfileSummary>;
+  duplicate(profile_id: Uuid, display_name: string): Promise<ProviderProfileSummary>;
   remove(profile_id: Uuid): Promise<void>;
   test_connection(profile_id: Uuid): Promise<ProfileConnectionTestResult>;
+  /** Tier, expiry and Anlas balance of the account behind this NovelAI profile. */
+  load_novelai_account(profile_id: Uuid): Promise<NovelAiAccountStatus>;
   /** Dynamically queries available models (and samplers/schedulers/VAEs/LoRAs for local servers). */
   list_provider_models(profile_id: Uuid): Promise<ProviderModelCatalog>;
   /** Asks a ComfyUI server for its version, its choices for the workflow's inputs, and what the workflow needs that it lacks. Rejects when the server cannot be reached. */
@@ -270,7 +272,8 @@ export type GalleryMediaType = "image/png" | "image/jpeg" | "image/webp";
 
 export interface GalleryRecordSummary {
   readonly id: Uuid;
-  readonly provider_id: ProviderId;
+  /** `null` for an imported picture that does not say where it was made. */
+  readonly provider_id: ProviderId | null;
   readonly source_chat_id: string | null;
   readonly source_message_id: number | null;
   readonly media_type: GalleryMediaType;

@@ -16,6 +16,7 @@ import type {
   OutfitDraft,
   WardrobeLibrary,
 } from "./scene_update.js";
+import { CodedError } from "../failure.js";
 
 /** Reads the library a chat sees and writes the entries a wardrobe update creates. */
 export interface WardrobeLibraryPort {
@@ -125,7 +126,10 @@ export class WardrobeService {
     const pending = this.#deps.host.get_active_chat().then(async (chat) => {
       const location = location_of(chat, message_id);
       if (location === null) {
-        throw new Error(`Message ${String(message_id)} is not in the active chat`);
+        throw new CodedError(
+          "message_unavailable",
+          `Message ${String(message_id)} is not in the active chat`,
+        );
       }
       const key = `${location.chat_id}:${String(message_id)}:${String(location.swipe_id)}`;
       const running = this.#running.get(key);

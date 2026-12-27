@@ -11,7 +11,7 @@ import {
 } from "@tavern-canvas/contracts";
 import { AlertTriangle, Check, RefreshCw } from "lucide-vue-next";
 import { getActivePinia } from "pinia";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import {
@@ -31,10 +31,17 @@ import type {
   ProviderProfileSummary,
 } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import { useToastStore } from "../../stores/index.js";
 import ImageSizeField from "./ImageSizeField.vue";
 import { FREE_PIXELS } from "./image_size.js";
-import { ignored_parameter_label, NOISE_SCHEDULE_NAMES, SAMPLER_NAMES } from "./novelai_labels.js";
+import {
+  ignored_parameter_label,
+  NOISE_SCHEDULE_NAMES,
+  SAMPLER_NAMES,
+  TIER_NAMES,
+} from "./novelai_labels.js";
+import { use_saved_draft } from "./saved_draft.js";
 
 const props = withDefaults(
   defineProps<{
@@ -88,16 +95,14 @@ function initial_defaults(): NovelAiGenerationDefaults {
 }
 
 const draft = ref<NovelAiGenerationDefaults>(initial_defaults());
-watch(
-  () => props.profile.id,
-  () => {
-    draft.value = initial_defaults();
-    save_state.value = "idle";
-  },
-);
+const { is_dirty, begin_save } = use_saved_draft(draft);
+defineExpose({ is_dirty });
+const save_pending = ref(false);
+const save_error = ref<string | null>(null);
 
 function patch(partial: Partial<NovelAiGenerationDefaults>): void {
   draft.value = { ...draft.value, ...partial };
+  save_error.value = null;
 }
 
 const validation_error = computed(() =>
@@ -127,10 +132,10 @@ async function refresh_account(): Promise<void> {
   account_error.value = null;
   account_unreachable.value = false;
   try {
-    account.value = await props.controller.load_novelai_account();
+    account.value = await props.controller.load_novelai_account(props.profile.id);
   } catch (error) {
     account_unreachable.value = error instanceof Error && error.name === "ProviderNetworkError";
-    account_error.value = error instanceof Error ? error.message : String(error);
+    account_error.value = error_label(t, error);
   } finally {
     account_pending.value = false;
   }
@@ -166,22 +171,27 @@ const usable_vibes = computed(() =>
 
 function toggle_vibe(vibe_id: Uuid, selected: boolean): void {
   const ids = draft.value.vibe_asset_ids.filter((id) => id !== vibe_id);
-  patch({ vibe_asset_ids: selected ? [...ids, vibe_id].slice(0, 16) : ids });
+  patch({ vibe_asset_ids: selected ? [...ids, vibe_id] : ids });
 }
 
-const save_state = ref<"idle" | "saving" | "saved" | "failed">("idle");
+const MAX_VIBES = 16;
+const vibes_full = computed(() => draft.value.vibe_asset_ids.length >= MAX_VIBES);
+
 async function save(): Promise<void> {
-  if (validation_error.value !== null || save_state.value === "saving") {
+  if (validation_error.value !== null || save_pending.value) {
     return;
   }
-  save_state.value = "saving";
+  save_pending.value = true;
+  const mark_saved = begin_save();
+  save_error.value = null;
   try {
     await props.controller.save_novelai_defaults(props.profile.id, draft.value);
-    save_state.value = "saved";
+    mark_saved();
     toast_store?.success(t("settings.novelai.saved"));
-  } catch {
-    save_state.value = "failed";
-    toast_store?.error(t("settings.novelai.save_failed"));
+  } catch (error) {
+    save_error.value = t("settings.novelai.save_failed", { reason: error_label(t, error) });
+  } finally {
+    save_pending.value = false;
   }
 }
 </script>
@@ -213,7 +223,7 @@ async function save(): Promise<void> {
           >
             {{
               t("settings.novelai.account_summary", {
-                tier: account.tier,
+                tier: TIER_NAMES[account.tier],
                 anlas: account.anlas,
                 expires: d(new Date(account.expires_at), "short_date"),
               })
@@ -241,7 +251,9 @@ async function save(): Promise<void> {
           {{ t("settings.novelai.account_open_site") }}
         </a>
       </p>
-      <p v-else-if="account_error !== null" class="iw-field-error m-0">{{ account_error }}</p>
+      <p v-else-if="account_error !== null" class="iw-field-error m-0" role="alert">
+        {{ account_error }}
+      </p>
     </div>
 
     <div
@@ -371,33 +383,29 @@ async function save(): Promise<void> {
           <AppCheckbox
             :model-value="draft.vibe_asset_ids.includes(vibe.id)"
             :label="vibe.display_name"
+            :disabled="vibes_full && !draft.vibe_asset_ids.includes(vibe.id)"
             @update:model-value="(value) => toggle_vibe(vibe.id, value)"
           />
         </div>
       </div>
+      <p v-if="vibes_full" class="iw-hint m-0">
+        {{ t("settings.novelai.vibes_full", { count: MAX_VIBES }) }}
+      </p>
     </div>
 
-    <p v-if="validation_error !== null" class="iw-field-error m-0" role="alert">
-      {{ validation_error }}
+    <p v-if="validation_error ?? save_error" class="iw-field-error m-0" role="alert">
+      {{ validation_error ?? save_error }}
     </p>
 
-    <div class="iw-row iw-row--between pt-2">
-      <span class="iw-hint" role="status">
-        {{
-          save_state === "saved"
-            ? t("settings.novelai.saved")
-            : save_state === "failed"
-              ? t("settings.novelai.save_failed")
-              : ""
-        }}
-      </span>
+    <div class="flex justify-end pt-2">
       <AppButton
         :label="t('settings.novelai.save')"
         :icon="Check"
         variant="primary"
         size="sm"
-        :pending="save_state === 'saving'"
+        :pending="save_pending"
         :disabled="validation_error !== null"
+        data-testid="novelai-save"
         @click="void save()"
       />
     </div>

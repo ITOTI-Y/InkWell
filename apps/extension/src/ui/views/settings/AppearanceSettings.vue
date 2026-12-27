@@ -15,7 +15,7 @@ import NumberStepper from "../../components/NumberStepper.vue";
 import SegmentedControl from "../../components/SegmentedControl.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import type { StudioController } from "../../controllers/studio_controller.js";
-import { DEFAULT_WINDOW_BOUNDS, useShellStore } from "../../stores/index.js";
+import { DEFAULT_WINDOW_BOUNDS, useSettingsStore, useShellStore } from "../../stores/index.js";
 
 const props = defineProps<{
   readonly settings: TavernCanvasSettings | null;
@@ -25,6 +25,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const active_pinia = getActivePinia();
 const shell_store = active_pinia !== undefined ? useShellStore(active_pinia) : null;
+const settings_store = useSettingsStore();
 
 const EMPTY_UI: TavernCanvasUiSettings = {
   color_mode: "system",
@@ -44,9 +45,7 @@ const current_ui = computed<TavernCanvasUiSettings>(() => ({
 }));
 
 function update_ui(partial: Partial<TavernCanvasUiSettings>): void {
-  void props.controller.update_settings({
-    ui: { ...current_ui.value, ...partial },
-  });
+  void settings_store.update_ui(partial);
 }
 
 const theme_options = computed(() => [
@@ -132,7 +131,7 @@ function set_rail(value: string): void {
 
 function set_language(value: string): void {
   if (value === "auto" || value === "zh-CN" || value === "en") {
-    void props.controller.update_settings({ locale: value });
+    void settings_store.update({ locale: value });
   }
 }
 

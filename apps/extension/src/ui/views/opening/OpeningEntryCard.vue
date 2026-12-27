@@ -3,6 +3,7 @@ import { Pencil, RefreshCw, Trash2 } from "lucide-vue-next";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { join_keys, split_keys } from "../../../modules/opening/entry_keys.js";
 import type { OpeningEntry } from "../../../modules/opening/opening_model.js";
 import AppButton from "../../components/AppButton.vue";
 import AppSwitch from "../../components/AppSwitch.vue";
@@ -35,7 +36,7 @@ const content = ref("");
 function open_editor(): void {
   title.value = props.entry.title;
   constant.value = props.entry.constant;
-  keys.value = props.entry.keys.join(", ");
+  keys.value = join_keys(props.entry.keys);
   content.value = props.entry.content;
   editing.value = true;
 }
@@ -45,19 +46,11 @@ if (editing.value) {
 }
 
 function save(): void {
-  const key_list = [
-    ...new Set(
-      keys.value
-        .split(/[,，、]/u)
-        .map((key) => key.trim())
-        .filter((key) => key !== ""),
-    ),
-  ];
   emit("save", {
     id: props.entry.id,
     title: title.value.trim(),
     constant: constant.value,
-    keys: constant.value ? [] : key_list.slice(0, 12),
+    keys: split_keys(keys.value, props.entry.keys),
     content: content.value.trim(),
   });
   editing.value = false;

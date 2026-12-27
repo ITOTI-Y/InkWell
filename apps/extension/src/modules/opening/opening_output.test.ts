@@ -163,6 +163,19 @@ describe("write_changes", () => {
     expect(changes.remove).toEqual([7]);
     expect(write_changes(rows, new Set(["c"]), existing, PLACEMENT).upsert).toHaveLength(1);
   });
+
+  it("keeps the unused keys an always-active entry has in the book", () => {
+    const book = { ...existing[1], constant: true } as OpeningBookEntry;
+    const draft = [{ id: "b", title: book.name, constant: true, keys: [], content: "新" }];
+    const { upsert } = write_changes(
+      plan_write(draft, [book], []),
+      new Set(["b"]),
+      [book],
+      PLACEMENT,
+    );
+
+    expect(upsert[0]).toMatchObject({ uid: 7, constant: true, keys: ["锈街", "下层"] });
+  });
 });
 
 describe("written_after", () => {

@@ -9,8 +9,9 @@ import { zh_cn_messages } from "../../../i18n/locales/zh_cn.js";
 import { PORTAL_TARGET_KEY } from "../../contracts/portal_keys.js";
 import type { PromptPresetDraft, PromptPresetSummary } from "../../contracts/ui_capabilities.js";
 import { IDLE_COMMAND_STATE, type StudioState } from "../../contracts/view_models.js";
-import { useToastStore } from "../../stores/index.js";
+import { useAssetsStore, useToastStore } from "../../stores/index.js";
 import PromptView from "./PromptView.vue";
+import ReplacementRules from "./ReplacementRules.vue";
 
 const PRESET_A: PromptPresetSummary = {
   id: "11111111-1111-4111-8111-111111111111" as Uuid,
@@ -107,6 +108,8 @@ function mount_view(
 ) {
   const pinia = createPinia();
   setActivePinia(pinia);
+  const full_state = build_state(state);
+  useAssetsStore(pinia).preset_baseline = full_state.prompt.draft;
   const i18n = createI18n({
     legacy: false,
     locale: options.locale ?? "en",
@@ -121,7 +124,7 @@ function mount_view(
   const test_regex = options.testRegex ?? vi.fn().mockResolvedValue("matched result");
 
   const wrapper = mount(PromptView, {
-    props: { state: build_state(state), testRegex: test_regex },
+    props: { state: full_state, testRegex: test_regex },
     global: { plugins: [pinia, i18n], provide: { [PORTAL_TARGET_KEY]: portal_target } },
     attachTo: host,
   });
@@ -251,7 +254,7 @@ describe("PromptView: fixed prompts, duplication, and global toast", () => {
   it("emits save with the current draft and duplicate-preset when clicked", async () => {
     const { wrapper } = mount_view();
     await wrapper.find('[data-testid="duplicate-preset"]').trigger("click");
-    expect(wrapper.emitted("duplicate-preset")).toEqual([[PRESET_A.id]]);
+    expect(wrapper.emitted("duplicate-preset")).toEqual([[PRESET_A.id, "Portrait preset copy"]]);
 
     await wrapper.find('[data-testid="save-preset"]').trigger("click");
     const events = wrapper.emitted("save");
@@ -378,7 +381,9 @@ describe("PromptView: regex validation, per-rule test, and live pipeline tester"
       },
     });
 
-    expect(wrapper.find('[data-testid="regex-rules"] [role="alert"]').exists()).toBe(true);
+    const alerts = wrapper.findAll('[data-testid="regex-rules"] [role="alert"]');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.text()).toContain("This is not a valid regular expression");
     const run_button = wrapper.find('[data-testid="regex-test-run"]');
     expect((run_button.element as HTMLButtonElement).disabled).toBe(true);
     expect(test_regex).not.toHaveBeenCalled();
@@ -426,10 +431,97 @@ describe("PromptView: regex validation, per-rule test, and live pipeline tester"
       },
     });
 
-    await wrapper.find('[data-testid="regex-live-input"]').setValue("a cat under moonlight");
-    expect(wrapper.find('[data-testid="regex-live-output"]').text()).toBe(
-      "a silver wolf under moonlight",
+    await wrapper.find('[data-testid="regex-live-input"]').setValue("(cat:1.2), wildcat，cat");
+    expect(wrapper.find('[data-testid="regex-live-output"]').text()).toBe("silver wolf, wildcat");
+  });
+});
+
+function prompt_state(overrides: Partial<StudioState["prompt"]>): Partial<StudioState> {
+  return {
+    prompt: {
+      presets: [PRESET_A, PRESET_B],
+      selected_preset_id: PRESET_A.id,
+      draft: build_draft(),
+      save_command: IDLE_COMMAND_STATE,
+      ...overrides,
+    },
+  };
+}
+
+describe("PromptView: saving and losing edits", () => {
+  it("still knows about unsaved edits after the tab was left and opened again", async () => {
+    const { wrapper } = mount_view(prompt_state({}));
+    useAssetsStore().preset_baseline = build_draft({ fixed_positive_prompt: "stored" });
+    await flushPromises();
+    expect(wrapper.text()).toContain("Unsaved changes");
+
+    await wrapper.findAll('[data-testid="preset-select"]')[1]?.trigger("click");
+    expect(wrapper.emitted("select-preset")).toBeUndefined();
+  });
+
+  it("refuses an empty name at the field and shows a failed save once", async () => {
+    const { wrapper, pinia } = mount_view(
+      prompt_state({ draft: build_draft({ display_name: " " }) }),
     );
+    await wrapper.find('[data-testid="save-preset"]').trigger("click");
+    expect(wrapper.emitted("save")).toBeUndefined();
+    expect(wrapper.text()).toContain("This field is required.");
+
+    await wrapper.setProps({
+      state: build_state(
+        prompt_state({ save_command: { status: "error", failure: { code: "command_failed" } } }),
+      ),
+    });
+    expect(wrapper.findAll('[data-testid="preset-save-error"]')).toHaveLength(1);
+    expect(useToastStore(pinia).toasts).toHaveLength(0);
+  });
+
+  it("does not call a preset that was never saved saved", () => {
+    const { wrapper } = mount_view(prompt_state({ draft: build_draft({ id: null }) }));
+    expect(wrapper.find(".iw-badge--success").exists()).toBe(false);
+  });
+
+  it("ignores the second click of a double click on Duplicate, wherever it lands", async () => {
+    const { wrapper } = mount_view(prompt_state({}));
+    await wrapper.find('[data-testid="duplicate-preset"]').trigger("click");
+    await wrapper.find('[data-testid="duplicate-preset"]').trigger("click");
+    await wrapper.find('[data-testid="delete-preset"]').trigger("click");
+    expect(wrapper.emitted("duplicate-preset")).toHaveLength(1);
+    expect(wrapper.emitted("bulk-delete-presets")).toBeUndefined();
+  });
+
+  it("unticks a preset that was deleted elsewhere", async () => {
+    const { wrapper } = mount_view(prompt_state({}));
+    await wrapper.find('[data-testid="preset-bulk-checkbox"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[data-testid="bulk-delete-action"]').exists()).toBe(true);
+
+    await wrapper.setProps({ state: build_state(prompt_state({ presets: [PRESET_B] })) });
+    expect(wrapper.find('[data-testid="bulk-delete-action"]').exists()).toBe(false);
+    await wrapper.setProps({ state: build_state(prompt_state({})) });
+    expect(wrapper.find('[data-testid="bulk-delete-action"]').exists()).toBe(false);
+  });
+});
+
+describe("ReplacementRules: typing triggers", () => {
+  it("keeps the typed text until the field is left", async () => {
+    const i18n = createI18n({ legacy: false, locale: "en", messages: { en: en_messages } });
+    const wrapper = mount(ReplacementRules, {
+      props: { rules: [{ id: "r1", triggers: [], replacement: "" }] },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    const input = wrapper.find<HTMLInputElement>('[data-testid="replacement-triggers-input"]');
+    await input.setValue("长发， d");
+    const [rules] = wrapper.emitted("update:rules")?.at(-1) as [
+      PromptPresetDraft["replacement_rules"],
+    ];
+    expect(rules[0]?.triggers).toEqual(["长发", "d"]);
+
+    await wrapper.setProps({ rules });
+    expect(input.element.value).toBe("长发， d");
+    await input.trigger("blur");
+    expect(input.element.value).toBe("长发, d");
   });
 });
 

@@ -5,6 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, placeholder as cmPlaceholder } from "@codemirror/view";
 import { WandSparkles } from "lucide-vue-next";
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { SHADOW_ROOT_KEY } from "../../contracts/portal_keys.js";
 import AppIcon from "../AppIcon.vue";
@@ -24,9 +25,9 @@ const props = withDefaults(
     readonly disabled?: boolean;
     readonly tall?: boolean;
     readonly ariaLabel?: string | undefined;
-    readonly validLabel?: string;
-    readonly invalidLabel?: string;
-    readonly formatLabel?: string;
+    readonly validLabel: string;
+    readonly invalidLabel: string;
+    readonly formatLabel: string;
   }>(),
   {
     label: undefined,
@@ -35,43 +36,31 @@ const props = withDefaults(
     disabled: false,
     tall: true,
     ariaLabel: undefined,
-    validLabel: "JSON",
-    invalidLabel: "Invalid JSON",
-    formatLabel: "Format",
   },
 );
 
 const emit = defineEmits<{
   "update:modelValue": [value: string];
-  "validity-change": [valid: boolean, error: string | null];
 }>();
 
+const { t } = useI18n();
 const injected_shadow_root = inject(SHADOW_ROOT_KEY, null);
 const host_el = ref<HTMLElement | null>(null);
 let editor_view: EditorView | null = null;
 let unbind_viewport: (() => void) | null = null;
 let applying_external = false;
 
-const parse_state = computed<{ readonly valid: boolean; readonly error: string | null }>(() => {
-  const trimmed = props.modelValue.trim();
-  if (trimmed === "") {
-    return { valid: true, error: null };
+const parse_state = computed<{ readonly valid: boolean; readonly line: string | null }>(() => {
+  if (props.modelValue.trim() === "") {
+    return { valid: true, line: null };
   }
   try {
-    JSON.parse(trimmed);
-    return { valid: true, error: null };
+    JSON.parse(props.modelValue);
+    return { valid: true, line: null };
   } catch (cause) {
-    return { valid: false, error: cause instanceof Error ? cause.message : String(cause) };
+    return { valid: false, line: /line (\d+)/u.exec(String(cause))?.[1] ?? null };
   }
 });
-
-watch(
-  parse_state,
-  (next) => {
-    emit("validity-change", next.valid, next.error);
-  },
-  { immediate: true },
-);
 
 function mount_editor(): void {
   unbind_viewport?.();
@@ -177,12 +166,8 @@ onBeforeUnmount(() => {
 
     <div ref="host_el" class="iw-cm-host" />
 
-    <p
-      v-if="!parse_state.valid && parse_state.error"
-      class="iw-field-error px-3 py-1.5"
-      role="alert"
-    >
-      {{ parse_state.error }}
+    <p v-if="parse_state.line !== null" class="iw-field-error px-3 py-1.5" role="alert">
+      {{ t("assets.workflow.json_error_line", { line: parse_state.line }) }}
     </p>
   </div>
 </template>

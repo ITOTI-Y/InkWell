@@ -24,6 +24,7 @@ import AppSlider from "../components/AppSlider.vue";
 import AppSwitch from "../components/AppSwitch.vue";
 import IconButton from "../components/IconButton.vue";
 import { PromptCodeEditor } from "../components/editors/index.js";
+import { is_typing, on_page_keydown } from "../keyboard.js";
 
 const props = withDefaults(
   defineProps<{
@@ -35,27 +36,29 @@ const props = withDefaults(
     readonly maskHeight?: number | undefined;
     readonly undoLabel: string;
     readonly redoLabel: string;
-    readonly brushLabel?: string;
+    readonly brushLabel: string;
     readonly eraseLabel: string;
     readonly clearLabel: string;
     readonly zoomInLabel: string;
     readonly zoomOutLabel: string;
     readonly uploadLabel: string;
     readonly generateLabel: string;
-    readonly cancelLabel?: string;
+    readonly cancelLabel: string;
     readonly brushSizeLabel: string;
     readonly positivePromptLabel: string;
     readonly negativePromptLabel: string;
     readonly denoiseLabel: string;
     readonly dimensionErrorLabel: string;
-    readonly featherLabel?: string;
-    readonly featherHint?: string;
-    readonly canvasTitle?: string;
-    readonly paramsTitle?: string;
-    readonly sourceLabel?: string;
-    readonly chipsLabel?: string;
+    readonly featherLabel: string;
+    readonly featherHint: string;
+    readonly canvasTitle: string;
+    readonly paramsTitle: string;
+    readonly sourceLabel: string;
+    readonly chipsLabel: string;
     readonly translator?: PromptTranslator | null;
     readonly pending?: boolean;
+    /** Why the last submission failed. */
+    readonly error?: string | null;
     readonly initialPositivePrompt?: string;
     readonly initialNegativePrompt?: string;
     readonly initialFeather?: boolean;
@@ -64,17 +67,9 @@ const props = withDefaults(
   {
     maskWidth: undefined,
     maskHeight: undefined,
-    brushLabel: "Brush",
-    cancelLabel: "Cancel",
-    featherLabel: "Redraw in 8 × 8 px blocks",
-    featherHint:
-      "Painting any part of a block redraws the whole block, so the redrawn area is slightly larger than what you paint.",
-    canvasTitle: "Paint the area to redraw",
-    paramsTitle: "Redraw settings",
-    sourceLabel: "Text",
-    chipsLabel: "Tags",
     translator: null,
     pending: false,
+    error: null,
     initialPositivePrompt: "",
     initialNegativePrompt: "",
     initialFeather: true,
@@ -119,6 +114,7 @@ const negative_prompt = ref(props.initialNegativePrompt);
 const denoise_strength = ref(0.75);
 const can_undo = ref(false);
 const can_redo = ref(false);
+const has_mask = ref(false);
 
 const dimension_error = computed<string | null>(() => {
   const target_width = props.maskWidth ?? props.bitmap.width;
@@ -155,14 +151,15 @@ function ensure_mask_buffer(width: number, height: number): HTMLCanvasElement {
   return mask_buffer;
 }
 
-function sync_history_flags(): void {
+function sync_mask_state(): void {
+  has_mask.value = session?.mask.includes(255) ?? false;
   can_undo.value = session?.can_undo() ?? false;
   can_redo.value = session?.can_redo() ?? false;
 }
 
 function create_session(): void {
   session = new InpaintMaskSession(props.bitmap.width, props.bitmap.height);
-  sync_history_flags();
+  sync_mask_state();
 }
 
 function draw_bitmap(): void {
@@ -261,17 +258,7 @@ function paint_live_segment(from: MaskPoint, to: MaskPoint): void {
 }
 
 function handle_keydown(event: KeyboardEvent): void {
-  if (!props.open) {
-    return;
-  }
-  const target = event.target as HTMLElement | null;
-  if (
-    target !== null &&
-    (target.tagName === "INPUT" ||
-      target.tagName === "TEXTAREA" ||
-      target.isContentEditable ||
-      target.closest(".cm-editor") !== null)
-  ) {
+  if (!props.open || event.defaultPrevented || is_typing(event)) {
     return;
   }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
@@ -290,12 +277,9 @@ onMounted(() => {
   create_session();
   draw_bitmap();
   redraw_mask();
-  document.addEventListener("keydown", handle_keydown);
 });
 
-onBeforeUnmount(() => {
-  document.removeEventListener("keydown", handle_keydown);
-});
+onBeforeUnmount(on_page_keydown(handle_keydown));
 
 watch(
   () => props.bitmap,
@@ -380,25 +364,25 @@ function finish_stroke(): void {
   }
   session.stroke(stroke_points, brush_size.value, erase_mode.value ? "erase" : "brush");
   stroke_points = [];
-  sync_history_flags();
+  sync_mask_state();
   redraw_mask();
 }
 
 function undo(): void {
   session?.undo();
-  sync_history_flags();
+  sync_mask_state();
   redraw_mask();
 }
 
 function redo(): void {
   session?.redo();
-  sync_history_flags();
+  sync_mask_state();
   redraw_mask();
 }
 
 function clear(): void {
   session?.clear();
-  sync_history_flags();
+  sync_mask_state();
   redraw_mask();
 }
 
@@ -411,7 +395,7 @@ function zoom_out(): void {
 }
 
 function submit(): void {
-  if (session === null || dimension_error.value !== null) {
+  if (session === null || !has_mask.value || dimension_error.value !== null) {
     return;
   }
   const exported_mask = mask_feathering.value
@@ -599,6 +583,8 @@ function submit(): void {
             :show-translate="translator !== null"
             :show-reading="translator !== null"
           />
+
+          <p v-if="error !== null" class="iw-field-error m-0" role="alert">{{ error }}</p>
         </div>
       </section>
     </div>
@@ -611,7 +597,7 @@ function submit(): void {
           :icon="Sparkles"
           variant="primary"
           :pending="pending"
-          :disabled="dimension_error !== null"
+          :disabled="!has_mask || dimension_error !== null"
           @click="submit"
         />
       </div>

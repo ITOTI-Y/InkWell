@@ -2,6 +2,7 @@
 import type { Component } from "vue";
 import { computed, useSlots } from "vue";
 
+import { is_composing } from "../keyboard.js";
 import AppIcon from "./AppIcon.vue";
 
 withDefaults(
@@ -52,6 +53,13 @@ function handle_input(event: Event): void {
   const target = event.target as HTMLInputElement | HTMLTextAreaElement;
   emit("update:modelValue", target.value);
 }
+
+/** Enter that confirms an input method's candidate is not a submit. */
+function handle_keydown(event: KeyboardEvent): void {
+  if (!is_composing(event)) {
+    emit("keydown", event);
+  }
+}
 </script>
 
 <template>
@@ -70,7 +78,7 @@ function handle_input(event: Event): void {
     @input="handle_input"
     @blur="emit('blur', $event)"
     @focus="emit('focus', $event)"
-    @keydown="emit('keydown', $event)"
+    @keydown="handle_keydown"
   />
   <div
     v-else-if="leadingIcon || has_tail"
@@ -96,7 +104,7 @@ function handle_input(event: Event): void {
       @input="handle_input"
       @blur="emit('blur', $event)"
       @focus="emit('focus', $event)"
-      @keydown="emit('keydown', $event)"
+      @keydown="handle_keydown"
     />
     <span v-if="has_tail" class="iw-input-tail">
       <slot name="tail" />
@@ -119,6 +127,6 @@ function handle_input(event: Event): void {
     @input="handle_input"
     @blur="emit('blur', $event)"
     @focus="emit('focus', $event)"
-    @keydown="emit('keydown', $event)"
+    @keydown="handle_keydown"
   />
 </template>

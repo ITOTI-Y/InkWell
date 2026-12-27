@@ -20,7 +20,9 @@ import type {
   ProviderProfileSummary,
 } from "../contracts/ui_capabilities.js";
 import { useProvidersStore, useToastStore } from "../stores/index.js";
+import InpaintDialog from "../dialogs/InpaintDialog.vue";
 import ChatLayer from "./ChatLayer.vue";
+import SlotCard from "./SlotCard.vue";
 
 const IMAGE_ID = "01906f4e-5f1c-7a2a-8d73-cc3a51abf1ed";
 const REQUEST_ID = "550e8400-e29b-41d4-a716-446655440000";
@@ -221,6 +223,7 @@ afterEach(() => {
   }
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("ChatLayer", () => {
@@ -323,35 +326,67 @@ describe("ChatLayer", () => {
     expect(document.querySelector('button[aria-label="More actions"]')).not.toBeNull();
   });
 
-  it("deletes a slot with Undo Toast recovery and commits remove_slot when flushed", async () => {
+  it("removes a deleted slot from the chat at once and puts it back on Undo", async () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:slot-image");
-    const { service, pinia } = mount_layer({ with_pinia: true });
-    const remove_spy = vi.spyOn(service, "remove_slot");
+    const { host, pinia } = mount_layer({ with_pinia: true });
     await flushPromises();
+    const stored = () =>
+      (host.read_swipe_record({ chat_id: "chat-1", message_id: 3, swipe_id: 0 }) ??
+        null) as SwipeIllustrations | null;
 
-    expect(document.querySelector("[data-tc-slot-card]")).not.toBeNull();
     document.querySelector<HTMLButtonElement>('[data-testid="slot-delete"]')?.click();
     await flushPromises();
-
-    // Optimistically hidden while Undo toast is visible.
     expect(document.querySelector("[data-tc-slot-card]")).toBeNull();
-    expect(remove_spy).not.toHaveBeenCalled();
+    expect(stored()?.slots ?? []).toEqual([]);
 
     const toasts = useToastStore(pinia ?? undefined);
     expect(toasts.visible_toasts.length).toBe(1);
     await toasts.visible_toasts[0]?.action?.on_click();
     await flushPromises();
-
-    // Undo restores the slot immediately.
     expect(document.querySelector("[data-tc-slot-card]")).not.toBeNull();
+    expect(stored()?.slots).toMatchObject([{ slot_id: "slot_0001", image_ids: [IMAGE_ID] }]);
+  });
 
-    // Delete again and flush pending deletion -> commits remove_slot.
-    document.querySelector<HTMLButtonElement>('[data-testid="slot-delete"]')?.click();
-    await flushPromises();
-    await toasts.flush_pending_deletions();
+  it("submits once when the redraw button is tapped twice", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:slot-image");
+    const generate = vi
+      .spyOn(IllustrationService.prototype, "generate")
+      .mockReturnValue(new Promise<never>(() => undefined));
+    mount_layer({
+      slot: { ...SLOT, image_ids: [], active_image_id: null, last_error: "rate_limited" },
+    });
     await flushPromises();
 
-    expect(remove_spy).toHaveBeenCalledTimes(1);
+    const retry = document.querySelector<HTMLButtonElement>('[data-testid="slot-retry"]');
+    retry?.click();
+    retry?.click();
+    await flushPromises();
+
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the inpaint dialog and its mask when the submission fails", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:slot-image");
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(() => Promise.resolve({ width: 64, height: 64, close: vi.fn() })),
+    );
+    vi.spyOn(IllustrationService.prototype, "edit").mockRejectedValue(new Error("offline"));
+    const { wrapper } = mount_layer({ edits: true });
+    await flushPromises();
+    wrapper.findComponent(SlotCard).vm.$emit("quick-edit", "inpaint", IMAGE_ID);
+    await flushPromises();
+    const dialog = wrapper.findComponent(InpaintDialog);
+    dialog.vm.$emit("submit", {
+      mask: new Uint8ClampedArray(64 * 64),
+      positivePrompt: "1girl",
+      negativePrompt: "",
+      denoiseStrength: 0.6,
+    });
+    await vi.waitFor(() => expect(dialog.props("error")).not.toBeNull());
+
+    expect(wrapper.findComponent(InpaintDialog).exists()).toBe(true);
+    expect(dialog.props("pending")).toBe(false);
   });
 
   it("offers quick edits with Ark UI tabs, 7 Director tools, and 24 emotions, and queues upscale", async () => {
@@ -361,6 +396,10 @@ describe("ChatLayer", () => {
     expect(document.querySelector('button[aria-label="More actions"]')).toBeNull();
     without.wrapper.unmount();
 
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(() => Promise.resolve({ width: 832, height: 1216, close: vi.fn() })),
+    );
     const { submit } = mount_layer({ edits: true });
     await flushPromises();
     document.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
@@ -405,7 +444,7 @@ describe("ChatLayer", () => {
     });
   });
 
-  it("renders a clear error state with Retry and Analyze again actions on failed slots", async () => {
+  it("renders a clear error state with Retry and Edit prompt actions on failed slots", async () => {
     const failed_slot: IllustrationSlot = {
       ...SLOT,
       image_ids: [],
@@ -417,7 +456,7 @@ describe("ChatLayer", () => {
     await flushPromises();
 
     expect(document.querySelector('[data-testid="slot-error"]')).not.toBeNull();
-    expect(document.querySelector('[data-testid="slot-analyze-again"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="slot-error-edit"]')).not.toBeNull();
     document.querySelector<HTMLButtonElement>('[data-testid="slot-retry"]')?.click();
     await flushPromises();
 

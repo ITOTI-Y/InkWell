@@ -1,6 +1,7 @@
 import { convert_editor_workflow, editor_node_types } from "./editor_workflow.js";
 import type { ComfyUiGet } from "./server_inspection.js";
 import { parse_workflow, WorkflowFormatError } from "./workflow_mapping.js";
+import { CodedError } from "../failure.js";
 
 /**
  * A workflow saved on the ComfyUI server. `api` can be used as it is; `editor` is the editor's own
@@ -43,7 +44,7 @@ export function workflow_format(value: unknown): ServerWorkflow["format"] {
 export async function list_server_workflows(get: ComfyUiGet): Promise<readonly ServerWorkflow[]> {
   const listed = await get("/api/userdata?dir=workflows&recurse=true&split=false");
   if (!Array.isArray(listed)) {
-    throw new Error("ComfyUI returned an invalid workflow list");
+    throw new CodedError("malformed_response", "ComfyUI returned an invalid workflow list");
   }
   const paths = listed
     .filter(

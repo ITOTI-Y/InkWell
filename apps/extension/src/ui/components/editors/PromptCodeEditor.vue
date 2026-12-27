@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { acceptCompletion } from "@codemirror/autocomplete";
+import { acceptCompletion, closeCompletion, completionStatus } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { EditorState, type Extension } from "@codemirror/state";
 import {
@@ -21,6 +21,9 @@ import {
   SHADOW_ROOT_KEY,
   TAG_SUGGESTIONS_KEY,
 } from "../../contracts/portal_keys.js";
+import { CodedError } from "../../../modules/failure.js";
+import { error_label } from "../../error_label.js";
+import { is_composing } from "../../keyboard.js";
 import AppIcon from "../AppIcon.vue";
 import {
   adjust_tag_weight,
@@ -46,7 +49,6 @@ const props = withDefaults(
     readonly initialView?: "source" | "chips";
     readonly allowChips?: boolean | undefined;
     readonly showHeader?: boolean;
-    readonly showFooter?: boolean;
     readonly placeholder?: string | undefined;
     readonly compact?: boolean;
     readonly tall?: boolean;
@@ -60,9 +62,8 @@ const props = withDefaults(
     readonly id?: string | undefined;
     readonly describedBy?: string | undefined;
     readonly ariaLabel?: string | undefined;
-    readonly sourceLabel?: string;
-    readonly chipsLabel?: string;
-    readonly resetLabel?: string;
+    readonly sourceLabel?: string | undefined;
+    readonly chipsLabel?: string | undefined;
   }>(),
   {
     label: undefined,
@@ -70,7 +71,6 @@ const props = withDefaults(
     initialView: "source",
     allowChips: undefined,
     showHeader: true,
-    showFooter: false,
     placeholder: undefined,
     compact: false,
     tall: false,
@@ -84,9 +84,8 @@ const props = withDefaults(
     id: undefined,
     describedBy: undefined,
     ariaLabel: undefined,
-    sourceLabel: "Text",
-    chipsLabel: "Tags",
-    resetLabel: "Reset",
+    sourceLabel: undefined,
+    chipsLabel: undefined,
   },
 );
 
@@ -133,9 +132,11 @@ function build_extensions(): Extension[] {
       if (update.docChanged && !applying_external_doc) {
         emit("update:modelValue", update.state.doc.toString());
       }
-      if (update.focusChanged && !update.view.hasFocus) {
+    }),
+    EditorView.domEventHandlers({
+      blur: () => {
         emit("blur");
-      }
+      },
     }),
   ];
 
@@ -227,6 +228,8 @@ const chip_input = ref<HTMLInputElement | null>(null);
 const chip_shell = ref<HTMLElement | null>(null);
 const chip_draft = ref("");
 const chip_suggestions = ref<readonly TagSuggestion[]>([]);
+/** The text the suggestions belong to; Enter must not accept one left over from earlier text. */
+const suggested_for = ref("");
 const chip_highlighted = ref(0);
 const listbox_id = `${useId()}-suggestions`;
 let suggest_timer: ReturnType<typeof setTimeout> | null = null;
@@ -308,6 +311,7 @@ function schedule_chip_suggestions(): void {
         return;
       }
       chip_suggestions.value = (found ?? []).filter((item) => !tags.value.includes(item.tag));
+      suggested_for.value = query;
       chip_highlighted.value = 0;
       if (chip_suggestions.value.length > 0) {
         position_chip_dropdown();
@@ -345,6 +349,9 @@ function accept_chip_suggestion(index: number): void {
 }
 
 function on_chip_keydown(event: KeyboardEvent): void {
+  if (is_composing(event)) {
+    return;
+  }
   const count = chip_suggestions.value.length;
   if ((event.key === "ArrowDown" || event.key === "ArrowUp") && count > 0) {
     event.preventDefault();
@@ -352,18 +359,32 @@ function on_chip_keydown(event: KeyboardEvent): void {
     chip_highlighted.value = (chip_highlighted.value + step + count) % count;
   } else if (event.key === "Enter" || (event.key === "Tab" && count > 0)) {
     event.preventDefault();
-    if (count > 0) {
+    if (count > 0 && suggested_for.value === chip_draft.value.trim()) {
       accept_chip_suggestion(chip_highlighted.value);
     } else {
       add_tags([chip_draft.value]);
       chip_draft.value = "";
+      close_chip_suggestions();
     }
-  } else if (event.key === "Escape" && count > 0) {
-    event.stopPropagation();
-    close_chip_suggestions();
   } else if (event.key === "Backspace" && chip_draft.value === "" && tags.value.length > 0) {
     emit_tags(tags.value.slice(0, -1));
   }
+}
+
+/** Runs before a surrounding dialog sees the key, so Escape closes the suggestions and not the dialog. */
+function close_suggestions_on_escape(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || is_composing(event)) {
+    return;
+  }
+  if (chips_open.value) {
+    close_chip_suggestions();
+  } else if (editor_view !== null && completionStatus(editor_view.state) === "active") {
+    closeCompletion(editor_view);
+  } else {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 function match_parts(tag: string): readonly [string, string] {
@@ -388,9 +409,14 @@ async function handle_translate(): Promise<void> {
   translating.value = true;
   action_error.value = null;
   try {
-    emit("update:modelValue", await props.translator.to_tags(props.modelValue));
+    const source = props.modelValue;
+    const translated = await props.translator.to_tags(source);
+    if (props.modelValue !== source) {
+      throw new CodedError("translate_outdated", "The text changed during the translation");
+    }
+    emit("update:modelValue", translated);
   } catch (cause) {
-    action_error.value = cause instanceof Error ? cause.message : String(cause);
+    action_error.value = error_label(t, cause);
   } finally {
     translating.value = false;
   }
@@ -409,7 +435,7 @@ async function run_reading(): Promise<void> {
     }
   } catch (cause) {
     if (sequence === reading_sequence) {
-      action_error.value = cause instanceof Error ? cause.message : String(cause);
+      action_error.value = error_label(t, cause);
     }
   }
 }
@@ -427,6 +453,7 @@ function toggle_reading(): void {
 function handle_reset(): void {
   if (props.defaultValue !== undefined) {
     emit("update:modelValue", props.defaultValue);
+    emit("blur");
   }
 }
 
@@ -454,12 +481,14 @@ const chip_kind_class = (tag: string): string | undefined => {
 };
 
 onMounted(() => {
+  window.addEventListener("keydown", close_suggestions_on_escape, true);
   if (active_view.value === "source") {
     mount_cm();
   }
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("keydown", close_suggestions_on_escape, true);
   destroy_cm();
   close_chip_suggestions();
   if (reading_timer !== null) {
@@ -482,7 +511,7 @@ onBeforeUnmount(() => {
             :aria-selected="active_view === 'source'"
             @click="active_view = 'source'"
           >
-            {{ sourceLabel }}
+            {{ sourceLabel ?? t("assets.source_mode") }}
           </button>
           <button
             type="button"
@@ -492,7 +521,7 @@ onBeforeUnmount(() => {
             :aria-selected="active_view === 'chips'"
             @click="active_view = 'chips'"
           >
-            {{ chipsLabel }}
+            {{ chipsLabel ?? t("assets.chips_mode") }}
           </button>
         </div>
       </div>
@@ -531,7 +560,7 @@ onBeforeUnmount(() => {
           @click="handle_reset"
         >
           <AppIcon :icon="RotateCcw" :size="13" />
-          <span>{{ resetLabel }}</span>
+          <span>{{ t("common.actions.restore_default") }}</span>
         </button>
       </div>
     </div>
@@ -647,10 +676,5 @@ onBeforeUnmount(() => {
     <p v-if="action_error !== null" class="iw-field-error px-3 py-1.5" role="alert">
       {{ action_error }}
     </p>
-
-    <div v-if="showFooter" class="iw-cm-foot">
-      <span>{{ mode === "template" ? "Template" : `${String(tags.length)} tags` }}</span>
-      <span class="iw-mono">{{ modelValue.length }} chars</span>
-    </div>
   </div>
 </template>

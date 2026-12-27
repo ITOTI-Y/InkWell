@@ -5,7 +5,7 @@ import {
   type SlotCharacterPrompt,
 } from "@tavern-canvas/contracts";
 
-import { join_prompt_parts } from "../prompt/tag_normalizer.js";
+import { join_prompt_parts, split_tags } from "../prompt/tag_normalizer.js";
 
 function character_capacity(request: ImageGenerationRequest): number {
   if (
@@ -50,8 +50,7 @@ function position_phrase(center: CharacterCenter | undefined): string {
  * character the model picks.
  */
 function character_sentence(character: SlotCharacterPrompt): string {
-  const tags = character.prompt
-    .split(",")
+  const tags = split_tags(character.prompt)
     .map((tag) => tag.trim().replace(INTERACTION_PREFIX, ""))
     .filter((tag) => tag !== "");
   const noun = SUBJECT_NOUNS[tags[0]?.toLowerCase() ?? ""];

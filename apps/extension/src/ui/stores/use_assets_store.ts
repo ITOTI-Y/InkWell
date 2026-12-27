@@ -2,6 +2,7 @@ import type { Uuid } from "@tavern-canvas/contracts";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
+import { failure_code } from "../../modules/failure.js";
 import type {
   AssetCategory,
   AssetRecordSummary,
@@ -91,9 +92,16 @@ export const useAssetsStore = defineStore("assets", () => {
   const prompt_presets = ref<readonly PromptPresetSummary[]>([]);
   const selected_preset_id = ref<Uuid | null>(null);
   const preset_draft = ref<PromptPresetDraft | null>(null);
+  /** The stored version of the open draft, which decides whether the draft has unsaved edits. */
+  const preset_baseline = ref<PromptPresetDraft | null>(null);
+  /** Counts how often another preset was put into the editor. */
+  const preset_session = ref(0);
+  const preset_load_error = ref<string | null>(null);
   const preset_save_command = ref<CommandState<PromptPresetSummary>>(IDLE_COMMAND_STATE);
+  const duplicating_preset = ref(false);
 
   const hidden_asset_ids = new Set<Uuid>();
+  let order_written: Promise<void> = Promise.resolve();
   const hidden_preset_ids = new Set<Uuid>();
 
   const category_counts = computed<Readonly<Record<LibraryCategory, number>>>(() => {
@@ -251,6 +259,7 @@ export const useAssetsStore = defineStore("assets", () => {
     category: AssetCategory,
     asset_id: Uuid,
     labels?: DeferredRemoveLabels,
+    on_restored?: () => void,
   ): Promise<void> {
     const runtime = useStudioRuntimeStore();
     const toast = useToastStore();
@@ -280,6 +289,7 @@ export const useAssetsStore = defineStore("assets", () => {
         const restored = [...current];
         restored.splice(Math.min(index, restored.length), 0, record);
         records.value = { ...records.value, [category]: restored };
+        on_restored?.();
       },
     });
     return Promise.resolve();
@@ -339,13 +349,23 @@ export const useAssetsStore = defineStore("assets", () => {
     return Promise.resolve();
   }
 
+  /** The list changes at once; one order is written after another, and a failed one is reloaded. */
   async function reorder(category: AssetCategory, ordered_ids: readonly Uuid[]): Promise<void> {
     const runtime = useStudioRuntimeStore();
     const merged = merge_scoped_order(records.value[category], ordered_ids);
-    const merged_ids = merged.map((item) => item.id);
-    await runtime.capabilities.assets.reorder(category, merged_ids);
-    if (!runtime.stopped) {
-      records.value = { ...records.value, [category]: merged };
+    records.value = { ...records.value, [category]: merged };
+    const written = order_written.then(() =>
+      runtime.capabilities.assets.reorder(
+        category,
+        merged.map((item) => item.id),
+      ),
+    );
+    order_written = written.catch(() => undefined);
+    try {
+      await written;
+    } catch (error) {
+      await load_category(category).catch(() => undefined);
+      throw error;
     }
   }
 
@@ -379,20 +399,38 @@ export const useAssetsStore = defineStore("assets", () => {
     return list;
   }
 
+  function open_preset(draft: PromptPresetDraft | null, baseline = draft): void {
+    preset_draft.value = draft;
+    preset_baseline.value = baseline;
+    preset_session.value += 1;
+    preset_load_error.value = null;
+    if (preset_save_command.value.status !== "pending") {
+      preset_save_command.value = IDLE_COMMAND_STATE;
+    }
+  }
+
   async function select_prompt_preset(preset_id: Uuid): Promise<PromptPresetDraft | null> {
     const runtime = useStudioRuntimeStore();
     selected_preset_id.value = preset_id;
-    const loaded = await runtime.capabilities.prompt_presets.load_draft(preset_id);
-    if (runtime.stopped) {
+    try {
+      const loaded = await runtime.capabilities.prompt_presets.load_draft(preset_id);
+      if (runtime.stopped || selected_preset_id.value !== preset_id) {
+        return null;
+      }
+      open_preset(loaded);
+      return loaded;
+    } catch (error) {
+      if (selected_preset_id.value === preset_id) {
+        open_preset(null);
+        preset_load_error.value = failure_code(error);
+      }
       return null;
     }
-    preset_draft.value = loaded;
-    return loaded;
   }
 
   function start_new_prompt_preset(): void {
     selected_preset_id.value = null;
-    preset_draft.value = {
+    open_preset({
       id: null,
       display_name: "",
       group: null,
@@ -400,7 +438,7 @@ export const useAssetsStore = defineStore("assets", () => {
       fixed_negative_prompt: "",
       replacement_rules: [],
       regex_rules: [],
-    };
+    });
   }
 
   function update_prompt_draft(patch: Partial<PromptPresetDraft>): void {
@@ -418,9 +456,23 @@ export const useAssetsStore = defineStore("assets", () => {
         preset_save_command.value = next;
       },
       async () => {
-        const preset = await runtime.capabilities.prompt_presets.save_draft(draft);
-        prompt_presets.value = upsert_by_id(prompt_presets.value, preset, (item) => item.id);
-        preset_draft.value = null;
+        const session = preset_session.value;
+        const submitted = JSON.stringify(draft);
+        const trimmed = { ...draft, display_name: draft.display_name.trim() };
+        const preset = await runtime.capabilities.prompt_presets.save_draft(trimmed);
+        if (!hidden_preset_ids.has(preset.id)) {
+          prompt_presets.value = upsert_by_id(prompt_presets.value, preset, (item) => item.id);
+        }
+        const open = preset_draft.value;
+        if (open !== null && preset_session.value === session) {
+          const stored = { ...trimmed, id: preset.id };
+          preset_baseline.value = stored;
+          preset_draft.value =
+            JSON.stringify(open) === submitted ? stored : { ...open, id: preset.id };
+          if (selected_preset_id.value === draft.id) {
+            selected_preset_id.value = preset.id;
+          }
+        }
         return preset;
       },
     );
@@ -431,11 +483,16 @@ export const useAssetsStore = defineStore("assets", () => {
     display_name?: string,
   ): Promise<PromptPresetSummary> {
     const runtime = useStudioRuntimeStore();
-    const copy = await runtime.capabilities.prompt_presets.duplicate(preset_id, display_name);
-    if (!runtime.stopped) {
-      prompt_presets.value = upsert_by_id(prompt_presets.value, copy, (item) => item.id);
+    duplicating_preset.value = true;
+    try {
+      const copy = await runtime.capabilities.prompt_presets.duplicate(preset_id, display_name);
+      if (!runtime.stopped) {
+        prompt_presets.value = upsert_by_id(prompt_presets.value, copy, (item) => item.id);
+      }
+      return copy;
+    } finally {
+      duplicating_preset.value = false;
     }
-    return copy;
   }
 
   function remove_prompt_preset(preset_id: Uuid, labels?: DeferredRemoveLabels): Promise<void> {
@@ -446,12 +503,12 @@ export const useAssetsStore = defineStore("assets", () => {
     preset_ids: readonly Uuid[],
     labels?: DeferredRemoveLabels,
   ): Promise<void> {
-    if (preset_ids.length === 0) {
+    const id_set = new Set(preset_ids.filter((id) => !hidden_preset_ids.has(id)));
+    if (id_set.size === 0) {
       return Promise.resolve();
     }
     const runtime = useStudioRuntimeStore();
     const toast = useToastStore();
-    const id_set = new Set(preset_ids);
     const before = prompt_presets.value;
     const single_name =
       id_set.size === 1 ? (before.find((item) => id_set.has(item.id))?.display_name ?? null) : null;
@@ -461,19 +518,25 @@ export const useAssetsStore = defineStore("assets", () => {
     }
     prompt_presets.value = before.filter((item) => !id_set.has(item.id));
 
-    const prev_selected = selected_preset_id.value;
-    const prev_draft = preset_draft.value;
-    if (prev_selected !== null && id_set.has(prev_selected)) {
+    if (selected_preset_id.value !== null && id_set.has(selected_preset_id.value)) {
       selected_preset_id.value = null;
-      preset_draft.value = null;
+    }
+    const open_id = preset_draft.value?.id ?? null;
+    const removed_draft =
+      preset_draft.value !== null && open_id !== null && id_set.has(open_id)
+        ? { draft: preset_draft.value, baseline: preset_baseline.value }
+        : null;
+    if (removed_draft !== null) {
+      open_preset(null);
     }
 
     toast.defer_deletion({
       subject: { label: single_name, count: id_set.size },
       ...labels,
       commit: async () => {
-        if (id_set.size === 1 && preset_ids[0] !== undefined) {
-          await runtime.capabilities.prompt_presets.remove(preset_ids[0]);
+        const [first, ...others] = id_set;
+        if (first !== undefined && others.length === 0) {
+          await runtime.capabilities.prompt_presets.remove(first);
         } else {
           await runtime.capabilities.prompt_presets.bulk_remove([...id_set]);
         }
@@ -495,9 +558,13 @@ export const useAssetsStore = defineStore("assets", () => {
               (order.get(b.id) ?? Number.MAX_SAFE_INTEGER),
           );
         }
-        if (prev_selected !== null && id_set.has(prev_selected)) {
-          selected_preset_id.value = prev_selected;
-          preset_draft.value = prev_draft;
+        if (
+          removed_draft !== null &&
+          preset_draft.value === null &&
+          selected_preset_id.value === null
+        ) {
+          selected_preset_id.value = open_id;
+          open_preset(removed_draft.draft, removed_draft.baseline);
         }
       },
     });
@@ -515,7 +582,11 @@ export const useAssetsStore = defineStore("assets", () => {
     prompt_presets,
     selected_preset_id,
     preset_draft,
+    preset_baseline,
+    preset_session,
+    preset_load_error,
     preset_save_command,
+    duplicating_preset,
     category_counts,
     set_active_tab,
     set_active_category,

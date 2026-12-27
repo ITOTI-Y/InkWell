@@ -76,9 +76,9 @@ describe("create_profiles_capability", () => {
       steps: 26,
     });
 
-    const cloned = await profiles.duplicate(PROFILE_ID);
+    const cloned = await profiles.duplicate(PROFILE_ID, " 本地 SD 副本 ");
     expect(cloned.id).not.toBe(PROFILE_ID);
-    expect(cloned.display_name).toBe("Local SD (Copy)");
+    expect(cloned.display_name).toBe("本地 SD 副本");
     expect(cloned.sd_webui_defaults).toEqual(with_sd_defaults.sd_webui_defaults);
     expect(cloned.credential_reference).toBeNull();
 
@@ -273,6 +273,13 @@ describe("create_profiles_capability", () => {
       base_url: null,
       updated_at: NOW,
     });
+    await expect(profiles.load_novelai_account(novelai_id)).rejects.toMatchObject({
+      code: "novelai_token_missing",
+    });
+    await profiles.set_credential(novelai_id, "pst-test");
+    fetch_mock.mockClear();
+    await expect(profiles.load_novelai_account(novelai_id)).rejects.toBeInstanceOf(Error);
+    expect(fetch_mock).toHaveBeenCalled();
     const novelai_models = await profiles.list_provider_models(novelai_id);
     expect(novelai_models.models.length).toBeGreaterThan(0);
     expect(novelai_models.models[0]?.id).toBeTruthy();

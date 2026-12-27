@@ -8,6 +8,7 @@ import { useI18n } from "vue-i18n";
 import AppButton from "../../components/AppButton.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import { useToastStore } from "../../stores/index.js";
 
 const props = withDefaults(
@@ -51,9 +52,10 @@ async function export_archive(): Promise<void> {
     anchor.click();
     URL.revokeObjectURL(url);
     toast_store?.success(t("settings.data.archive_exported_toast"));
-  } catch {
-    archive_export_error.value = t("errors.unexpected");
-    toast_store?.error(t("errors.unexpected"));
+  } catch (error) {
+    archive_export_error.value = t("settings.data.archive_export_failed", {
+      reason: error_label(t, error),
+    });
   } finally {
     archive_export_pending.value = false;
   }
@@ -75,9 +77,10 @@ async function handle_import_file(event: Event): Promise<void> {
   try {
     await props.controller.import_settings_archive(file);
     toast_store?.success(t("settings.data.archive_imported_toast"));
-  } catch {
-    archive_import_error.value = t("errors.unexpected");
-    toast_store?.error(t("errors.unexpected"));
+  } catch (error) {
+    archive_import_error.value = t("settings.data.archive_import_failed", {
+      reason: error_label(t, error),
+    });
   } finally {
     archive_import_pending.value = false;
   }

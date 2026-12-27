@@ -21,6 +21,7 @@ import SegmentedControl from "../../components/SegmentedControl.vue";
 import PromptCodeEditor from "../../components/editors/PromptCodeEditor.vue";
 import { FRAME_SIZES } from "../../../modules/creation/creation_planning.js";
 import type { CreationScene, SceneFrame } from "../../../modules/creation/creation_record.js";
+import { error_label } from "../../error_label.js";
 import { ratio_label } from "../settings/image_size.js";
 import CreationImage from "./CreationImage.vue";
 
@@ -140,7 +141,13 @@ function set_frame(value: string): void {
           :read-image="readImage"
           image-class="block w-full h-full object-cover"
           zoomable
-        />
+        >
+          <div
+            class="flex items-center justify-center w-full h-full p-3 text-center text-xs text-[var(--iw-error)]"
+          >
+            {{ t("create.panel_missing") }}
+          </div>
+        </CreationImage>
 
         <div
           v-else
@@ -239,8 +246,8 @@ function set_frame(value: string): void {
           @update:model-value="emit('change', { positive_prompt: $event }, true)"
         />
 
-        <p v-if="scene.last_error !== null" class="iw-field-error" role="alert">
-          {{ t("create.scene_failed", { reason: scene.last_error }) }}
+        <p v-if="scene.last_error !== null && !pending" class="iw-field-error" role="alert">
+          {{ t("create.scene_failed", { reason: error_label(t, scene.last_error) }) }}
         </p>
       </div>
     </div>

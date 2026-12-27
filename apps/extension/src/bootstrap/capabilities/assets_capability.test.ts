@@ -148,4 +148,41 @@ describe("create_assets_capability", () => {
     await assets.remove("character", LACE);
     await expect(read_image_bytes(database, sha256)).resolves.toBeNull();
   });
+
+  it("reports the models that already processed a vibe's image when the vibe is saved", async () => {
+    const database = await open_database();
+    const repositories = create_business_repositories(database);
+    const now = "2026-10-27T00:00:00.000Z";
+    const assets = create_assets_capability({
+      repositories,
+      database,
+      namespace: () => "primary",
+      now: () => now,
+    });
+    const image_sha256 = "a".repeat(64);
+    await repositories.novelai_vibe_encodings.put("primary", {
+      schema_version: 1,
+      id: CLOAK,
+      namespace: "primary",
+      record_key: `primary:${CLOAK}`,
+      created_at: now,
+      updated_at: now,
+      image_sha256,
+      model_id: "nai-diffusion-4-5-full",
+      information_extracted: 1,
+      encoding: "AAAA",
+    });
+    const vibe = (sha256: string) => ({
+      id: LACE,
+      category: "vibe" as const,
+      record_key: LACE,
+      display_name: "Lantern",
+      payload: { image_sha256: sha256 },
+    });
+
+    const saved = await assets.save("vibe", vibe(image_sha256));
+    expect(saved.payload.cached_models).toEqual(["nai-diffusion-4-5-full"]);
+    const replaced = await assets.save("vibe", vibe("b".repeat(64)));
+    expect(replaced.payload.cached_models).toEqual([]);
+  });
 });

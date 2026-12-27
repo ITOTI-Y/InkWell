@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 
 import AppIcon from "../../components/AppIcon.vue";
 import type { GalleryRecordSummary } from "../../contracts/ui_capabilities.js";
-import { provider_type_label } from "../settings/provider_labels.js";
+import { gallery_provider_label } from "./gallery_provider_label.js";
 
 const props = withDefaults(
   defineProps<{
@@ -17,20 +17,16 @@ const props = withDefaults(
     readonly readImage: (record: GalleryRecordSummary) => Promise<Blob>;
     readonly thumbnailFailedLabel: string;
     readonly pinnedLabel: string;
-    readonly detachedLabel?: string;
-    readonly corruptedLabel?: string;
-    readonly corruptedTitle?: string;
+    readonly detachedLabel: string;
+    readonly corruptedLabel: string;
+    readonly corruptedTitle: string;
     readonly selectLabel: string;
     readonly openLabel: string;
-    readonly previewLabel?: string;
+    readonly previewLabel: string;
   }>(),
   {
     active: false,
     hasSelection: false,
-    detachedLabel: "No message",
-    corruptedLabel: "Damaged",
-    corruptedTitle: "Image damaged",
-    previewLabel: "Preview",
   },
 );
 
@@ -78,7 +74,7 @@ const dimensions_label = computed(() => {
     width !== null && height !== null && width > 0 && height > 0
       ? `${String(width)}×${String(height)} · `
       : "";
-  return `${dims}${provider_type_label(t, props.record.provider_id)}`;
+  return `${dims}${gallery_provider_label(t, props.record.provider_id)}`;
 });
 
 const first_tag = computed(() => props.record.tags[0] ?? null);
@@ -156,7 +152,7 @@ onBeforeUnmount(() => {
       <strong class="text-xs font-semibold">{{ corruptedTitle }}</strong>
     </div>
 
-    <div class="iw-art-overlay-top pointer-events-none">
+    <div class="iw-art-overlay-top flex-wrap pointer-events-none">
       <div class="flex items-center gap-1.5 pointer-events-auto">
         <button
           type="button"
@@ -186,7 +182,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div class="flex items-center justify-end gap-1 flex-wrap pointer-events-none">
+      <div class="ml-auto flex items-center justify-end gap-1 flex-wrap pointer-events-none">
         <span
           v-if="record.pinned"
           role="img"

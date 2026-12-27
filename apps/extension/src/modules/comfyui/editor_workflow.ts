@@ -1,9 +1,10 @@
 import type { Workflow } from "./workflow_mapping.js";
+import { CodedError } from "../failure.js";
 
 /** Why an editor workflow cannot be turned into API format. */
-export class WorkflowConversionError extends Error {
-  constructor(message: string) {
-    super(message);
+export class WorkflowConversionError extends CodedError {
+  constructor(code: string, message: string, detail = "") {
+    super(code, message, detail);
     this.name = "WorkflowConversionError";
   }
 }
@@ -84,13 +85,14 @@ export function convert_editor_workflow(
   node_info: ReadonlyMap<string, unknown>,
 ): Workflow {
   if (!is_record(editor) || !Array.isArray(editor.nodes) || !Array.isArray(editor.links)) {
-    throw new WorkflowConversionError("The file is not a ComfyUI editor workflow");
+    throw new WorkflowConversionError(
+      "workflow_not_editor_format",
+      "The file is not a ComfyUI editor workflow",
+    );
   }
   const definitions = is_record(editor.definitions) ? editor.definitions : null;
   if (Array.isArray(definitions?.subgraphs) && definitions.subgraphs.length > 0) {
-    throw new WorkflowConversionError(
-      "The workflow contains subgraphs; save it with Export (API) in ComfyUI instead",
-    );
+    throw new WorkflowConversionError("workflow_has_subgraphs", "The workflow contains subgraphs");
   }
   const nodes = new Map(
     (editor.nodes as EditorNode[]).map((node) => [String(node.id), node] as const),
@@ -175,11 +177,16 @@ export function convert_editor_workflow(
   }
   if (missing.size > 0) {
     throw new WorkflowConversionError(
-      `The server does not have these node types: ${[...missing].join(", ")}`,
+      "workflow_nodes_missing",
+      "The server does not have some node types",
+      [...missing].join(", "),
     );
   }
   if (Object.keys(workflow).length === 0) {
-    throw new WorkflowConversionError("The workflow has no nodes the server can run");
+    throw new WorkflowConversionError(
+      "workflow_empty",
+      "The workflow has no nodes the server can run",
+    );
   }
   return workflow;
 }

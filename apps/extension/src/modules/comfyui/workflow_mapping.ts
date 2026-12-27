@@ -1,5 +1,6 @@
 import { ComfyUiLoraSchema, MAX_COMFYUI_LORAS, type ComfyUiLora } from "@tavern-canvas/contracts";
 import { z } from "zod";
+import { CodedError } from "../failure.js";
 
 /** The values Inkwell writes into a workflow before submitting it. */
 export const WORKFLOW_TARGETS = [
@@ -54,9 +55,10 @@ export interface WorkflowNode {
 }
 export type Workflow = Readonly<Record<string, WorkflowNode>>;
 
-export class WorkflowFormatError extends Error {
+export class WorkflowFormatError extends CodedError {
   constructor(readonly reason: "not_json" | "not_api_format") {
     super(
+      reason === "not_json" ? "workflow_not_json" : "workflow_not_api_format",
       reason === "not_json"
         ? "The workflow is not valid JSON"
         : "The workflow is not in ComfyUI API format",
@@ -316,9 +318,9 @@ export function missing_required(
   ];
 }
 
-export class WorkflowMappingError extends Error {
+export class WorkflowMappingError extends CodedError {
   constructor(readonly missing: readonly string[]) {
-    super(`The ComfyUI workflow has no mapping for: ${missing.join(", ")}`);
+    super("comfyui_mapping_missing", "The ComfyUI workflow has no mapping", missing.join(", "));
     this.name = "WorkflowMappingError";
   }
 }

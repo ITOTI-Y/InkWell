@@ -7,6 +7,7 @@ import {
   read_creation,
   type Creation,
 } from "../../../modules/creation/creation_record.js";
+import { failure_code } from "../../../modules/failure.js";
 import type { CreationPort } from "../../contracts/creation_port.js";
 import type { AssetRecordSummary } from "../../contracts/ui_capabilities.js";
 
@@ -165,7 +166,7 @@ export function use_creation_store(deps: CreationStoreDeps): CreationStore {
       try {
         image_id = await port.generate(scene_generation_input(scene, strip));
       } catch (error) {
-        failure = error instanceof Error ? error.message : String(error);
+        failure = failure_code(error);
       }
       pending.delete(scene_id);
       edit(id, (current) => {

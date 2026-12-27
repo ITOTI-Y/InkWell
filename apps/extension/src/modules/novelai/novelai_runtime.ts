@@ -28,6 +28,7 @@ export interface NovelAiRuntimeDeps {
   readonly gallery_assets: ProviderAssetReader;
   /** Resolves the transport of the active NovelAI profile, or throws why there is none. */
   readonly transport: () => ProviderTransport;
+  readonly account_reference: () => Promise<string | null>;
   readonly fetch: typeof fetch;
 }
 
@@ -58,6 +59,7 @@ export function create_novelai_runtime(deps: NovelAiRuntimeDeps): NovelAiRuntime
   const assets = with_provider_inputs(deps.gallery_assets, inputs);
   const service = create_novelai_service({
     transport: deps.transport,
+    account_reference: deps.account_reference,
     preparation: { assets, vibe_cache, sha256: sha256_hex },
     image_operations,
     page_fetchers: [create_sillytavern_proxy_fetcher(deps.fetch)],

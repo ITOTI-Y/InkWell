@@ -14,6 +14,7 @@ import AppTabs, { type AppTabItem } from "../components/AppTabs.vue";
 import ZoomableImage from "../components/ZoomableImage.vue";
 import { PromptCodeEditor } from "../components/editors/index.js";
 import type { NovelAiCapability } from "../contracts/ui_capabilities.js";
+import { error_label } from "../error_label.js";
 import { AUGMENT_TOOLS, augment_tool_label, EMOTIONS, emotion_label } from "./quick_edit_labels.js";
 import type { QuickEditRequest } from "./quick_edit_request.js";
 
@@ -50,6 +51,8 @@ const tool_prompt = ref("");
 const defry = ref(0);
 const source_size = ref<{ width: number; height: number } | null>(null);
 const preview_url = ref<string | null>(null);
+/** Why the source image could not be opened; nothing can be submitted without it. */
+const source_error = ref<string | null>(null);
 const estimate = ref<NovelAiCostEstimate | null>(null);
 const submitting = ref(false);
 const error = ref<string | null>(null);
@@ -96,22 +99,20 @@ function set_mode(value: string): void {
 
 function current_edit(): Exclude<SlotEdit, { readonly kind: "inpaint" }> | null {
   const request = props.request;
-  if (request === null) {
+  if (request === null || source_size.value === null) {
     return null;
   }
   switch (active_mode.value) {
     case "img2img":
-      return source_size.value === null
-        ? null
-        : {
-            kind: "img2img",
-            image_id: request.image_id,
-            source: source_size.value,
-            positive_prompt: positive_prompt.value,
-            negative_prompt: negative_prompt.value,
-            strength: strength.value,
-            noise: noise.value,
-          };
+      return {
+        kind: "img2img",
+        image_id: request.image_id,
+        source: source_size.value,
+        positive_prompt: positive_prompt.value,
+        negative_prompt: negative_prompt.value,
+        strength: strength.value,
+        noise: noise.value,
+      };
     case "upscale":
       return { kind: "upscale", image_id: request.image_id };
     case "augment":
@@ -130,7 +131,10 @@ function current_edit(): Exclude<SlotEdit, { readonly kind: "inpaint" }> | null 
   }
 }
 
+let estimate_token = 0;
+
 async function refresh_estimate(): Promise<void> {
+  const token = (estimate_token += 1);
   const edit = current_edit();
   estimate.value = null;
   if (edit === null) {
@@ -138,26 +142,28 @@ async function refresh_estimate(): Promise<void> {
   }
   try {
     const request = await props.service.preview_edit(edit);
-    if (request.provider_id === "novelai") {
-      estimate.value = await props.novelai.estimate_cost(request);
+    const cost =
+      request.provider_id === "novelai" ? await props.novelai.estimate_cost(request) : null;
+    if (token === estimate_token) {
+      estimate.value = cost;
     }
   } catch {
-    estimate.value = null;
+    // The price is shown only when it is known.
   }
 }
 
-async function load_source_preview(image_id: string): Promise<void> {
+async function load_source_preview(request: QuickEditRequest): Promise<void> {
   try {
-    const bitmap = await props.loadBitmap(image_id);
-    try {
+    const bitmap = await props.loadBitmap(request.image_id);
+    if (props.request === request) {
       source_size.value = { width: bitmap.width, height: bitmap.height };
       preview_url.value = bitmap_to_preview_url(bitmap);
-    } finally {
-      bitmap.close();
     }
-  } catch {
-    source_size.value = null;
-    preview_url.value = null;
+    bitmap.close();
+  } catch (caught) {
+    if (props.request === request) {
+      source_error.value = error_label(t, caught);
+    }
   }
 }
 
@@ -170,10 +176,12 @@ watch(
     active_mode.value = request.kind;
     positive_prompt.value = request.positive_prompt;
     negative_prompt.value = request.negative_prompt;
+    tool_prompt.value = "";
     error.value = null;
     source_size.value = null;
+    source_error.value = null;
     preview_url.value = null;
-    await load_source_preview(request.image_id);
+    await load_source_preview(request);
     await refresh_estimate();
   },
   { immediate: true },
@@ -221,7 +229,7 @@ async function confirm(): Promise<void> {
     await props.service.edit(request.location, request.slot_id, edit);
     emit("close");
   } catch (caught) {
-    error.value = caught instanceof Error ? caught.message : String(caught);
+    error.value = error_label(t, caught);
   } finally {
     submitting.value = false;
   }
@@ -263,6 +271,9 @@ async function confirm(): Promise<void> {
                 :alt="t('chat.quick_edit.source_preview')"
                 image-class="max-h-[360px] w-full object-contain"
               />
+              <p v-else-if="source_error !== null" class="iw-field-error m-0" role="alert">
+                {{ source_error }}
+              </p>
               <span v-else class="iw-hint">{{ t("chat.quick_edit.source_preview") }}</span>
             </div>
 

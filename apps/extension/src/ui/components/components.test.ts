@@ -452,6 +452,36 @@ describe("NumberStepper", () => {
     wrapper.unmount();
   });
 
+  it("reports only values in range while a number is being typed", async () => {
+    const reported: number[] = [];
+    const wrapper = mount(NumberStepper, {
+      props: {
+        modelValue: 60,
+        label: "Seconds",
+        min: 10,
+        max: 600,
+        incrementLabel: "Increase",
+        decrementLabel: "Decrease",
+        "onUpdate:modelValue": (value: number) => {
+          reported.push(value);
+          void wrapper.setProps({ modelValue: value });
+        },
+      },
+      attachTo: document.body,
+    });
+    const input = wrapper.get("input");
+    await nextTick();
+    input.element.focus();
+    await nextTick();
+    for (const text of ["", "1", "12", "120"]) {
+      await input.setValue(text);
+      await nextTick();
+      expect(input.element.value).toBe(text);
+    }
+    expect(reported).toEqual([12, 120]);
+    wrapper.unmount();
+  });
+
   it("clamps to min/max and disables the corresponding button at the bound", () => {
     const at_max = mount(NumberStepper, {
       props: {

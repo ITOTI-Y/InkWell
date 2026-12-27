@@ -5,7 +5,9 @@ import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { split_tags } from "../../../modules/wardrobe/wardrobe_library.js";
+import { copy_text } from "../../clipboard.js";
 import AppButton from "../../components/AppButton.vue";
+import AppCheckbox from "../../components/AppCheckbox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import AppInput from "../../components/AppInput.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
@@ -24,9 +26,12 @@ import {
 } from "../../components/layout/index.js";
 import type { AssetRecordSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import type { AssetFieldSpec } from "../assets/asset_field_schema.js";
+import SaveStateBadge from "../assets/SaveStateBadge.vue";
 import { try_toast_store } from "../assets/store_helpers.js";
 import { use_asset_category_panel } from "../assets/use_asset_category_panel.js";
+import { use_double_click_guard } from "./use_double_click_guard.js";
 
 interface BuiltinTagPreset {
   readonly id: string;
@@ -111,6 +116,8 @@ const kind_filter = ref<"all" | "quality" | "undesired_content">("all");
 const selected_builtin_id = ref<string | null>(null);
 const detail_open = ref(false);
 const checked = reactive(new Set<Uuid>());
+const text_error = ref<string | null>(null);
+const { locked: copy_locked, run: run_copy } = use_double_click_guard();
 
 const FIELDS = computed<readonly AssetFieldSpec[]>(() => [
   {
@@ -132,8 +139,10 @@ const panel = use_asset_category_panel(
 
 function open_create(): void {
   selected_builtin_id.value = null;
-  panel.open_create();
-  panel.values.kind = kind_filter.value === "undesired_content" ? "undesired_content" : "quality";
+  text_error.value = null;
+  panel.open_create({
+    kind: kind_filter.value === "undesired_content" ? "undesired_content" : "quality",
+  });
   detail_open.value = true;
 }
 
@@ -191,9 +200,9 @@ const filtered_builtin = computed(() => {
 });
 
 watch(
-  [filtered_custom, filtered_builtin],
-  ([custom_list, builtin_list]) => {
-    if (!panel.dialog_open.value && selected_builtin_id.value === null) {
+  [filtered_custom, filtered_builtin, panel.dialog_open],
+  ([custom_list, builtin_list, editor_open]) => {
+    if (!editor_open && selected_builtin_id.value === null) {
       if (custom_list[0] !== undefined) {
         panel.open_edit(custom_list[0], false);
       } else if (builtin_list[0] !== undefined) {
@@ -238,13 +247,21 @@ const active_builtin = computed<BuiltinTagPreset | null>(() =>
 );
 
 const checked_ids = computed<readonly Uuid[]>(() =>
-  props.records.filter((record) => checked.has(record.id)).map((record) => record.id),
+  filtered_custom.value.filter((record) => checked.has(record.id)).map((record) => record.id),
+);
+
+watch(
+  () => props.records,
+  (records) => {
+    for (const id of [...checked]) {
+      if (!records.some((record) => record.id === id)) {
+        checked.delete(id);
+      }
+    }
+  },
 );
 
 function toggle_check(id: string, value: boolean): void {
-  if (id.startsWith("builtin:")) {
-    return;
-  }
   if (value) {
     checked.add(id);
   } else {
@@ -252,7 +269,8 @@ function toggle_check(id: string, value: boolean): void {
   }
 }
 
-function select_item(id: string): void {
+function open_item(id: string): void {
+  text_error.value = null;
   if (id.startsWith("builtin:")) {
     panel.close_dialog();
     selected_builtin_id.value = id;
@@ -267,9 +285,19 @@ function select_item(id: string): void {
   }
 }
 
+function select_item(id: string): void {
+  if (id === active_rail_id.value) {
+    detail_open.value = true;
+    return;
+  }
+  panel.guard(() => {
+    open_item(id);
+  });
+}
+
 async function clone_builtin(preset: BuiltinTagPreset): Promise<void> {
   const id = crypto.randomUUID();
-  const display_name = `${preset.name} (${t("prompt_tags.custom_group")})`;
+  const display_name = t("common.labels.copy_name", { name: preset.name });
   const payload = { kind: preset.kind, text: preset.text };
   await props.controller.save_asset("prompt_tag", {
     id,
@@ -294,27 +322,29 @@ async function clone_builtin(preset: BuiltinTagPreset): Promise<void> {
   try_toast_store()?.success(t("prompt_tags.cloned_toast", { name: preset.name }));
 }
 
-async function copy_text(text: string): Promise<void> {
-  await navigator.clipboard.writeText(text);
-  try_toast_store()?.info(t("common.actions.copied"));
-}
-
-async function copy_active_builtin(): Promise<void> {
-  if (active_builtin.value !== null) {
-    await copy_text(active_builtin.value.text);
+async function copy_builtin_text(preset: BuiltinTagPreset): Promise<void> {
+  try {
+    await copy_text(preset.text);
+    try_toast_store()?.info(t("common.actions.copied"));
+  } catch (error) {
+    try_toast_store()?.error(error_label(t, error));
   }
 }
 
-async function clone_active_builtin(): Promise<void> {
-  if (active_builtin.value !== null) {
-    await clone_builtin(active_builtin.value);
-  }
+function request_clone(preset: BuiltinTagPreset): void {
+  void run_copy(() =>
+    clone_builtin(preset).catch((error: unknown) => {
+      try_toast_store()?.error(error_label(t, error));
+    }),
+  );
 }
 
 async function save(): Promise<void> {
-  const text_val = String(panel.values.text ?? "").trim();
-  if (text_val === "") {
-    panel.save_error.value = t("errors.validation_required");
+  if (panel.saving.value) {
+    return;
+  }
+  if (String(panel.values.text ?? "").trim() === "") {
+    text_error.value = t("errors.validation_required");
     return;
   }
   const ok = await panel.save();
@@ -328,26 +358,45 @@ async function batch_delete(): Promise<void> {
   if (ids.length === 0) {
     return;
   }
-  checked.clear();
   await panel.remove_many(ids);
 }
 
-async function handle_duplicate(): Promise<void> {
-  if (panel.editing_record.value === null) {
-    return;
-  }
-  const copy = await panel.duplicate(panel.editing_record.value);
-  if (copy !== null) {
-    try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
+async function duplicate_record(record: AssetRecordSummary): Promise<void> {
+  try {
+    const copy = await panel.duplicate(
+      record,
+      t("common.labels.copy_name", { name: record.display_name }),
+    );
+    if (copy !== null) {
+      try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
+    }
+  } catch (error) {
+    try_toast_store()?.error(error_label(t, error));
   }
 }
 
-async function handle_delete_current(): Promise<void> {
+function request_duplicate(record: AssetRecordSummary): void {
+  panel.guard(() => {
+    void run_copy(() => duplicate_record(record));
+  });
+}
+
+async function remove_record(record: AssetRecordSummary): Promise<void> {
+  detail_open.value = false;
+  await panel.remove(record.id);
+}
+
+function discard_edits(): void {
+  text_error.value = null;
   if (panel.editing_record.value === null) {
-    panel.close_dialog();
-    return;
+    detail_open.value = false;
   }
-  await panel.remove(panel.editing_record.value.id);
+  panel.discard();
+}
+
+function edit_text(value: string): void {
+  text_error.value = null;
+  panel.values.text = value;
 }
 
 const editor_title = computed(() => {
@@ -378,12 +427,10 @@ const editor_title = computed(() => {
         :search-placeholder="t('common.actions.search')"
         :new-label="t('prompt_tags.add_action')"
         :empty-text="t('prompt_tags.empty_title')"
-        selectable
         searchable
         @update:search-query="(val) => (search_query = val)"
         @select="select_item"
-        @create="open_create"
-        @toggle-check="toggle_check"
+        @create="panel.guard(open_create)"
       >
         <template #filters>
           <SegmentedControl
@@ -410,7 +457,15 @@ const editor_title = computed(() => {
           />
         </template>
 
-        <template #item-leading>
+        <template #item-leading="{ item }">
+          <div v-if="!item.id.startsWith('builtin:')" class="shrink-0" @click.stop>
+            <AppCheckbox
+              :model-value="checked.has(item.id)"
+              :label="item.title"
+              label-hidden
+              @update:model-value="(value) => toggle_check(item.id, value)"
+            />
+          </div>
           <div class="iw-rail-thumb">
             <AppIcon :icon="ShieldCheck" :size="16" class="text-[var(--iw-text-muted)]" />
           </div>
@@ -439,19 +494,11 @@ const editor_title = computed(() => {
           </template>
           <template #actions>
             <AppButton
-              :label="t('common.actions.copy')"
+              :label="t('prompt_tags.copy_text_action')"
               :icon="Copy"
               variant="soft"
               size="sm"
-              @click="() => void copy_active_builtin()"
-            />
-            <AppButton
-              :label="t('prompt_tags.clone_action')"
-              :icon="Plus"
-              variant="primary"
-              size="sm"
-              data-testid="clone-builtin-preset"
-              @click="() => void clone_active_builtin()"
+              @click="copy_builtin_text(active_builtin)"
             />
           </template>
         </PageHeader>
@@ -486,7 +533,7 @@ const editor_title = computed(() => {
             :label="t('prompt_tags.add_action')"
             :icon="Plus"
             variant="primary"
-            @click="open_create"
+            @click="panel.guard(open_create)"
           />
         </template>
       </StateSurface>
@@ -508,7 +555,9 @@ const editor_title = computed(() => {
               :label="t('assets.duplicate_action')"
               :icon="Copy"
               size="sm"
-              @click="() => void handle_duplicate()"
+              :disabled="copy_locked"
+              data-testid="duplicate-tag-preset"
+              @click="request_duplicate(panel.editing_record.value)"
             />
             <AppButton
               v-if="panel.editing_record.value !== null"
@@ -516,7 +565,9 @@ const editor_title = computed(() => {
               :icon="Trash2"
               variant="destructive"
               size="sm"
-              @click="() => void handle_delete_current()"
+              :disabled="copy_locked"
+              data-testid="delete-tag-preset"
+              @click="remove_record(panel.editing_record.value)"
             />
           </template>
         </PageHeader>
@@ -553,18 +604,20 @@ const editor_title = computed(() => {
           <FieldGroup
             :label="t('prompt_tags.text_label')"
             :hint="t('prompt_tags.text_hint')"
+            :error="text_error"
             required
           >
             <template #default="{ fieldId, describedBy }">
               <PromptCodeEditor
                 :id="fieldId"
+                :key="panel.record_id.value"
                 :model-value="String(panel.values.text ?? '')"
-                :label="t('prompt_tags.text_label')"
+                :aria-label="t('prompt_tags.text_label')"
                 initial-view="chips"
                 :source-label="t('assets.source_mode')"
                 :chips-label="t('assets.chips_mode')"
                 v-bind="drop_undefined({ describedBy })"
-                @update:model-value="(val) => (panel.values.text = val)"
+                @update:model-value="edit_text"
               />
             </template>
           </FieldGroup>
@@ -579,20 +632,17 @@ const editor_title = computed(() => {
         :icon="Copy"
         variant="primary"
         size="sm"
-        @click="() => void clone_active_builtin()"
+        :pending="copy_locked"
+        data-testid="clone-builtin-preset"
+        @click="request_clone(active_builtin)"
       />
     </template>
 
     <template v-else-if="panel.dialog_open.value" #dock>
       <div class="iw-row">
-        <span
-          class="iw-badge iw-badge--pill"
-          :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-        >
-          {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-        </span>
+        <SaveStateBadge :state="panel.save_state.value" />
         <span v-if="panel.save_error.value" class="iw-field-error" role="alert">
-          {{ panel.save_error.value }}
+          {{ error_label(t, panel.save_error.value) }}
         </span>
       </div>
       <div class="iw-row">
@@ -601,7 +651,7 @@ const editor_title = computed(() => {
           variant="ghost"
           size="sm"
           :disabled="!panel.is_dirty.value && panel.editing_record.value !== null"
-          @click="panel.discard"
+          @click="discard_edits"
         />
         <AppButton
           :label="t('common.actions.save')"

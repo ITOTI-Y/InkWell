@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LoaderCircle, Pencil, RefreshCw } from "lucide-vue-next";
-import { computed, ref, useId, watch } from "vue";
+import { computed, ref, useId } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppButton from "../../components/AppButton.vue";
@@ -8,6 +8,7 @@ import AppIcon from "../../components/AppIcon.vue";
 import IconButton from "../../components/IconButton.vue";
 import PromptCodeEditor from "../../components/editors/PromptCodeEditor.vue";
 import type { CreationScene } from "../../../modules/creation/creation_record.js";
+import { error_label } from "../../error_label.js";
 import CreationImage from "./CreationImage.vue";
 
 const props = defineProps<{
@@ -30,21 +31,17 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const editing = ref(false);
-const failed = ref(false);
 const tags_id = useId();
-
-watch(
-  () => props.scene.active_image_id,
-  () => {
-    failed.value = false;
-  },
-);
 
 const aspect_ratio = computed(
   () => `${String(props.scene.size.width)} / ${String(props.scene.size.height)}`,
 );
 const caption = computed(() => props.scene.scene || props.scene.positive_prompt);
-const has_error = computed(() => props.scene.last_error !== null || failed.value);
+const failure = computed(() =>
+  props.scene.last_error === null
+    ? null
+    : t("create.scene_failed", { reason: error_label(t, props.scene.last_error) }),
+);
 </script>
 
 <template>
@@ -71,29 +68,29 @@ const has_error = computed(() => props.scene.last_error !== null || failed.value
       </div>
 
       <CreationImage
-        v-else-if="scene.active_image_id !== null && !failed"
+        v-else-if="scene.active_image_id !== null"
         :key="scene.active_image_id"
         :image-id="scene.active_image_id"
         :alt="caption"
         :read-image="readImage"
         image-class="block w-full h-full object-cover"
         zoomable
-        @failed="failed = true"
-      />
+      >
+        <div
+          class="flex items-center justify-center w-full h-full p-4 text-center text-xs text-[var(--iw-error)]"
+          data-testid="panel-missing"
+        >
+          {{ t("create.panel_missing") }}
+        </div>
+      </CreationImage>
 
       <div
         v-else
         class="flex flex-col items-center justify-center gap-1.5 w-full h-full p-4 text-center text-xs"
-        :class="has_error ? 'text-[var(--iw-error)]' : 'text-[var(--iw-text-muted)]'"
-        :data-error="String(has_error)"
+        :class="failure !== null ? 'text-[var(--iw-error)]' : 'text-[var(--iw-text-muted)]'"
+        :data-error="String(failure !== null)"
       >
-        {{
-          failed
-            ? t("create.panel_missing")
-            : scene.last_error !== null
-              ? t("create.scene_failed", { reason: scene.last_error })
-              : t("create.panel_empty")
-        }}
+        {{ failure ?? t("create.panel_empty") }}
       </div>
 
       <span
@@ -105,7 +102,7 @@ const has_error = computed(() => props.scene.last_error !== null || failed.value
 
       <span
         v-if="layout === 'page'"
-        class="absolute top-2 right-2 z-10 inline-flex items-center gap-1 p-1 rounded-[10px] bg-[rgba(14,14,20,0.68)] backdrop-blur-md text-[#f5f3ee]"
+        class="iw-art-toolbar absolute top-2 right-2 z-10 inline-flex items-center gap-1 p-1 rounded-[10px] bg-[rgba(14,14,20,0.68)] backdrop-blur-md"
       >
         <IconButton
           :icon="RefreshCw"
@@ -123,6 +120,14 @@ const has_error = computed(() => props.scene.last_error !== null || failed.value
         />
       </span>
     </div>
+
+    <p
+      v-if="failure !== null && !pending && scene.active_image_id !== null"
+      class="iw-field-error m-0 px-3 py-2"
+      role="alert"
+    >
+      {{ failure }}
+    </p>
 
     <figcaption
       v-if="source !== null"

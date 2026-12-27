@@ -192,6 +192,22 @@ describe("remote catalog access", () => {
     await expect(client.list()).rejects.toMatchObject({ code: "catalog_unauthorized" });
   });
 
+  it("names an unreachable server and an unreadable catalog", async () => {
+    const list = (fetch_impl: () => Promise<Response>) =>
+      new VocabularyCatalogClient({
+        current_extension_version: CURRENT_EXTENSION_VERSION,
+        catalog_url: CATALOG_URL,
+        fetch_impl,
+      }).list();
+
+    await expect(
+      list(() => Promise.reject(new TypeError("Failed to fetch"))),
+    ).rejects.toMatchObject({ code: "network_failed" });
+    await expect(list(() => Promise.resolve(new Response("<html>")))).rejects.toMatchObject({
+      code: "catalog_invalid",
+    });
+  });
+
   it("asks for a catalog address before any request is made", async () => {
     await expect(
       open_vocabulary_catalog({

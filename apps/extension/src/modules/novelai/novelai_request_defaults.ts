@@ -3,6 +3,7 @@ import {
   type NovelAiDiffusionRequest,
   type NovelAiModelProfile,
 } from "@tavern-canvas/contracts";
+import { CodedError } from "../failure.js";
 
 export const DEFAULT_NOVELAI_MODEL_ID = "nai-diffusion-5-full";
 
@@ -26,7 +27,7 @@ export type NovelAiDiffusionParameters = Pick<
 function require_profile(model_id: string): NovelAiModelProfile {
   const resolved = resolve_novelai_model(model_id);
   if (resolved === null) {
-    throw new Error(`"${model_id}" is not a NovelAI image model this extension can drive`);
+    throw new CodedError("novelai_model_unknown", "Unknown NovelAI model", model_id);
   }
   return resolved.profile;
 }

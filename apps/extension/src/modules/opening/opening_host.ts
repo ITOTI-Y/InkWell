@@ -21,11 +21,13 @@ export interface EntryPlacement {
 
 /**
  * A new entry has no `uid`; an existing one keeps every field this type does not name. Without
- * `placement` the entry keeps the book's placement, or the host's default for a new one.
+ * `placement` the entry keeps the book's placement, or the host's default for a new one. A new
+ * entry with `copy_of` starts as a full copy of that entry.
  */
 export type OpeningEntryInput = Omit<OpeningBookEntry, "uid"> & {
   readonly uid?: number;
   readonly placement?: EntryPlacement;
+  readonly copy_of?: number;
 };
 
 export interface OpeningEntryChanges {
@@ -50,6 +52,7 @@ export interface OpeningHost {
   read_entries(book: string): Promise<readonly OpeningBookEntry[]>;
   /** Rejects when a book of that name exists. */
   create_worldbook(name: string): Promise<void>;
+  /** Rejects when an entry to change is no longer in the book. */
   save_entries(book: string, changes: OpeningEntryChanges): Promise<void>;
   delete_worldbook(name: string): Promise<void>;
   /** Copies the entries to a book of the new name, moves the chat binding along, and deletes the old book. */

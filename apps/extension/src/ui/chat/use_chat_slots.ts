@@ -1,5 +1,5 @@
 import type { IllustrationSlot } from "@tavern-canvas/contracts";
-import { onBeforeUnmount, onMounted, shallowRef, type ShallowRef } from "vue";
+import { onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from "vue";
 
 import type { HostAdapter, HostSwipeLocation } from "../../host/index.js";
 import type { IllustrationService } from "../../modules/illustration/illustration_service.js";
@@ -169,6 +169,12 @@ export function use_chat_slots(options: ChatSlotsOptions): ChatSlots {
     }, CHAT_RESCAN_DELAY_MS);
   }
 
+  watch(options.button_label, (label) => {
+    for (const button of document.querySelectorAll<HTMLElement>(`[${BUTTON_ATTRIBUTE}]`)) {
+      button.title = label;
+    }
+  });
+
   onMounted(() => {
     unsubscribes.push(
       host.subscribe_message_rendered((message_id) => {
@@ -190,6 +196,8 @@ export function use_chat_slots(options: ChatSlotsOptions): ChatSlots {
             status: "wardrobe_failed",
             message: event.message,
           });
+        } else if (event.type === "wardrobe_updated") {
+          wardrobe_notice_by_location.delete(key);
         } else if (event.type === "analysis_started") {
           notice_by_location.set(key, { status: "running" });
         } else if (event.type === "analysis_failed") {

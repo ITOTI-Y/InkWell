@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Plus, Trash2 } from "lucide-vue-next";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppButton from "../../components/AppButton.vue";
@@ -20,8 +21,22 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+/** The text as typed, shown until the field is left; rewriting it earlier would break an input method. */
+const typing = ref<{ readonly rule_id: string; readonly text: string } | null>(null);
+
+function split_triggers(text: string): string[] {
+  return text
+    .split(/[,，]/u)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
 function triggers_text(rule: PromptReplacementRule): string {
-  return rule.triggers.join(", ");
+  const stored = rule.triggers.join(", ");
+  return typing.value?.rule_id === rule.id &&
+    split_triggers(typing.value.text).join(", ") === stored
+    ? typing.value.text
+    : stored;
 }
 
 function add_rule(): void {
@@ -30,10 +45,8 @@ function add_rule(): void {
 }
 
 function update_triggers(rule_id: string, text: string): void {
-  const triggers = text
-    .split(/[,，]/u)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+  typing.value = { rule_id, text };
+  const triggers = split_triggers(text);
   emit(
     "update:rules",
     props.rules.map((rule) => (rule.id === rule_id ? { ...rule, triggers } : rule)),
@@ -111,6 +124,7 @@ function remove_rule(rule_id: string): void {
                   size="sm"
                   data-testid="replacement-triggers-input"
                   @update:model-value="(val) => update_triggers(rule.id, val)"
+                  @blur="typing = null"
                 />
               </template>
             </FieldGroup>

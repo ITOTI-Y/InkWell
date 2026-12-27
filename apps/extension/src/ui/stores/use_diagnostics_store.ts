@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
+import { failure_code } from "../../modules/failure.js";
 import type {
   DiagnosticsDomainEvent,
   DiagnosticsSnapshot,
@@ -19,6 +20,7 @@ export const useDiagnosticsStore = defineStore("diagnostics", () => {
   const timeline = ref<readonly TaskTimelineEntry[]>([]);
   const support_bundle_command = ref<CommandState<SupportBundle>>(IDLE_COMMAND_STATE);
   const refreshing = ref(false);
+  const refresh_error = ref<string | null>(null);
 
   function set_snapshot(next: DiagnosticsSnapshot | null): void {
     snapshot.value = next;
@@ -44,13 +46,15 @@ export const useDiagnosticsStore = defineStore("diagnostics", () => {
   async function refresh(): Promise<DiagnosticsSnapshot | null> {
     const runtime = useStudioRuntimeStore();
     refreshing.value = true;
+    refresh_error.value = null;
     try {
       const next = await runtime.capabilities.diagnostics.refresh();
       if (!runtime.stopped) {
         snapshot.value = next;
       }
       return next;
-    } catch {
+    } catch (error) {
+      refresh_error.value = failure_code(error);
       return snapshot.value;
     } finally {
       refreshing.value = false;
@@ -82,6 +86,7 @@ export const useDiagnosticsStore = defineStore("diagnostics", () => {
     timeline,
     support_bundle_command,
     refreshing,
+    refresh_error,
     set_snapshot,
     apply_event,
     load,

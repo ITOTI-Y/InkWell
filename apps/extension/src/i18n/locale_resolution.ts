@@ -21,12 +21,12 @@ export interface LocaleMessageHost {
   setLocaleMessage(locale: string, messages: Record<string, unknown>): void;
 }
 
-// zh-Hans and zh-SG resolve to Simplified Chinese; every other tag, including zh-TW/zh-Hant, falls back to English.
-const SIMPLIFIED_CHINESE_HOST_LOCALES = new Set(["zh-cn", "zh-sg", "zh-hans"]);
+/** Traditional Chinese tags (zh-TW, zh-HK, zh-Hant) are not included and fall back to English. */
+const SIMPLIFIED_CHINESE_LOCALE = /^zh(?:$|-(?:hans|cn|sg|my)(?:-|$))/u;
 
 export function normalize_host_locale(host_locale: string): SupportedLocale {
   const normalized = host_locale.trim().toLowerCase().replaceAll("_", "-");
-  return SIMPLIFIED_CHINESE_HOST_LOCALES.has(normalized) ? "zh-CN" : "en";
+  return SIMPLIFIED_CHINESE_LOCALE.test(normalized) ? "zh-CN" : "en";
 }
 
 export function resolve_locale(preference: LocalePreference, host_locale: string): SupportedLocale {

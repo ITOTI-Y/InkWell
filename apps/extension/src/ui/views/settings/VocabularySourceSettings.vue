@@ -6,10 +6,10 @@ import type {
 } from "@tavern-canvas/contracts";
 import { COMMUNITY_VOCABULARY_SOURCES, preview_community_csv } from "@tavern-canvas/vocabulary";
 import { Plus, RefreshCw, Trash2, Upload } from "lucide-vue-next";
-import { getActivePinia } from "pinia";
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { failure_code } from "../../../modules/failure.js";
 import AppButton from "../../components/AppButton.vue";
 import AppCheckbox from "../../components/AppCheckbox.vue";
 import AppIcon from "../../components/AppIcon.vue";
@@ -20,26 +20,28 @@ import SectionCard from "../../components/layout/SectionCard.vue";
 import type {
   CommunityVocabularySourceInput,
   VocabularyColumnMapping,
-  VocabularyImportProgressView,
 } from "../../contracts/ui_capabilities.js";
-import type { StudioController } from "../../controllers/studio_controller.js";
-import { useToastStore, useVocabularyStore } from "../../stores/index.js";
+import { error_label } from "../../error_label.js";
+import { useSettingsStore, useToastStore, useVocabularyStore } from "../../stores/index.js";
 
 const props = defineProps<{
   readonly settings: TavernCanvasSettings | null;
-  readonly controller: StudioController;
 }>();
 
 const { t } = useI18n();
-const active_pinia = getActivePinia();
-const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
-const vocabulary_store = active_pinia !== undefined ? useVocabularyStore(active_pinia) : null;
+const toast_store = useToastStore();
+const settings_store = useSettingsStore();
+const vocabulary_store = useVocabularyStore();
+
+const MAX_SOURCES = 20;
+const MAX_URL_LENGTH = 2048;
 
 const remote = computed<VocabularyRemoteSettings | null>(
   () => props.settings?.vocabulary_remote ?? null,
 );
 
 const saved_sources = computed(() => remote.value?.sources ?? []);
+const sources_full = computed(() => saved_sources.value.length >= MAX_SOURCES);
 const frequent_only = ref(true);
 
 const PRESET_IDS = new Set(COMMUNITY_VOCABULARY_SOURCES.map((preset) => preset.id));
@@ -128,14 +130,10 @@ const display_sources = computed<readonly DisplaySource[]>(() => {
   return [...presets, ...customs];
 });
 
-function persist_sources(next_sources: readonly VocabularySourceConfig[]): void {
-  const current = remote.value;
-  if (current === null) {
-    return;
-  }
-  void props.controller.update_settings({
-    vocabulary_remote: { ...current, sources: [...next_sources] },
-  });
+function persist_sources(
+  sources: readonly VocabularySourceConfig[],
+): Promise<TavernCanvasSettings | null> {
+  return settings_store.update_vocabulary_remote({ sources: [...sources] });
 }
 
 function preset_kind(id: string): VocabularySourceConfig["kind"] {
@@ -151,15 +149,22 @@ function preset_kind(id: string): VocabularySourceConfig["kind"] {
   }
 }
 
+function is_stored(id: string): boolean {
+  return saved_sources.value.some((item) => item.id === id);
+}
+
 function toggle_source(source: DisplaySource, enabled: boolean): void {
   const existing = saved_sources.value.find((item) => item.id === source.id);
   if (existing !== undefined) {
-    persist_sources(
+    void persist_sources(
       saved_sources.value.map((item) => (item.id === source.id ? { ...item, enabled } : item)),
     );
     return;
   }
-  persist_sources([
+  if (sources_full.value) {
+    return;
+  }
+  void persist_sources([
     ...saved_sources.value,
     {
       id: source.id,
@@ -171,56 +176,69 @@ function toggle_source(source: DisplaySource, enabled: boolean): void {
   ]);
 }
 
-function remove_custom_source(source: DisplaySource): void {
-  const previous = saved_sources.value.map((item) => ({ ...item }));
-  persist_sources(saved_sources.value.filter((item) => item.id !== source.id));
-  toast_store?.push({
-    title: t("settings.vocabulary_sources.source_removed_toast", { name: source.name }),
+function remove_custom_source(id: string): void {
+  const index = saved_sources.value.findIndex((item) => item.id === id);
+  const removed = saved_sources.value[index];
+  if (removed === undefined) {
+    return;
+  }
+  void persist_sources(saved_sources.value.toSpliced(index, 1));
+  toast_store.push({
+    title: t("settings.vocabulary_sources.source_removed_toast", { name: removed.name }),
     tone: "warning",
     duration_ms: 8000,
     action: {
       label: t("app.deletion.undo"),
       on_click: () => {
-        persist_sources(previous);
+        restore_source(index, removed);
       },
     },
   });
+}
+
+/** Puts the source back into the stored list, which may have changed since, even after this view closed. */
+function restore_source(index: number, removed: VocabularySourceConfig): void {
+  const stored = settings_store.settings?.vocabulary_remote.sources ?? [];
+  if (stored.length >= MAX_SOURCES) {
+    toast_store.error(t("settings.vocabulary_sources.sources_full", { max: MAX_SOURCES }));
+    return;
+  }
+  void persist_sources(stored.toSpliced(index, 0, removed));
 }
 
 /* Add Custom HTTPS Source */
 const custom_url = ref("");
 const custom_url_invalid = ref(false);
 
-function add_custom_source(): void {
+async function add_custom_source(): Promise<void> {
   const raw = custom_url.value.trim();
-  if (!URL.canParse(raw) || new URL(raw).protocol !== "https:") {
-    custom_url_invalid.value = true;
+  custom_url_invalid.value =
+    raw.length > MAX_URL_LENGTH || !URL.canParse(raw) || new URL(raw).protocol !== "https:";
+  if (custom_url_invalid.value || sources_full.value) {
     return;
   }
-  custom_url_invalid.value = false;
   const parsed = new URL(raw);
   const tail = parsed.pathname.split("/").filter(Boolean).slice(-2).join("/") || parsed.hostname;
   const is_jsonl = /\.(jsonl|ndjson)$/iu.test(parsed.pathname);
-  const created: VocabularySourceConfig = {
-    id: `custom-${crypto.randomUUID().slice(0, 8)}`,
-    name: tail.slice(0, 128),
-    kind: is_jsonl ? "custom_jsonl" : "custom_csv",
-    url: raw,
-    enabled: true,
-  };
-  persist_sources([...saved_sources.value, created]);
-  custom_url.value = "";
+  const saved = await persist_sources([
+    ...saved_sources.value,
+    {
+      id: `custom-${crypto.randomUUID().slice(0, 8)}`,
+      name: tail.slice(0, 128),
+      kind: is_jsonl ? "custom_jsonl" : "custom_csv",
+      url: raw,
+      enabled: true,
+    },
+  ]);
+  if (saved !== null) {
+    custom_url.value = "";
+  }
 }
 
-/* Progress state shared across community sync & local imports */
-const import_pending = ref(false);
-const import_success = ref(false);
 const import_error = ref<string | null>(null);
-const import_progress = ref<VocabularyImportProgressView | null>(null);
-const active_sync_id = ref<string | null>(null);
 
 const progress_percent = computed<number>(() => {
-  const progress = import_progress.value;
+  const progress = vocabulary_store.import_progress;
   if (progress === null) {
     return 0;
   }
@@ -249,9 +267,9 @@ const progress_percent = computed<number>(() => {
 });
 
 const progress_label = computed(() => {
-  const progress = import_progress.value;
+  const progress = vocabulary_store.import_progress;
   if (progress === null) {
-    return null;
+    return t("settings.data.vocabulary_import.progress_indexing");
   }
   switch (progress.phase) {
     case "reading":
@@ -282,40 +300,42 @@ const progress_label = computed(() => {
   }
 });
 
-function error_code_of(error: unknown): string {
-  return error !== null &&
-    typeof error === "object" &&
-    "code" in error &&
-    typeof error.code === "string"
-    ? error.code
-    : "vocabulary_import_failed";
+function import_failure(error: unknown): string {
+  const status = error instanceof Error ? /: HTTP (\d{3})$/u.exec(error.message)?.[1] : undefined;
+  return status === undefined
+    ? error_label(t, error)
+    : t("settings.vocabulary_sources.download_failed", { status });
 }
 
-function import_failure(error: unknown): string {
-  const code = error_code_of(error);
-  if (code === "vocabulary_import_cancelled")
-    return t("settings.data.vocabulary_import.progress_cancelled");
-  const message = t("settings.data.vocabulary_import_error", { code });
-  if (
-    error instanceof Error &&
-    (code === "vocabulary_import_size_limit" ||
-      code === "vocabulary_import_invalid_file" ||
-      code === "vocabulary_import_invalid_format" ||
-      /: HTTP \d{3}$/u.test(error.message))
-  )
-    return message + " " + error.message;
-  return message;
+let unmounted = false;
+onBeforeUnmount(() => {
+  unmounted = true;
+});
+
+/** Runs one import and reports how it ended. Resolves to whether it succeeded. */
+async function run_import(import_tags: () => Promise<void>, success: string): Promise<boolean> {
+  import_error.value = null;
+  try {
+    await import_tags();
+  } catch (error) {
+    const cancelled = failure_code(error) === "vocabulary_import_cancelled";
+    if (cancelled) {
+      toast_store.info(t("settings.data.vocabulary_import.progress_cancelled"));
+    } else if (unmounted) {
+      toast_store.error(import_failure(error));
+    } else {
+      import_error.value = import_failure(error);
+    }
+    return false;
+  }
+  toast_store.success(success);
+  return true;
 }
 
 async function sync_sources(sources: readonly DisplaySource[]): Promise<void> {
   const first = sources[0];
-  if (!first || import_pending.value || !vocabulary_store) return;
+  if (!first || vocabulary_store.importing) return;
   if (!first.enabled) toggle_source(first, true);
-  import_pending.value = true;
-  active_sync_id.value = first.id;
-  import_success.value = false;
-  import_error.value = null;
-  import_progress.value = null;
   const inputs: CommunityVocabularySourceInput[] = sources.flatMap((source) =>
     [source.url, ...(source.additional_urls ?? [])].map((url) => ({
       id: source.id,
@@ -325,29 +345,18 @@ async function sync_sources(sources: readonly DisplaySource[]): Promise<void> {
       ...(source.mapping ? { mapping: source.mapping } : {}),
     })),
   );
-  try {
-    await vocabulary_store.sync_community_source(inputs, (progress) => {
-      import_progress.value = progress;
-    });
-    import_success.value = true;
-    toast_store?.success(
-      t("settings.vocabulary_sources.sync_success", {
-        name: sources.map((s) => s.repo).join(", "),
-      }),
-    );
-  } catch (error) {
-    import_progress.value = null;
-    import_error.value = import_failure(error);
-    toast_store?.error(import_error.value);
-  } finally {
-    import_pending.value = false;
-    active_sync_id.value = null;
-  }
+  await run_import(
+    () => vocabulary_store.sync_community_source(inputs),
+    t("settings.vocabulary_sources.sync_success", {
+      name: sources.map((source) => source.repo).join(", "),
+    }),
+  );
 }
 
+/** Downloads and local files are cancelled separately; each call does nothing when its own import is not running. */
 function cancel_import(): void {
-  if (vocabulary_store?.importing) vocabulary_store.cancel_install();
-  else props.controller.cancel_vocabulary_import();
+  vocabulary_store.cancel_install();
+  vocabulary_store.cancel_import();
 }
 
 /* Local CSV / JSONL / Package Import + Column-Mapping Preview */
@@ -365,7 +374,12 @@ const map_aliases = ref(NONE_COL);
 
 const column_options = computed(() => [
   { value: NONE_COL, label: t("settings.vocabulary_sources.mapping_none") },
-  ...preview_headers.value.map((header, index) => ({ value: String(index), label: header })),
+  ...preview_headers.value.map((header, index) => ({
+    value: String(index),
+    label: has_header.value
+      ? header
+      : t("settings.vocabulary_sources.column_label", { n: index + 1 }),
+  })),
 ]);
 
 const has_header = ref(false);
@@ -391,9 +405,14 @@ function update_preview(header?: boolean): void {
 }
 
 async function open_mapping_preview(file: File): Promise<void> {
-  sample.value = await file.slice(0, 8192).text();
-  update_preview();
-  pending_csv_file.value = file;
+  import_error.value = null;
+  try {
+    sample.value = await file.slice(0, 8192).text();
+    update_preview();
+    pending_csv_file.value = file;
+  } catch (error) {
+    import_error.value = import_failure(error);
+  }
 }
 
 function close_mapping_preview(): void {
@@ -411,7 +430,7 @@ function cell_for(row: readonly string[], col: string): string {
 
 async function commit_mapped_import(): Promise<void> {
   const file = pending_csv_file.value;
-  if (file === null || import_pending.value) {
+  if (file === null || vocabulary_store.importing) {
     return;
   }
   const mapping: VocabularyColumnMapping = {
@@ -422,65 +441,33 @@ async function commit_mapped_import(): Promise<void> {
     aliases_col: map_aliases.value === NONE_COL ? -1 : Number(map_aliases.value),
     has_header: has_header.value,
   };
-  close_mapping_preview();
-  import_pending.value = true;
-  import_success.value = false;
-  import_error.value = null;
-  import_progress.value = null;
-  try {
-    if (vocabulary_store !== null) {
-      await vocabulary_store.import_csv_or_jsonl(file, mapping, (progress) => {
-        import_progress.value = progress;
-      });
-    } else {
-      await props.controller.import_vocabulary_package(file, (progress) => {
-        import_progress.value = progress;
-      });
-    }
-    import_success.value = true;
-    toast_store?.success(t("settings.data.vocabulary_import.success"));
-  } catch (error) {
-    import_progress.value = null;
-    import_error.value = import_failure(error);
-    toast_store?.error(import_error.value);
-  } finally {
-    import_pending.value = false;
-  }
-}
-
-async function import_native_package(file: File): Promise<void> {
-  if (import_pending.value) {
-    return;
-  }
-  import_pending.value = true;
-  import_success.value = false;
-  import_error.value = null;
-  import_progress.value = null;
-  try {
-    await props.controller.import_vocabulary_package(file, (progress) => {
-      import_progress.value = progress;
-    });
-    import_success.value = true;
-    toast_store?.success(t("settings.data.vocabulary_import.success"));
-  } catch (error) {
-    import_progress.value = null;
-    import_error.value = import_failure(error);
-    toast_store?.error(import_error.value);
-  } finally {
-    import_pending.value = false;
+  const imported = await run_import(
+    () => vocabulary_store.import_csv_or_jsonl(file, mapping),
+    t("settings.data.vocabulary_import.success"),
+  );
+  if (imported) {
+    close_mapping_preview();
   }
 }
 
 async function process_selected_file(file: File): Promise<void> {
+  if (vocabulary_store.importing) {
+    return;
+  }
   if (/\.csv$/iu.test(file.name)) {
     await open_mapping_preview(file);
     return;
   }
-  await import_native_package(file);
+  await run_import(
+    () => vocabulary_store.import_local_package(file),
+    t("settings.data.vocabulary_import.success"),
+  );
 }
 
 function trigger_file_picker(): void {
-  file_input.value?.click();
+  if (!vocabulary_store.importing) {
+    file_input.value?.click();
+  }
 }
 
 function handle_file_change(event: Event): void {
@@ -513,20 +500,20 @@ function handle_drop(event: DragEvent): void {
         :icon="RefreshCw"
         variant="primary"
         size="sm"
-        :pending="import_pending && active_sync_id !== null"
-        :disabled="!display_sources.some((s) => s.enabled) || vocabulary_store === null"
+        :pending="vocabulary_store.importing && vocabulary_store.syncing_source_id !== null"
+        :disabled="!display_sources.some((s) => s.enabled) || vocabulary_store.importing"
         @click="void sync_sources(display_sources.filter((s) => s.enabled))"
       />
     </template>
 
     <div
-      v-if="import_pending || progress_label"
+      v-if="vocabulary_store.importing"
       class="flex flex-col gap-2.5 rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-3.5"
       data-testid="vocabulary-import-progress"
     >
       <div class="iw-row iw-row--between">
         <span class="iw-label text-[13px]">
-          {{ progress_label ?? t("settings.data.vocabulary_import.progress_indexing") }}
+          {{ progress_label }}
         </span>
         <div class="iw-row">
           <span class="iw-mono text-[12.5px] font-semibold text-[var(--iw-accent-text)]">
@@ -534,9 +521,8 @@ function handle_drop(event: DragEvent): void {
           </span>
           <AppButton
             v-if="
-              import_pending &&
-              import_progress?.phase !== 'activating' &&
-              import_progress?.phase !== 'complete'
+              vocabulary_store.import_progress?.phase !== 'activating' &&
+              vocabulary_store.import_progress?.phase !== 'complete'
             "
             :label="t('settings.data.vocabulary_import.cancel_action')"
             variant="destructive"
@@ -552,13 +538,6 @@ function handle_drop(event: DragEvent): void {
       </div>
     </div>
 
-    <p
-      v-if="import_success"
-      class="m-0 text-[13px] text-[var(--iw-success)]"
-      data-testid="vocabulary-import-success"
-    >
-      {{ t("settings.data.vocabulary_import.success") }}
-    </p>
     <p
       v-if="import_error"
       class="iw-field-error m-0"
@@ -586,7 +565,7 @@ function handle_drop(event: DragEvent): void {
             <AppCheckbox
               :model-value="source.enabled"
               :label="source.repo"
-              :disabled="!settings"
+              :disabled="!settings || (sources_full && !is_stored(source.id))"
               @update:model-value="(value) => toggle_source(source, value)"
             />
             <span class="iw-badge iw-badge--pill shrink-0">{{ source.badge }}</span>
@@ -595,7 +574,7 @@ function handle_drop(event: DragEvent): void {
           <AppCheckbox
             v-if="source.id === 'deepghs-site-tags'"
             v-model="frequent_only"
-            :disabled="import_pending"
+            :disabled="vocabulary_store.importing"
             :label="t('settings.vocabulary_sources.frequent')"
           />
         </div>
@@ -607,7 +586,7 @@ function handle_drop(event: DragEvent): void {
             :icon="Trash2"
             variant="ghost"
             size="xs"
-            @click="remove_custom_source(source)"
+            @click="remove_custom_source(source.id)"
           />
           <span v-else />
           <AppButton
@@ -615,8 +594,8 @@ function handle_drop(event: DragEvent): void {
             :icon="RefreshCw"
             variant="soft"
             size="xs"
-            :pending="active_sync_id === source.id"
-            :disabled="import_pending || vocabulary_store === null"
+            :pending="vocabulary_store.syncing_source_id === source.id"
+            :disabled="vocabulary_store.importing"
             @click="void sync_sources([source])"
           />
         </div>
@@ -654,13 +633,16 @@ function handle_drop(event: DragEvent): void {
                 :icon="Plus"
                 variant="soft"
                 size="sm"
-                :disabled="!settings || custom_url.trim() === ''"
+                :disabled="!settings || custom_url.trim() === '' || sources_full"
                 data-testid="custom-vocab-source-add"
-                @click="add_custom_source"
+                @click="void add_custom_source()"
               />
             </div>
           </template>
         </FieldGroup>
+        <p v-if="sources_full" class="iw-hint m-0">
+          {{ t("settings.vocabulary_sources.sources_full", { max: MAX_SOURCES }) }}
+        </p>
       </div>
 
       <div
@@ -675,19 +657,23 @@ function handle_drop(event: DragEvent): void {
             :icon="Upload"
             variant="soft"
             size="xs"
-            :pending="import_pending && active_sync_id === null"
+            :pending="vocabulary_store.importing && vocabulary_store.syncing_source_id === null"
+            :disabled="vocabulary_store.importing"
             @click="trigger_file_picker"
           />
         </div>
 
         <div
           role="button"
-          tabindex="0"
-          class="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-dashed px-4 py-5 text-center transition-colors"
+          :tabindex="vocabulary_store.importing ? -1 : 0"
+          :aria-disabled="vocabulary_store.importing"
+          class="flex flex-col items-center gap-1.5 rounded-xl border border-dashed px-4 py-5 text-center transition-colors"
           :class="
-            drag_over
-              ? 'border-[var(--iw-accent)] bg-[var(--iw-accent-soft)]'
-              : 'border-[var(--iw-border-hover)] bg-[var(--iw-surface)] hover:border-[var(--iw-accent)]'
+            vocabulary_store.importing
+              ? 'cursor-not-allowed border-[var(--iw-hairline)] opacity-60'
+              : drag_over
+                ? 'border-[var(--iw-accent)] bg-[var(--iw-accent-soft)]'
+                : 'cursor-pointer border-[var(--iw-border-hover)] bg-[var(--iw-surface)] hover:border-[var(--iw-accent)]'
           "
           @click="trigger_file_picker"
           @keydown.enter.prevent="trigger_file_picker"
@@ -729,13 +715,15 @@ function handle_drop(event: DragEvent): void {
             :label="t('common.actions.cancel')"
             variant="ghost"
             size="sm"
+            :disabled="vocabulary_store.importing"
             @click="close_mapping_preview"
           />
           <AppButton
             :label="t('settings.vocabulary_sources.mapping_confirm')"
             variant="primary"
             size="sm"
-            :disabled="map_tag === NONE_COL"
+            :pending="vocabulary_store.importing && vocabulary_store.syncing_source_id === null"
+            :disabled="map_tag === NONE_COL || vocabulary_store.importing"
             data-testid="csv-mapping-confirm"
             @click="void commit_mapped_import()"
           />

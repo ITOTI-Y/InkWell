@@ -3,6 +3,7 @@ import type { GenerationJobSnapshot } from "@tavern-canvas/core";
 
 import type { ComfyUiCharacterPromptMode } from "./character_prompts.js";
 import type { SlotGenerationInput } from "./structured_types.js";
+import { CodedError } from "../failure.js";
 
 export interface SingleImageJobPort {
   subscribe(listener: (job: GenerationJobSnapshot) => void): () => void;
@@ -77,7 +78,10 @@ export class SingleImageRunner {
         }));
       const image_id = job.state === "completed" ? job.image_ids.at(-1) : undefined;
       if (image_id === undefined) {
-        throw new Error(job.state === "cancelled" ? "cancelled" : (job.error?.code ?? "failed"));
+        throw new CodedError(
+          job.state === "cancelled" ? "cancelled" : (job.error?.code ?? "generation_failed"),
+          `Job ${job.job_id} ended as ${job.state}`,
+        );
       }
       await this.#deps.jobs.mark_attached(job.job_id);
       return image_id;

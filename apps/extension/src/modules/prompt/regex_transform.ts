@@ -20,6 +20,9 @@ export function apply_regex_rule(
   text: string,
   rule: RegexRule,
 ): { text: string; error: string | null } {
+  if (rule.pattern === "") {
+    return { text, error: null };
+  }
   try {
     const pattern = new RegExp(rule.pattern, rule.flags);
     return { text: text.replace(pattern, rule.replacement), error: null };

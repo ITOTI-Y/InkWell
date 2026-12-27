@@ -1,6 +1,7 @@
 import {
   list_novelai_models,
   type CapabilityMatrix,
+  type NovelAiAccountStatus,
   type ProviderId,
   type TavernCanvasSettings,
   type Uuid,
@@ -766,6 +767,7 @@ function create_profiles_capability(initial: ProviderProfileSummary[]): Profiles
       emit({ type: "profile_upserted", profile: summary });
       return Promise.resolve(summary);
     },
+    load_novelai_account: () => Promise.resolve(NOVELAI_ACCOUNT),
     duplicate: (profile_id, display_name) => {
       const existing = profiles.get(profile_id);
       if (existing === undefined) {
@@ -776,7 +778,7 @@ function create_profiles_capability(initial: ProviderProfileSummary[]): Profiles
       const copy: ProviderProfileSummary = {
         ...existing,
         id,
-        display_name: display_name ?? `${existing.display_name} copy`,
+        display_name,
         credential_reference: null,
         updated_at: new Date().toISOString(),
       };
@@ -925,25 +927,26 @@ function create_profiles_capability(initial: ProviderProfileSummary[]): Profiles
   };
 }
 
+const NOVELAI_ACCOUNT: NovelAiAccountStatus = {
+  tier: "opus",
+  tier_level: 3,
+  active: true,
+  expires_at: "2026-11-26T09:01:05.000Z",
+  anlas: 14_327,
+  fixed_anlas: 10_000,
+  purchased_anlas: 4_327,
+  usage: {
+    percent: 97,
+    purchased_percent: 0,
+    is_negative: false,
+    time_until_next_percent: 7_888,
+  },
+};
+
 function create_novelai_capability(): NovelAiCapability {
   return {
     load: () => Promise.resolve(list_novelai_models()),
-    get_account: () =>
-      Promise.resolve({
-        tier: "opus",
-        tier_level: 3,
-        active: true,
-        expires_at: "2026-11-26T09:01:05.000Z",
-        anlas: 14_327,
-        fixed_anlas: 10_000,
-        purchased_anlas: 4_327,
-        usage: {
-          percent: 97,
-          purchased_percent: 0,
-          is_negative: false,
-          time_until_next_percent: 7_888,
-        },
-      }),
+    get_account: () => Promise.resolve(NOVELAI_ACCOUNT),
     refresh_models: () => Promise.resolve(list_novelai_models()),
     estimate_cost: () =>
       Promise.resolve({ anlas: 0, opus_free: true, per_image: 26, vibe_encoding: 0 }),

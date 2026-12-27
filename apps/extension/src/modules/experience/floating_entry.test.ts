@@ -164,7 +164,7 @@ describe("floating_entry: media state resolution (idle/thinking/talk/enter/dragg
 
 describe("FloatingEntry.vue: settings-gated rendering", () => {
   it("renders nothing when disabled", () => {
-    const wrapper = mount(FloatingEntry, { props: { enabled: false } });
+    const wrapper = mount(FloatingEntry, { props: { openLabel: "Open", enabled: false } });
     expect(wrapper.find("button").exists()).toBe(false);
   });
 
@@ -180,13 +180,13 @@ describe("FloatingEntry.vue: settings-gated rendering", () => {
 
 describe("FloatingEntry.vue: activation opens the studio", () => {
   it("emits open on click", async () => {
-    const wrapper = mount(FloatingEntry, { props: { enabled: true } });
+    const wrapper = mount(FloatingEntry, { props: { openLabel: "Open", enabled: true } });
     await wrapper.find("button").trigger("click");
     expect(wrapper.emitted("open")).toHaveLength(1);
   });
 
   it("emits open on Enter and Space (keyboard activation)", async () => {
-    const wrapper = mount(FloatingEntry, { props: { enabled: true } });
+    const wrapper = mount(FloatingEntry, { props: { openLabel: "Open", enabled: true } });
     const button = wrapper.find("button");
     await button.trigger("keydown", { key: "Enter" });
     await button.trigger("keydown", { key: " " });
@@ -194,7 +194,7 @@ describe("FloatingEntry.vue: activation opens the studio", () => {
   });
 
   it("ignores unrelated keys", async () => {
-    const wrapper = mount(FloatingEntry, { props: { enabled: true } });
+    const wrapper = mount(FloatingEntry, { props: { openLabel: "Open", enabled: true } });
     await wrapper.find("button").trigger("keydown", { key: "Tab" });
     expect(wrapper.emitted("open")).toBeUndefined();
   });
@@ -203,7 +203,7 @@ describe("FloatingEntry.vue: activation opens the studio", () => {
 describe("FloatingEntry.vue: pointer drag with viewport clamping", () => {
   it("repositions the button and suppresses the trailing click once dragged past the threshold", async () => {
     const wrapper = mount(FloatingEntry, {
-      props: { enabled: true, viewportOverride: "desktop" },
+      props: { openLabel: "Open", enabled: true, viewportOverride: "desktop" },
       attachTo: document.body,
     });
     const element = wrapper.find("button").element;
@@ -243,7 +243,7 @@ describe("FloatingEntry.vue: pointer drag with viewport clamping", () => {
 
   it("a plain click (no movement) still opens the studio", async () => {
     const wrapper = mount(FloatingEntry, {
-      props: { enabled: true, viewportOverride: "desktop" },
+      props: { openLabel: "Open", enabled: true, viewportOverride: "desktop" },
       attachTo: document.body,
     });
     const element = wrapper.find("button").element;
@@ -269,7 +269,7 @@ describe("FloatingEntry.vue: pointer drag with viewport clamping", () => {
 
   it("clamps a drag that would move the entry outside the viewport", async () => {
     const wrapper = mount(FloatingEntry, {
-      props: { enabled: true, viewportOverride: "desktop" },
+      props: { openLabel: "Open", enabled: true, viewportOverride: "desktop" },
       attachTo: document.body,
     });
     const element = wrapper.find("button").element;
@@ -306,7 +306,12 @@ describe("FloatingEntry.vue: pointer drag with viewport clamping", () => {
   it("persists desktop and mobile drag positions independently", async () => {
     const store = new InMemoryFloatingEntryPositionStore();
     const wrapper = mount(FloatingEntry, {
-      props: { enabled: true, viewportOverride: "desktop", positionStore: store },
+      props: {
+        openLabel: "Open",
+        enabled: true,
+        viewportOverride: "desktop",
+        positionStore: store,
+      },
       attachTo: document.body,
     });
     const element = wrapper.find("button").element;
@@ -341,7 +346,7 @@ describe("FloatingEntry.vue: pointer drag with viewport clamping", () => {
 
 describe("FloatingEntry.vue: media states and icon fallback", () => {
   it("renders the Lucide fallback icon when idle has no configured media", () => {
-    const wrapper = mount(FloatingEntry, { props: { enabled: true } });
+    const wrapper = mount(FloatingEntry, { props: { openLabel: "Open", enabled: true } });
     expect(wrapper.find("img").exists()).toBe(false);
     expect(wrapper.find("video").exists()).toBe(false);
     expect(wrapper.find("svg").exists()).toBe(true);
@@ -350,6 +355,7 @@ describe("FloatingEntry.vue: media states and icon fallback", () => {
   it("renders a user-provided idle icon as an image", () => {
     const wrapper = mount(FloatingEntry, {
       props: {
+        openLabel: "Open",
         enabled: true,
         mediaAssets: { idle: { kind: "image", url: "blob:tavern-canvas/icon" } },
       },
@@ -362,6 +368,7 @@ describe("FloatingEntry.vue: media states and icon fallback", () => {
   it("renders a video for a non-idle reaction state", () => {
     const wrapper = mount(FloatingEntry, {
       props: {
+        openLabel: "Open",
         enabled: true,
         mediaState: "thinking",
         mediaAssets: { thinking: { kind: "video", url: "blob:tavern-canvas/thinking" } },
@@ -375,6 +382,7 @@ describe("FloatingEntry.vue: media states and icon fallback", () => {
   it("falls back to the Lucide icon for missing/corrupt media without blocking rendering", () => {
     const wrapper = mount(FloatingEntry, {
       props: {
+        openLabel: "Open",
         enabled: true,
         mediaState: "talk",
         mediaAssets: { talk: { kind: "video", url: "https://not-local.example/x.mp4" } },
@@ -388,6 +396,7 @@ describe("FloatingEntry.vue: media states and icon fallback", () => {
   it("shows the dragging state's media while a drag is in progress", async () => {
     const wrapper = mount(FloatingEntry, {
       props: {
+        openLabel: "Open",
         enabled: true,
         viewportOverride: "desktop",
         mediaAssets: { dragging: { kind: "image", url: "blob:tavern-canvas/dragging" } },
@@ -419,6 +428,7 @@ describe("FloatingEntry.vue: media states and icon fallback", () => {
   it("never renders a canvas element, even with a video reaction state active", () => {
     const wrapper = mount(FloatingEntry, {
       props: {
+        openLabel: "Open",
         enabled: true,
         mediaState: "talk",
         mediaAssets: { talk: { kind: "video", url: "blob:tavern-canvas/talk" } },

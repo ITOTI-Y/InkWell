@@ -11,11 +11,8 @@ const props = defineProps<{
   readonly zoomable?: boolean;
 }>();
 
-const emit = defineEmits<{
-  failed: [];
-}>();
-
 const url = ref<string | null>(null);
+const failed = ref(false);
 let token = 0;
 
 function release(): void {
@@ -30,6 +27,7 @@ watch(
   async (image_id) => {
     const current = (token += 1);
     release();
+    failed.value = false;
     try {
       const blob = await props.readImage(image_id);
       if (current === token) {
@@ -37,7 +35,7 @@ watch(
       }
     } catch {
       if (current === token) {
-        emit("failed");
+        failed.value = true;
       }
     }
   },
@@ -51,8 +49,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <template v-if="url !== null">
+  <!-- Shown instead of an image that is gone from the gallery or cannot be decoded. -->
+  <slot v-if="failed" />
+  <div v-else-if="url !== null" class="contents" @error.capture="failed = true">
     <ZoomableImage v-if="zoomable" :src="url" :alt="alt" :image-class="imageClass" />
     <img v-else :src="url" :alt="alt" :class="imageClass" />
-  </template>
+  </div>
 </template>

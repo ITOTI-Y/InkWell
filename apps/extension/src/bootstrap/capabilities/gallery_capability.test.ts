@@ -164,4 +164,23 @@ describe("gallery read_thumbnail", () => {
     expect(on_storage_mutated).toHaveBeenCalled();
     unsubscribe();
   });
+
+  it("names no provider or prompt for an import without them, and keeps an emptied prompt empty", async () => {
+    const database = await open_database();
+    const gallery = create_gallery_capability({
+      database,
+      repository: new GalleryImageRecordRepository(database),
+      namespace: () => NAMESPACE,
+      now: () => "2026-10-28T00:00:00.000Z",
+      reveal_message: null,
+      make_thumbnail: () => Promise.resolve(Uint8Array.from([5, 5])),
+    });
+
+    const unknown = await gallery.import_image({ bytes: SIZED_PNG, media_type: "image/png" });
+    expect(unknown).toMatchObject({ provider_id: null, positive_prompt: null });
+
+    await gallery.update_metadata(unknown.id, { positive_prompt: "harbor" });
+    await gallery.update_metadata(unknown.id, { positive_prompt: "" });
+    expect((await gallery.load())[0]).toMatchObject({ positive_prompt: "" });
+  });
 });

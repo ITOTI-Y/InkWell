@@ -32,6 +32,15 @@ export interface OpeningStructuredRequest<T> {
   readonly tools?: ToolPlan<T>;
 }
 
+/** What the host lists; read again after every write. */
+export interface OpeningLists {
+  readonly books: readonly string[];
+  readonly presets: readonly string[];
+  readonly proxies: readonly string[];
+  /** The book bound to the open chat. */
+  readonly chat_book: string | null;
+}
+
 /** What the opening page needs from the host and the analysis model. */
 export interface OpeningPort {
   /** Aborting `signal` stops the request; it then rejects with `AnalysisStoppedError`. */

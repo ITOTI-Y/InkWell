@@ -14,7 +14,7 @@ import AppButton from "../../components/AppButton.vue";
 import AppDialog from "../../components/AppDialog.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
 import type { OpeningPort } from "../../contracts/opening_port.js";
-import { reason } from "./opening_section.js";
+import { error_label } from "../../error_label.js";
 
 /**
  * One entry's original beside its condensed version: the condensed text can be written, generated,
@@ -30,10 +30,13 @@ const props = withDefaults(
     readonly guidance: string;
     readonly maxRatio?: number;
     readonly customSlimTemplate?: string;
+    /** Why the last save failed. */
+    readonly saveError?: string | null;
   }>(),
   {
     maxRatio: MAX_SLIM_RATIO,
     customSlimTemplate: "",
+    saveError: null,
   },
 );
 
@@ -118,13 +121,18 @@ async function generate(): Promise<void> {
     }
   } catch (caught) {
     if (!controller.signal.aborted) {
-      failure.value = t("opening.errors.failed", { reason: reason(caught) });
+      failure.value = t("opening.errors.failed", { reason: error_label(t, caught) });
     }
   } finally {
     if (running.value === controller) {
       running.value = null;
     }
   }
+}
+
+function save(): void {
+  emit("set-guidance", guidance_draft.value);
+  emit("save", draft.value.trim());
 }
 
 function close(): void {
@@ -187,9 +195,11 @@ function close(): void {
 
       <p v-if="stale" class="iw-field-error m-0">{{ t("opening.books.slim_stale") }}</p>
       <p v-else-if="draft.trim() !== '' && !passes" class="iw-hint m-0">
-        {{ t("opening.books.slim_check_warning") }}
+        {{ t("opening.books.slim_check_warning", { ratio: Math.round(maxRatio * 100) }) }}
       </p>
-      <p v-if="failure !== null" class="iw-field-error m-0" role="status">{{ failure }}</p>
+      <p v-if="failure !== null || saveError !== null" class="iw-field-error m-0" role="alert">
+        {{ failure ?? saveError }}
+      </p>
     </div>
 
     <template #footer>
@@ -230,7 +240,7 @@ function close(): void {
             :label="t('common.actions.save')"
             variant="primary"
             :disabled="draft.trim() === '' || running !== null"
-            @click="emit('save', draft.trim())"
+            @click="save"
           />
         </div>
       </div>

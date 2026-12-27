@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AssetRecordView } from "../assets/asset_types.js";
-import { library_in_chat } from "./wardrobe_library.js";
+import { library_in_chat, read_character } from "./wardrobe_library.js";
 
 function record(
   category: "character" | "outfit",
@@ -38,5 +38,35 @@ describe("library_in_chat", () => {
 
     expect(library.characters.map((character) => character.id)).toEqual(["global-char"]);
     expect(library.outfits.map((outfit) => outfit.id)).toEqual(["first-outfit", "own"]);
+  });
+});
+
+describe("read_character", () => {
+  it("splits aliases and tags at full-width commas too", () => {
+    const character = read_character(
+      record("character", "bai", { aliases: "小白，白露", hair: "long hair，white hair, bangs" }),
+    );
+    expect(character.aliases).toEqual(["小白", "白露"]);
+    expect(character.appearance.hair).toEqual(["long hair", "white hair", "bangs"]);
+  });
+
+  it("reads the reference settings a character was saved with", () => {
+    const character = read_character(
+      record("character", "bai", {
+        reference_image_sha256: "a",
+        reference_send: 1,
+        reference_mode: "precise",
+        reference_precise_fidelity: 0.4,
+        reference_precise_strength: 0.7,
+        reference_img2img_noise: 3,
+      }),
+    );
+    expect(character.reference).toEqual({
+      image: "",
+      image_sha256: "a",
+      mode: "precise",
+      precise_fidelity: 0.4,
+      precise_strength: 0.7,
+    });
   });
 });

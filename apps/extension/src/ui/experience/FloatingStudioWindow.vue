@@ -47,7 +47,7 @@ function read_viewport(): FloatingWindowViewport {
 
 function effective_window_size(viewport: FloatingWindowViewport): FloatingWindowSize {
   const max_width = Math.max(MIN_WINDOW_WIDTH, viewport.width - FLOATING_WINDOW_MARGIN_PX * 2);
-  const max_height = Math.max(MIN_WINDOW_HEIGHT, viewport.height - FLOATING_WINDOW_MARGIN_PX * 2);
+  const max_height = viewport.height - FLOATING_WINDOW_MARGIN_PX * 2;
   return {
     width: Math.min(Math.max(shell.window_bounds.width, MIN_WINDOW_WIDTH), max_width),
     height: Math.min(Math.max(shell.window_bounds.height, MIN_WINDOW_HEIGHT), max_height),

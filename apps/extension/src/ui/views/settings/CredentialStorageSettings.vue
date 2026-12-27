@@ -17,6 +17,7 @@ import SegmentedControl from "../../components/SegmentedControl.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import type { ProviderProfileSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 
 const props = withDefaults(
   defineProps<{
@@ -50,11 +51,9 @@ const mode = computed<string>({
   get: () => props.settings?.credential_storage_mode ?? "browser_device",
   set: (value) => {
     error.value = null;
-    void props.controller
-      .update_settings({ credential_storage_mode: value as CredentialStorageMode })
-      .catch(() => {
-        error.value = t("errors.unexpected");
-      });
+    void props.controller.update_settings({
+      credential_storage_mode: value as CredentialStorageMode,
+    });
   },
 });
 
@@ -138,18 +137,6 @@ function validate_passphrase(require_confirmation: boolean): boolean {
   return true;
 }
 
-function vault_error_message(reason: unknown): string {
-  if (
-    typeof reason === "object" &&
-    reason !== null &&
-    "code" in reason &&
-    Reflect.get(reason, "code") === "invalid_passphrase"
-  ) {
-    return t("settings.credential_storage.invalid_passphrase");
-  }
-  return t("errors.unexpected");
-}
-
 async function initialize_vault(): Promise<void> {
   if (pending.value || !validate_passphrase(true)) {
     return;
@@ -161,7 +148,7 @@ async function initialize_vault(): Promise<void> {
     await props.controller.update_settings({ credential_storage_mode: "browser_encrypted" });
     clear_inputs();
   } catch (reason) {
-    error.value = vault_error_message(reason);
+    error.value = error_label(t, reason);
   } finally {
     pending.value = false;
   }
@@ -177,7 +164,7 @@ async function unlock_vault(): Promise<void> {
     await props.controller.unlock_browser_secret_vault(passphrase.value);
     clear_inputs();
   } catch (reason) {
-    error.value = vault_error_message(reason);
+    error.value = error_label(t, reason);
   } finally {
     pending.value = false;
   }
@@ -192,8 +179,8 @@ async function lock_vault(): Promise<void> {
   try {
     await props.controller.lock_browser_secret_vault();
     clear_inputs();
-  } catch {
-    error.value = t("errors.unexpected");
+  } catch (reason) {
+    error.value = error_label(t, reason);
   } finally {
     pending.value = false;
   }
@@ -207,11 +194,11 @@ async function reset_vault(): Promise<void> {
   error.value = null;
   try {
     await props.controller.reset_browser_secret_vault();
-    reset_open.value = false;
     clear_inputs();
-  } catch {
-    error.value = t("errors.unexpected");
+  } catch (reason) {
+    error.value = error_label(t, reason);
   } finally {
+    reset_open.value = false;
     pending.value = false;
   }
 }
@@ -261,13 +248,17 @@ async function reset_vault(): Promise<void> {
       v-else
       class="iw-stack iw-stack--sm rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-4"
     >
-      <p
-        v-if="vaultStatus.state === 'unavailable' || vaultStatus.state === 'error'"
-        class="iw-field-error m-0"
-        role="alert"
-      >
-        {{ vault_failure_message }}
-      </p>
+      <template v-if="vaultStatus.state === 'unavailable' || vaultStatus.state === 'error'">
+        <p class="iw-field-error m-0" role="alert">{{ vault_failure_message }}</p>
+        <div v-if="vaultStatus.state === 'error'" class="flex justify-end">
+          <AppButton
+            :label="t('settings.credential_storage.reset_action')"
+            variant="destructive"
+            size="sm"
+            @click="reset_open = true"
+          />
+        </div>
+      </template>
 
       <template v-else-if="vaultStatus.state === 'uninitialized'">
         <FieldGroup

@@ -30,6 +30,7 @@ export {
   type DeferredRemoveLabels,
 } from "./use_assets_store.js";
 export {
+  IMPORTED_PROVIDER,
   useGalleryStore,
   type GalleryStatusFilter,
   type GalleryTimeFilter,

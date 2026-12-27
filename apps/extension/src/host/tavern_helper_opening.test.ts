@@ -115,6 +115,102 @@ describe("create_opening_host", () => {
     });
   });
 
+  it("leaves the trigger type, regex keys and unused keys of an entry it only switches off", async () => {
+    const vectorized = raw(1, "a", [/a{1,2}/u, "b"]);
+    (vectorized.strategy as Record<string, unknown>).type = "vectorized";
+    const constant = raw(2, "c", ["kept"]);
+    (constant.strategy as Record<string, unknown>).type = "constant";
+    const tavern = helper([vectorized, constant]);
+    const host = create_opening_host({ TavernHelper: tavern });
+
+    const entries = await host.read_entries("book");
+    await host.save_entries("book", {
+      upsert: entries.map((entry) => ({ ...entry, enabled: false })),
+      remove: [],
+    });
+
+    const [, written] = tavern.replaceWorldbook.mock.calls[0] as unknown as [string, unknown[]];
+    expect(written).toEqual([
+      { ...vectorized, enabled: false },
+      { ...constant, enabled: false },
+    ]);
+  });
+
+  it("copies an entry with its placement and recursion", async () => {
+    const source = {
+      ...raw(1, "a", ["a"]),
+      position: { type: "at_depth", role: "user", depth: 2, order: 10 },
+      recursion: { prevent_outgoing: true },
+    };
+    const tavern = helper([source]);
+    const host = create_opening_host({ TavernHelper: tavern });
+    const [entry] = await host.read_entries("book");
+    if (entry === undefined) {
+      throw new Error("no entry");
+    }
+    const { uid, ...fields } = entry;
+
+    await host.save_entries("book", {
+      upsert: [{ ...fields, copy_of: uid, name: "a copy", order: 15 }],
+      remove: [],
+    });
+
+    const [, written] = tavern.replaceWorldbook.mock.calls[0] as unknown as [string, unknown[]];
+    expect(written[0]).toBe(source);
+    expect(written[1]).not.toHaveProperty("uid");
+    expect(written[1]).toMatchObject({
+      name: "a copy",
+      position: { type: "at_depth", role: "user", depth: 2, order: 15 },
+      recursion: { prevent_outgoing: true },
+    });
+  });
+
+  it("keeps both changes of two saves that overlap", async () => {
+    let stored = [raw(1, "a", ["a"]), raw(2, "b", ["b"])];
+    const tavern = {
+      ...helper([]),
+      getWorldbook: () => Promise.resolve(stored),
+      replaceWorldbook: async (_book: string, next: Record<string, unknown>[]) => {
+        await Promise.resolve();
+        stored = next;
+      },
+    };
+    const host = create_opening_host({ TavernHelper: tavern });
+
+    await Promise.all([
+      host.save_entries("book", { upsert: [], remove: [1] }),
+      host.save_entries("book", { upsert: [], remove: [2] }),
+    ]);
+
+    expect(stored).toEqual([]);
+  });
+
+  it("rejects when the host did not delete the book, or an entry to change is gone", async () => {
+    const tavern = helper([]);
+    tavern.deleteWorldbook.mockResolvedValue(false);
+    const host = create_opening_host({ TavernHelper: tavern });
+
+    await expect(host.delete_worldbook("book")).rejects.toMatchObject({
+      code: "host_write_failed",
+    });
+    await expect(host.rename_worldbook("book", "other")).rejects.toMatchObject({
+      code: "host_write_failed",
+    });
+    const gone = {
+      uid: 9,
+      name: "x",
+      enabled: true,
+      constant: false,
+      keys: [],
+      content: "",
+      order: 1,
+    };
+    await expect(host.save_entries("book", { upsert: [gone], remove: [] })).rejects.toMatchObject({
+      code: "entry_missing",
+    });
+    expect(tavern.replaceWorldbook).not.toHaveBeenCalled();
+  });
+
   it("reads the open chat's character card with the books bound to it", () => {
     const tavern = {
       ...helper([]),

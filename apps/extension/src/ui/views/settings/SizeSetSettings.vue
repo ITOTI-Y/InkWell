@@ -6,7 +6,6 @@ import {
   type SizeSet,
 } from "@tavern-canvas/contracts";
 import { Copy, Plus, Trash2, X } from "lucide-vue-next";
-import { getActivePinia } from "pinia";
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -17,9 +16,9 @@ import AppSelect from "../../components/AppSelect.vue";
 import FieldGroup from "../../components/FieldGroup.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import { ACTIVE_CHAT_ID_KEY } from "../../contracts/portal_keys.js";
-import { useToastStore } from "../../stores/index.js";
+import { useSettingsStore, useToastStore } from "../../stores/index.js";
 import ImageSizeField from "./ImageSizeField.vue";
-import { FREE_PIXELS, ratio_label, SIZE_SET_CATALOG } from "./image_size.js";
+import { FREE_PIXELS, ratio_label, SIZE_SET_CATALOG, snap_size } from "./image_size.js";
 
 const props = defineProps<{
   readonly illustration: IllustrationSettings;
@@ -31,9 +30,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const active_chat_id = inject(ACTIVE_CHAT_ID_KEY, ref(null));
-const active_pinia = getActivePinia();
-const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
+const toast_store = useToastStore();
+const settings_store = useSettingsStore();
 
+const MAX_SETS = 20;
+const MAX_NAME_LENGTH = 60;
 const NONE = "none";
 const FOLLOW_DEFAULT = "default";
 const NEW_SET_SIZES: readonly ImageSize[] = [
@@ -99,12 +100,23 @@ const editing = computed(() => sets.value.find((set) => set.id === editing_id.va
 
 const name_draft = ref("");
 watch(
-  editing,
-  (set) => {
-    name_draft.value = set?.name ?? "";
+  [() => editing.value?.id, () => editing.value?.name],
+  ([, name]) => {
+    name_draft.value = name ?? "";
   },
   { immediate: true },
 );
+const name_error = computed(() => {
+  const name = name_draft.value.trim();
+  if (name === "") {
+    return t("errors.validation_required");
+  }
+  return name.length > MAX_NAME_LENGTH
+    ? t("settings.size_sets.name_too_long", { max: MAX_NAME_LENGTH })
+    : null;
+});
+
+const sets_full = computed(() => sets.value.length >= MAX_SETS);
 
 function save_sets(next: readonly SizeSet[], extra: Partial<IllustrationSettings> = {}): void {
   emit("update", { size_sets: [...next], ...extra });
@@ -117,13 +129,20 @@ function replace_editing(patch: Partial<SizeSet>): void {
   }
 }
 
+function copy_name(name: string): string {
+  const added_length = t("settings.size_sets.copy_name", { name: "" }).length;
+  return t("settings.size_sets.copy_name", {
+    name: name.slice(0, MAX_NAME_LENGTH - added_length),
+  });
+}
+
 function add_set(source: SizeSet | null): void {
   const set: SizeSet = {
     id: crypto.randomUUID(),
     name:
       source === null
         ? t("settings.size_sets.new_name", { n: sets.value.length + 1 })
-        : t("settings.size_sets.copy_name", { name: source.name }),
+        : copy_name(source.name),
     sizes: (source?.sizes ?? NEW_SET_SIZES).map((size) => ({ ...size })),
   };
   editing_id.value = set.id;
@@ -136,44 +155,65 @@ function remove_set(): void {
   if (current === null) {
     return;
   }
-  const prev_sets = sets.value.map((set) => ({
-    ...set,
-    sizes: set.sizes.map((size) => ({ ...size })),
-  }));
-  const prev_default = props.illustration.size_set_id;
-  const prev_by_chat = { ...props.illustration.size_set_by_chat };
+  const index = sets.value.indexOf(current);
+  const was_default = props.illustration.size_set_id === current.id;
+  const chat_ids = Object.entries(props.illustration.size_set_by_chat)
+    .filter(([, id]) => id === current.id)
+    .map(([chat_id]) => chat_id);
 
   save_sets(
     sets.value.filter((set) => set.id !== current.id),
     {
-      size_set_id:
-        props.illustration.size_set_id === current.id ? null : props.illustration.size_set_id,
+      size_set_id: was_default ? null : props.illustration.size_set_id,
       size_set_by_chat: Object.fromEntries(
         Object.entries(props.illustration.size_set_by_chat).filter(([, id]) => id !== current.id),
       ),
     },
   );
 
-  toast_store?.push({
+  toast_store.push({
     title: t("settings.size_sets.deleted_toast", { name: current.name }),
     tone: "warning",
     duration_ms: 8000,
     action: {
       label: t("app.deletion.undo"),
       on_click: () => {
-        editing_id.value = current.id;
-        save_sets(prev_sets, {
-          size_set_id: prev_default,
-          size_set_by_chat: prev_by_chat,
-        });
+        restore_set(current, index, was_default, chat_ids);
       },
     },
   });
 }
 
+/** Puts the set back into the stored settings, which may have changed since, even after this view closed. */
+function restore_set(
+  set: SizeSet,
+  index: number,
+  was_default: boolean,
+  chat_ids: readonly string[],
+): void {
+  const stored = settings_store.settings?.illustration;
+  if (stored === undefined) {
+    return;
+  }
+  if (stored.size_sets.length >= MAX_SETS) {
+    toast_store.error(t("settings.size_sets.limit_reached", { max: MAX_SETS }));
+    return;
+  }
+  const by_chat = {
+    ...Object.fromEntries(chat_ids.map((chat_id) => [chat_id, set.id])),
+    ...stored.size_set_by_chat,
+  };
+  editing_id.value = set.id;
+  void settings_store.update_illustration({
+    size_sets: stored.size_sets.toSpliced(index, 0, set),
+    size_set_id: stored.size_set_id ?? (was_default ? set.id : null),
+    size_set_by_chat: Object.fromEntries(Object.entries(by_chat).slice(-MAX_CHAT_SIZE_SETS)),
+  });
+}
+
 function save_name(): void {
   const name = name_draft.value.trim();
-  if (name !== "" && name !== editing.value?.name) {
+  if (name_error.value === null && name !== editing.value?.name) {
     replace_editing({ name });
   }
 }
@@ -215,11 +255,13 @@ function toggle_size(size: ImageSize, chosen: boolean): void {
 }
 
 const custom_size = ref<ImageSize>({ width: 1344, height: 768 });
+const snapped_custom = computed(() => snap_size(custom_size.value));
 const custom_is_free = computed(
-  () => custom_size.value.width * custom_size.value.height <= FREE_PIXELS,
+  () => snapped_custom.value.width * snapped_custom.value.height <= FREE_PIXELS,
 );
 
 function add_custom(): void {
+  custom_size.value = snapped_custom.value;
   if (!is_chosen(custom_size.value)) {
     toggle_size(custom_size.value, true);
   }
@@ -238,9 +280,14 @@ function add_custom(): void {
         :icon="Plus"
         variant="primary"
         size="sm"
+        :disabled="sets_full"
         @click="add_set(null)"
       />
     </template>
+
+    <p v-if="sets_full" class="iw-hint m-0">
+      {{ t("settings.size_sets.limit_reached", { max: MAX_SETS }) }}
+    </p>
 
     <div class="rounded-xl border border-[var(--iw-hairline)] bg-[var(--iw-sunken)] p-4">
       <div class="iw-grid-2">
@@ -295,6 +342,7 @@ function add_custom(): void {
           :icon="Copy"
           variant="soft"
           size="sm"
+          :disabled="sets_full"
           @click="add_set(editing)"
         />
         <AppButton
@@ -321,9 +369,11 @@ function add_custom(): void {
           <AppInput
             id="iw-size-set-name-input"
             v-model="name_draft"
+            :invalid="name_error !== null"
             data-testid="size-set-name-input"
             @blur="save_name"
           />
+          <p v-if="name_error" class="iw-field-error m-0" role="alert">{{ name_error }}</p>
         </div>
 
         <fieldset
@@ -388,7 +438,7 @@ function add_custom(): void {
             class="iw-badge iw-badge--pill iw-mono"
             :class="custom_is_free ? 'iw-badge--success' : 'iw-badge--warning'"
           >
-            {{ ratio_label(custom_size) }} ·
+            {{ ratio_label(snapped_custom) }} ·
             {{
               custom_is_free
                 ? t("settings.size_sets.free_badge")
@@ -398,6 +448,20 @@ function add_custom(): void {
         </div>
 
         <ImageSizeField v-model="custom_size" />
+        <p
+          v-if="
+            snapped_custom.width !== custom_size.width ||
+            snapped_custom.height !== custom_size.height
+          "
+          class="iw-hint m-0"
+        >
+          {{
+            t("settings.size_sets.custom_snapped", {
+              width: snapped_custom.width,
+              height: snapped_custom.height,
+            })
+          }}
+        </p>
 
         <div class="flex justify-end">
           <AppButton
@@ -405,7 +469,8 @@ function add_custom(): void {
             :icon="Plus"
             variant="soft"
             size="sm"
-            :disabled="is_chosen(custom_size) || editing.sizes.length >= 16"
+            data-testid="size-set-add-custom"
+            :disabled="is_chosen(snapped_custom) || editing.sizes.length >= 16"
             @click="add_custom"
           />
         </div>

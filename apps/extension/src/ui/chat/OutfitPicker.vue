@@ -44,9 +44,9 @@ const active_outfit_label = computed(() => {
 
 const conditions_draft = ref("");
 watch(
-  () => props.wearing.conditions,
+  () => join_tags(props.wearing.conditions),
   (conditions) => {
-    conditions_draft.value = join_tags(conditions);
+    conditions_draft.value = conditions;
   },
   { immediate: true },
 );

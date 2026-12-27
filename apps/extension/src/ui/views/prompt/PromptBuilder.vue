@@ -25,7 +25,7 @@ const { t } = useI18n();
           <PromptCodeEditor
             :id="fieldId"
             :model-value="props.fixedPositivePrompt"
-            :label="t('prompt.fixed_prompts.positive_label')"
+            :aria-label="t('prompt.fixed_prompts.positive_label')"
             :placeholder="t('prompt.fixed_prompts.positive_placeholder')"
             :source-label="t('assets.source_mode')"
             :chips-label="t('assets.chips_mode')"
@@ -42,7 +42,7 @@ const { t } = useI18n();
           <PromptCodeEditor
             :id="fieldId"
             :model-value="props.fixedNegativePrompt"
-            :label="t('prompt.fixed_prompts.negative_label')"
+            :aria-label="t('prompt.fixed_prompts.negative_label')"
             :placeholder="t('prompt.fixed_prompts.negative_placeholder')"
             :source-label="t('assets.source_mode')"
             :chips-label="t('assets.chips_mode')"

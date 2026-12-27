@@ -59,10 +59,12 @@ import {
   as_record,
   DomainEventEmitter,
   read_array,
+  read_optional_string,
   read_payload,
   read_string,
   to_json_value,
 } from "./_records.js";
+import { CodedError } from "../../modules/failure.js";
 
 /** A key name only, never credential material: plaintext never reaches IndexedDB (`assert_safe_provider_payload`). */
 export const VAULT_KEY_FIELD = "vault_key";
@@ -119,7 +121,10 @@ function comfyui_get(base_url: string, fetch_: ProviderFetch | undefined): Comfy
       signal: AbortSignal.timeout(INSPECTION_TIMEOUT_MS),
     });
     if (response.status !== 200) {
-      throw new Error(`ComfyUI answered ${route} with status ${response.status.toString()}`);
+      throw new CodedError(
+        "provider_unavailable",
+        `ComfyUI answered ${route} with status ${response.status.toString()}`,
+      );
     }
     return JSON.parse(new TextDecoder().decode(response.body)) as unknown;
   };
@@ -460,11 +465,6 @@ export function create_profiles_capability(deps: ProfilesCapabilityDeps): Profil
       const source_payload = { ...read_payload(source) };
       // Credentials are bound per profile id; the clone starts without referencing the source's secret.
       Reflect.deleteProperty(source_payload, VAULT_KEY_FIELD);
-      const source_name = read_string(source_payload, "display_name", source.id);
-      const next_name =
-        display_name !== undefined && display_name.trim().length > 0
-          ? display_name.trim()
-          : `${source_name} (Copy)`;
       const record: ProviderProfile = {
         schema_version: 1,
         id,
@@ -475,7 +475,7 @@ export function create_profiles_capability(deps: ProfilesCapabilityDeps): Profil
         provider_id: source.provider_id,
         payload: to_json_value({
           ...source_payload,
-          display_name: next_name,
+          display_name: display_name.trim(),
         }),
       };
       await deps.repository.put(namespace, record);
@@ -709,6 +709,18 @@ export function create_profiles_capability(deps: ProfilesCapabilityDeps): Profil
         }
       }
       return { status: "success", latency_ms: Date.now() - started_at };
+    },
+    async load_novelai_account(profile_id) {
+      const vault_key = read_optional_string(read_payload(await read(profile_id)), VAULT_KEY_FIELD);
+      if (vault_key === null) {
+        throw new CodedError("novelai_token_missing", "The NovelAI profile has no stored token");
+      }
+      const transport = direct_cloud_transport("novelai", vault_key);
+      if (transport === null) {
+        throw new CodedError("keys_unreadable", "This host cannot reveal stored credentials");
+      }
+      const { fetch_novelai_account } = await import("@tavern-canvas/providers/adapters");
+      return fetch_novelai_account(transport, AbortSignal.timeout(INSPECTION_TIMEOUT_MS));
     },
     async list_provider_models(profile_id): Promise<ProviderModelCatalog> {
       const record = await read(profile_id);

@@ -10,7 +10,7 @@ import {
   Upload,
   Workflow as WorkflowIcon,
 } from "lucide-vue-next";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { ServerWorkflow } from "../../../modules/comfyui/server_workflows.js";
@@ -55,8 +55,10 @@ import {
 } from "../../components/layout/index.js";
 import type { AssetRecordSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import type { AssetFieldSpec } from "./asset_field_schema.js";
-import { try_toast_store } from "./store_helpers.js";
+import { report_failure, try_toast_store } from "./store_helpers.js";
+import SaveStateBadge from "./SaveStateBadge.vue";
 import { use_asset_category_panel } from "./use_asset_category_panel.js";
 import { workflow_target_label } from "./workflow_target_label.js";
 
@@ -72,7 +74,6 @@ const search_query = ref("");
 const checked = reactive(new Set<Uuid>());
 const file_input = ref<HTMLInputElement | null>(null);
 const EMPTY_MAPPING: WorkflowMapping = { inputs: {}, output_node_ids: [] };
-const mapping = ref<WorkflowMapping>(EMPTY_MAPPING);
 
 const UNMAPPED = "unmapped";
 const CHOICE_SEPARATOR = "\n";
@@ -95,10 +96,32 @@ const panel = use_asset_category_panel(
   [NODE_MAP_FIELD, "character_prompt_mode"],
 );
 
-function open_create(): void {
-  panel.open_create();
-  panel.values.character_prompt_mode = "sentence";
-  mapping.value = EMPTY_MAPPING;
+/** The mapping in the form, or the detected one when it holds none for this workflow. */
+const mapping = computed<WorkflowMapping>(() => {
+  try {
+    return read_mapped_workflow(panel.values).mapping;
+  } catch {
+    return EMPTY_MAPPING;
+  }
+});
+
+function set_mapping(next: WorkflowMapping): void {
+  panel.values[NODE_MAP_FIELD] = JSON.stringify(next);
+}
+
+function create_new(): void {
+  panel.guard(() => {
+    panel.open_create({ character_prompt_mode: "sentence" });
+  });
+}
+
+/** Opens a new item holding this workflow, unsaved. */
+function open_import(file_name: string, text: string): void {
+  panel.guard(() => {
+    panel.open_create({ character_prompt_mode: "sentence" });
+    panel.name.value = file_name.replace(/\.json$/iu, "");
+    panel.values[WORKFLOW_JSON_FIELD] = text;
+  });
 }
 
 function payload_text(record: AssetRecordSummary, key: string): string {
@@ -118,15 +141,7 @@ const filtered_records = computed(() => {
   );
 });
 
-watch(
-  filtered_records,
-  (list) => {
-    if (!panel.dialog_open.value && list[0] !== undefined) {
-      panel.open_edit(list[0], false);
-    }
-  },
-  { immediate: true },
-);
+panel.follow_list(() => filtered_records.value);
 
 const rail_items = computed<readonly CrudRailItem[]>(() =>
   filtered_records.value.map((record, index) => {
@@ -145,7 +160,7 @@ const rail_items = computed<readonly CrudRailItem[]>(() =>
 );
 
 const checked_ids = computed<readonly Uuid[]>(() =>
-  props.records.filter((record) => checked.has(record.id)).map((record) => record.id),
+  filtered_records.value.filter((record) => checked.has(record.id)).map((record) => record.id),
 );
 
 const select_all_state = computed<boolean | "indeterminate">(() => {
@@ -175,7 +190,7 @@ function toggle_select_all(): void {
 function select_by_id(id: string): void {
   const found = filtered_records.value.find((record) => record.id === id);
   if (found !== undefined) {
-    panel.open_edit(found, true);
+    panel.select(found);
   }
 }
 
@@ -192,7 +207,7 @@ function handle_move(id: string, direction: "up" | "down"): void {
     return;
   }
   ordered.splice(target, 0, moved);
-  panel.reorder(ordered.map((record) => record.id));
+  void report_failure(t, () => panel.reorder(ordered.map((record) => record.id)));
 }
 
 function pick_random(): void {
@@ -202,7 +217,7 @@ function pick_random(): void {
   }
   const chosen = list[Math.floor(Math.random() * list.length)];
   if (chosen !== undefined) {
-    panel.random_select(chosen);
+    panel.select(chosen);
   }
 }
 
@@ -212,18 +227,18 @@ function workflow_json(): string {
 }
 
 const parsed = computed<
-  | { readonly workflow: Workflow; readonly error: null }
-  | { readonly workflow: null; readonly error: string }
+  | { readonly workflow: Workflow; readonly problem: null }
+  | { readonly workflow: null; readonly problem: "empty" | "not_json" | "not_api_format" }
 >(() => {
+  if (workflow_json().trim() === "") {
+    return { workflow: null, problem: "empty" };
+  }
   try {
-    return { workflow: parse_workflow(workflow_json()), error: null };
+    return { workflow: parse_workflow(workflow_json()), problem: null };
   } catch (error) {
     return {
       workflow: null,
-      error:
-        error instanceof WorkflowFormatError && error.reason === "not_api_format"
-          ? t("assets.workflow.format_not_api")
-          : t("assets.workflow.format_not_json"),
+      problem: error instanceof WorkflowFormatError ? error.reason : "not_json",
     };
   }
 });
@@ -270,18 +285,14 @@ const lora_model_value = computed(() => {
   return lora_model_options.value.some((option) => option.value === value) ? value : UNMAPPED;
 });
 
-function sync_mapping_value(): void {
-  panel.values[NODE_MAP_FIELD] = JSON.stringify(mapping.value);
-}
-
 function set_lora_model(value: string): void {
   const [node_id, property] = value.split(CHOICE_SEPARATOR);
   const { lora_model: _previous, ...rest } = mapping.value;
-  mapping.value =
+  set_mapping(
     value === UNMAPPED || node_id === undefined || property === undefined
       ? rest
-      : { ...rest, lora_model: { node_id, property } };
-  sync_mapping_value();
+      : { ...rest, lora_model: { node_id, property } },
+  );
 }
 
 function target_value(target: WorkflowTarget): string {
@@ -299,8 +310,7 @@ function set_target(target: WorkflowTarget, value: string): void {
   } else {
     inputs[target] = { node_id, property };
   }
-  mapping.value = { ...mapping.value, inputs };
-  sync_mapping_value();
+  set_mapping({ ...mapping.value, inputs });
 }
 
 const output_value = computed(() => {
@@ -309,8 +319,7 @@ const output_value = computed(() => {
 });
 
 function set_output(value: string): void {
-  mapping.value = { ...mapping.value, output_node_ids: value === UNMAPPED ? [] : [value] };
-  sync_mapping_value();
+  set_mapping({ ...mapping.value, output_node_ids: value === UNMAPPED ? [] : [value] });
 }
 
 const missing_labels = computed(() =>
@@ -326,39 +335,9 @@ const character_prompt_mode = computed<"sentence" | "tags">(() =>
   panel.values.character_prompt_mode === "tags" ? "tags" : "sentence",
 );
 
-watch(
-  () => panel.editing_record.value,
-  (record) => {
-    if (!record) {
-      mapping.value = EMPTY_MAPPING;
-      return;
-    }
-    try {
-      mapping.value = read_mapped_workflow(record.payload).mapping;
-    } catch {
-      mapping.value = EMPTY_MAPPING;
-    }
-  },
-  { immediate: true },
-);
-
 function detect_mapping(): void {
-  mapping.value =
-    parsed.value.workflow === null ? EMPTY_MAPPING : detect_workflow_mapping(parsed.value.workflow);
-  sync_mapping_value();
-}
-
-function discard_workflow(): void {
-  panel.discard();
-  const record = panel.editing_record.value;
-  if (!record) {
-    mapping.value = EMPTY_MAPPING;
-    return;
-  }
-  try {
-    mapping.value = read_mapped_workflow(record.payload).mapping;
-  } catch {
-    mapping.value = EMPTY_MAPPING;
+  if (parsed.value.workflow !== null) {
+    set_mapping(detect_workflow_mapping(parsed.value.workflow));
   }
 }
 
@@ -373,12 +352,9 @@ async function handle_file_selected(event: Event): Promise<void> {
   if (!file) {
     return;
   }
-  const text = await file.text();
-  panel.open_create();
-  panel.name.value = file.name.replace(/\.json$/iu, "");
-  panel.values[WORKFLOW_JSON_FIELD] = text;
-  panel.values.character_prompt_mode = "sentence";
-  detect_mapping();
+  await report_failure(t, async () => {
+    open_import(file.name, await file.text());
+  });
 }
 
 /* ---------- Workflows saved on the ComfyUI server ---------- */
@@ -389,22 +365,27 @@ const server_workflows = ref<readonly ServerWorkflow[]>([]);
 const server_loading = ref(false);
 const server_error = ref<string | null>(null);
 const server_options = ref<readonly SelectOption[]>([]);
+const importing_path = ref<string | null>(null);
 
 async function load_server_workflows(): Promise<void> {
   server_workflows.value = [];
   server_error.value = null;
+  importing_path.value = null;
   const url = server_url.value;
   if (url === undefined) {
     return;
   }
   server_loading.value = true;
+  let found: readonly ServerWorkflow[] = [];
+  let failure: string | null = null;
   try {
-    server_workflows.value = await props.controller.list_comfyui_workflows(url);
+    found = await props.controller.list_comfyui_workflows(url);
   } catch (error) {
-    server_error.value = t("assets.workflow.server_failed", {
-      reason: error instanceof Error ? error.message : String(error),
-    });
-  } finally {
+    failure = t("assets.workflow.server_failed", { reason: error_label(t, error) });
+  }
+  if (server_url.value === url) {
+    server_workflows.value = found;
+    server_error.value = failure;
     server_loading.value = false;
   }
 }
@@ -443,18 +424,20 @@ async function import_server_workflow(path: string): Promise<void> {
   if (url === undefined) {
     return;
   }
+  const still_wanted = (): boolean => server_open.value && importing_path.value === path;
+  importing_path.value = path;
+  server_error.value = null;
   try {
     const text = await props.controller.read_comfyui_workflow(url, path);
-    server_open.value = false;
-    panel.open_create();
-    panel.name.value = (path.split("/").at(-1) ?? path).replace(/\.json$/iu, "");
-    panel.values[WORKFLOW_JSON_FIELD] = text;
-    panel.values.character_prompt_mode = "sentence";
-    detect_mapping();
+    if (still_wanted()) {
+      server_open.value = false;
+      open_import(path.split("/").at(-1) ?? path, text);
+    }
   } catch (error) {
-    server_error.value = t("assets.workflow.server_failed", {
-      reason: error instanceof Error ? error.message : String(error),
-    });
+    if (still_wanted()) {
+      server_error.value = t("assets.workflow.server_failed", { reason: error_label(t, error) });
+      importing_path.value = null;
+    }
   }
 }
 
@@ -462,7 +445,7 @@ async function save_workflow(): Promise<void> {
   if (parsed.value.workflow === null) {
     return;
   }
-  panel.values[NODE_MAP_FIELD] = JSON.stringify(mapping.value);
+  set_mapping(mapping.value);
   panel.values.character_prompt_mode = character_prompt_mode.value;
   const ok = await panel.save();
   if (ok) {
@@ -479,14 +462,22 @@ async function batch_delete(): Promise<void> {
   await panel.remove_many(ids);
 }
 
-async function handle_duplicate(): Promise<void> {
-  if (panel.editing_record.value === null) {
+function handle_duplicate(): void {
+  const record = panel.editing_record.value;
+  if (record === null) {
     return;
   }
-  const copy = await panel.duplicate(panel.editing_record.value);
-  if (copy !== null) {
-    try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
-  }
+  panel.guard(() => {
+    void report_failure(t, async () => {
+      const copy = await panel.duplicate(
+        record,
+        t("common.labels.copy_name", { name: record.display_name }),
+      );
+      if (copy !== null) {
+        try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
+      }
+    });
+  });
 }
 
 async function handle_delete_current(): Promise<void> {
@@ -498,7 +489,7 @@ async function handle_delete_current(): Promise<void> {
 }
 
 const editor_title = computed(
-  () => panel.editing_record.value?.display_name ?? t("assets.workflow.edit_action"),
+  () => panel.editing_record.value?.display_name ?? t("assets.workflow.new_action"),
 );
 </script>
 
@@ -530,15 +521,15 @@ const editor_title = computed(
         :search-query="search_query"
         :search-placeholder="t('common.actions.search')"
         :new-label="t('assets.workflow.new_action')"
-        :empty-text="t('assets.workflow.empty_title')"
-        :move-up-label="t('assets.move_up_action')"
-        :move-down-label="t('assets.move_down_action')"
+        :empty-text="
+          records.length === 0 ? t('assets.workflow.empty_title') : t('common.labels.no_match')
+        "
         selectable
         searchable
         reorderable
         @update:search-query="(val) => (search_query = val)"
         @select="select_by_id"
-        @create="open_create"
+        @create="create_new"
         @toggle-check="toggle_check"
         @move="handle_move"
       >
@@ -602,21 +593,14 @@ const editor_title = computed(
       </CrudRail>
     </template>
 
-    <template #drawer-actions>
-      <span
-        class="iw-badge iw-badge--pill"
-        :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-      >
-        {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-      </span>
-    </template>
-
     <div class="iw-main-inner">
       <StateSurface
         v-if="!panel.dialog_open.value"
         :status="loading ? 'loading' : 'empty'"
-        :empty-title="t('assets.workflow.empty_title')"
-        :empty-message="t('assets.workflow.empty_description')"
+        :empty-title="
+          records.length === 0 ? t('assets.workflow.empty_title') : t('common.labels.no_match')
+        "
+        :empty-message="records.length === 0 ? t('assets.workflow.empty_description') : ''"
         min-height="220px"
       >
         <template #action>
@@ -645,11 +629,12 @@ const editor_title = computed(
         <PageHeader :title="editor_title" :subtitle="t('assets.workflow.mapping_hint')">
           <template #badges>
             <span
+              v-if="parsed.problem !== 'empty'"
               class="iw-badge iw-badge--pill"
-              :class="parsed.error === null ? 'iw-badge--success' : 'iw-badge--error'"
+              :class="parsed.problem === null ? 'iw-badge--success' : 'iw-badge--error'"
             >
               {{
-                parsed.error === null
+                parsed.problem === null
                   ? t("assets.workflow.format_api")
                   : t("assets.workflow.format_unreadable")
               }}
@@ -661,7 +646,7 @@ const editor_title = computed(
               :label="t('assets.duplicate_action')"
               :icon="Copy"
               size="sm"
-              @click="() => void handle_duplicate()"
+              @click="handle_duplicate"
             />
             <AppButton
               v-if="panel.editing_record.value !== null"
@@ -717,17 +702,18 @@ const editor_title = computed(
             </template>
 
             <JsonCodeEditor
+              :key="panel.record_id.value"
               :model-value="workflow_json()"
-              :label="t('assets.workflow.json_label')"
+              :aria-label="t('assets.workflow.json_label')"
               :format-label="t('assets.workflow.format_action')"
-              :valid-label="t('assets.workflow.format_api')"
+              :valid-label="parsed.workflow === null ? 'JSON' : t('assets.workflow.format_api')"
               :invalid-label="t('assets.workflow.format_not_json')"
               tall
               @update:model-value="(val) => (panel.values[WORKFLOW_JSON_FIELD] = val)"
             />
 
-            <p v-if="parsed.error !== null" class="iw-field-error m-0" role="alert">
-              {{ parsed.error }}
+            <p v-if="parsed.problem === 'not_api_format'" class="iw-field-error m-0" role="alert">
+              {{ t("assets.workflow.format_not_api") }}
             </p>
           </SectionCard>
 
@@ -751,9 +737,6 @@ const editor_title = computed(
                             >*</span
                           >
                         </div>
-                        <div class="iw-mono text-[11px] text-[var(--iw-text-muted)]">
-                          {{ target }}
-                        </div>
                       </td>
                       <td>
                         <AppSelect
@@ -771,9 +754,6 @@ const editor_title = computed(
                       <td>
                         <div class="font-medium text-[var(--iw-text)]">
                           {{ workflow_target_label(t, "lora_model") }}
-                        </div>
-                        <div class="iw-mono text-[11px] text-[var(--iw-text-muted)]">
-                          lora_model
                         </div>
                       </td>
                       <td>
@@ -794,7 +774,6 @@ const editor_title = computed(
                           {{ workflow_target_label(t, "output") }}
                           <span class="text-[var(--iw-accent-text)]">*</span>
                         </div>
-                        <div class="iw-mono text-[11px] text-[var(--iw-text-muted)]">output</div>
                       </td>
                       <td>
                         <AppSelect
@@ -823,7 +802,7 @@ const editor_title = computed(
             </template>
 
             <div v-else class="iw-empty py-6 px-4">
-              <span>{{ parsed.error }}</span>
+              <span>{{ t("assets.workflow.empty_description") }}</span>
             </div>
           </SectionCard>
         </div>
@@ -832,14 +811,9 @@ const editor_title = computed(
 
     <template v-if="panel.dialog_open.value" #dock>
       <div class="iw-row">
-        <span
-          class="iw-badge iw-badge--pill"
-          :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-        >
-          {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-        </span>
+        <SaveStateBadge :state="panel.save_state.value" />
         <span v-if="panel.save_error.value" class="iw-field-error" role="alert">
-          {{ panel.save_error.value }}
+          {{ error_label(t, panel.save_error.value) }}
         </span>
       </div>
       <div class="iw-row">
@@ -848,7 +822,7 @@ const editor_title = computed(
           variant="ghost"
           size="sm"
           :disabled="!panel.is_dirty.value && panel.editing_record.value !== null"
-          @click="discard_workflow"
+          @click="panel.discard"
         />
         <AppButton
           :label="t('common.actions.save')"
@@ -885,13 +859,13 @@ const editor_title = computed(
       <p v-if="server_loading" class="iw-hint m-0" role="status">
         {{ t("assets.workflow.server_loading") }}
       </p>
-      <p v-else-if="server_error !== null" class="iw-field-error m-0" role="alert">
+      <p v-if="server_error !== null" class="iw-field-error m-0" role="alert">
         {{ server_error }}
       </p>
-      <p v-else-if="server_workflows.length === 0" class="iw-hint m-0">
+      <p v-else-if="!server_loading && server_workflows.length === 0" class="iw-hint m-0">
         {{ t("assets.workflow.server_empty") }}
       </p>
-      <ul v-else class="iw-stack iw-stack--xs list-none p-0 m-0">
+      <ul v-if="server_workflows.length > 0" class="iw-stack iw-stack--xs list-none p-0 m-0">
         <li
           v-for="item in server_workflows"
           :key="item.path"
@@ -905,7 +879,8 @@ const editor_title = computed(
             :label="t('assets.workflow.server_import')"
             variant="primary"
             size="sm"
-            :disabled="item.format === 'unreadable'"
+            :disabled="item.format === 'unreadable' || importing_path !== null"
+            :pending="importing_path === item.path"
             @click="() => void import_server_workflow(item.path)"
           />
         </li>

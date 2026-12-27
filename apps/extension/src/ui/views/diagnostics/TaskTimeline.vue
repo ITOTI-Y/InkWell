@@ -9,7 +9,7 @@ import VirtualList from "../../components/VirtualList.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import type { TaskTimelineEntry } from "../../contracts/ui_capabilities.js";
 import { provider_type_label } from "../settings/provider_labels.js";
-import { entry_label, module_label } from "./timeline_labels.js";
+import { entry_label, entry_outcome, module_label } from "./timeline_labels.js";
 
 const props = defineProps<{
   readonly entries: readonly TaskTimelineEntry[];
@@ -42,10 +42,7 @@ const module_options = computed(() => {
 
 const filtered_entries = computed(() =>
   props.entries.filter((entry) => {
-    if (status_filter.value === "error" && entry.error_code === null) {
-      return false;
-    }
-    if (status_filter.value === "success" && entry.error_code !== null) {
+    if (status_filter.value !== ALL && entry_outcome(entry) !== status_filter.value) {
       return false;
     }
     if (module_filter.value !== ALL && entry.module_id !== module_filter.value) {
@@ -106,7 +103,11 @@ function occurred_at_label(iso: string): string {
 
     <StateSurface
       :status="status"
-      :empty-message="t('diagnostics.task_timeline.empty_description')"
+      :empty-message="
+        entries.length > 0
+          ? t('common.labels.no_match')
+          : t('diagnostics.task_timeline.empty_description')
+      "
       min-height="80px"
     >
       <div
@@ -142,7 +143,11 @@ function occurred_at_label(iso: string): string {
               </span>
               <span
                 class="line-clamp-2 leading-4"
-                :class="item.error_code ? 'text-[var(--iw-error)]' : 'text-[var(--iw-text)]'"
+                :class="
+                  entry_outcome(item) === 'error'
+                    ? 'text-[var(--iw-error)]'
+                    : 'text-[var(--iw-text)]'
+                "
                 :title="code_title(item)"
                 >{{ entry_label(t, item) }}</span
               >

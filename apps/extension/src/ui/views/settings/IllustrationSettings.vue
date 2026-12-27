@@ -11,7 +11,7 @@ import {
 } from "@tavern-canvas/contracts";
 import { ArrowRight, Check, RotateCcw } from "lucide-vue-next";
 import { getActivePinia } from "pinia";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import {
@@ -36,7 +36,8 @@ import PromptCodeEditor from "../../components/editors/PromptCodeEditor.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import type { PromptPresetSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
-import { useToastStore } from "../../stores/index.js";
+import { error_label } from "../../error_label.js";
+import { useSettingsStore, useToastStore } from "../../stores/index.js";
 import SizeSetSettings from "./SizeSetSettings.vue";
 
 const props = defineProps<{
@@ -48,6 +49,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const active_pinia = getActivePinia();
 const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
+const settings_store = useSettingsStore();
 
 const CURRENT_PRESET = "in_use";
 const NO_PROMPT_PRESET = "none";
@@ -56,27 +58,23 @@ const illustration = computed(() => props.settings?.illustration ?? null);
 const world_info_overrides = computed(() => props.settings?.world_info_overrides ?? null);
 
 function update(partial: Partial<TavernCanvasSettings>): void {
-  void props.controller.update_settings(partial);
+  void settings_store.update(partial);
 }
 
 function update_illustration(partial: Partial<IllustrationSettings>): void {
-  const current = illustration.value;
-  if (current !== null) {
-    update({ illustration: { ...current, ...partial } });
-  }
+  void settings_store.update_illustration(partial);
 }
 
 function update_world_info_overrides(partial: Partial<WorldInfoOverrides>): void {
-  const current = world_info_overrides.value;
-  if (current !== null) {
-    update({ world_info_overrides: { ...current, ...partial } });
-  }
+  void settings_store.update_world_info_overrides(partial);
 }
 
 const strip = computed(() => illustration.value?.strip ?? DEFAULT_STRIP_SETTINGS);
 
 function update_strip(partial: Partial<StripSettings>): void {
-  update_illustration({ strip: { ...strip.value, ...partial } });
+  void settings_store.update(({ illustration: current }) => ({
+    illustration: { ...current, strip: { ...current.strip, ...partial } },
+  }));
 }
 
 const strip_style_options = computed(() => [
@@ -94,35 +92,85 @@ const analysis_guidance_draft = ref("");
 const wardrobe_guidance_draft = ref("");
 const ref_composition_draft = ref("");
 const outfit_composition_draft = ref("");
+const strip_style_draft = ref("");
+const strip_no_text_draft = ref("");
 
-watch(
-  illustration,
-  (current) => {
-    preset_name_draft.value =
-      current === null || current.preset_name === CURRENT_PRESET ? "" : current.preset_name;
-    wardrobe_model_draft.value = current?.wardrobe_model ?? "";
-    analysis_guidance_draft.value = current?.analysis_guidance ?? "";
-    wardrobe_guidance_draft.value = current?.wardrobe_guidance ?? "";
-    ref_composition_draft.value = current?.reference_composition_prompt ?? "";
-    outfit_composition_draft.value = current?.outfit_preview_composition_prompt ?? "";
-    if (current?.connection.kind === "proxy_preset") {
-      proxy_preset_draft.value = current.connection.proxy_preset;
-      proxy_model_draft.value = current.connection.model ?? "";
-    } else if (current?.connection.kind === "custom") {
-      custom_url_draft.value = current.connection.api_url;
-      custom_model_draft.value = current.connection.model;
-    }
-  },
-  { immediate: true },
+/** Follows one stored value, so saving another setting leaves text that is still being typed alone. */
+function follow_stored(draft: Ref<string>, stored: () => string | undefined): void {
+  watch(
+    stored,
+    (value) => {
+      if (value !== undefined) {
+        draft.value = value;
+      }
+    },
+    { immediate: true },
+  );
+}
+
+const stored_proxy = computed(() => {
+  const connection = illustration.value?.connection;
+  return connection?.kind === "proxy_preset" ? connection : null;
+});
+const stored_custom = computed(() => {
+  const connection = illustration.value?.connection;
+  return connection?.kind === "custom" ? connection : null;
+});
+
+follow_stored(preset_name_draft, () => {
+  const name = illustration.value?.preset_name;
+  return name === CURRENT_PRESET ? "" : name;
+});
+follow_stored(wardrobe_model_draft, () =>
+  illustration.value === null ? undefined : (illustration.value.wardrobe_model ?? ""),
 );
+follow_stored(analysis_guidance_draft, () => illustration.value?.analysis_guidance);
+follow_stored(wardrobe_guidance_draft, () => illustration.value?.wardrobe_guidance);
+follow_stored(ref_composition_draft, () => illustration.value?.reference_composition_prompt);
+follow_stored(
+  outfit_composition_draft,
+  () => illustration.value?.outfit_preview_composition_prompt,
+);
+follow_stored(strip_style_draft, () => strip.value.style_tags);
+follow_stored(strip_no_text_draft, () => strip.value.no_text_tags);
+follow_stored(proxy_preset_draft, () => stored_proxy.value?.proxy_preset);
+follow_stored(proxy_model_draft, () =>
+  stored_proxy.value === null ? undefined : (stored_proxy.value.model ?? ""),
+);
+follow_stored(custom_url_draft, () => stored_custom.value?.api_url);
+follow_stored(custom_model_draft, () => stored_custom.value?.model);
 
-function save_wardrobe_model(): void {
-  update_illustration({ wardrobe_model: wardrobe_model_draft.value.trim() || null });
+type TextField =
+  | "preset_name"
+  | "wardrobe_model"
+  | "analysis_guidance"
+  | "wardrobe_guidance"
+  | "reference_composition_prompt"
+  | "outfit_preview_composition_prompt";
+
+function save_text(field: TextField, text: string): void {
+  const trimmed = text.trim();
+  const value =
+    field === "wardrobe_model"
+      ? trimmed || null
+      : field === "preset_name"
+        ? trimmed || CURRENT_PRESET
+        : trimmed;
+  if (value !== illustration.value?.[field]) {
+    update_illustration({ [field]: value });
+  }
 }
 
-function save_preset_name(): void {
-  update_illustration({ preset_name: preset_name_draft.value.trim() || CURRENT_PRESET });
+function save_strip_text(field: "style_tags" | "no_text_tags", text: string): void {
+  if (text !== strip.value[field]) {
+    update_strip({ [field]: text });
+  }
 }
+
+onBeforeUnmount(() => {
+  save_strip_text("style_tags", strip_style_draft.value);
+  save_strip_text("no_text_tags", strip_no_text_draft.value);
+});
 
 const connection_options = computed(() => [
   { value: "current", label: t("settings.illustration.connection_current") },
@@ -159,22 +207,32 @@ watch(
 );
 
 const custom_invalid = computed(
-  () =>
-    connection_kind.value === "custom" &&
-    custom_url_draft.value.trim() !== "" &&
-    custom_connection() === null,
+  () => connection_kind.value === "custom" && custom_connection() === null,
+);
+const proxy_invalid = computed(
+  () => connection_kind.value === "proxy_preset" && proxy_connection() === null,
 );
 
-function save_custom_connection(): void {
-  const connection = custom_connection();
-  if (connection !== null) {
-    update_illustration({ connection });
+function same_connection(left: AnalysisConnection, right: AnalysisConnection): boolean {
+  switch (left.kind) {
+    case "current":
+      return right.kind === "current";
+    case "proxy_preset":
+      return (
+        right.kind === "proxy_preset" &&
+        left.proxy_preset === right.proxy_preset &&
+        left.model === right.model
+      );
+    case "custom":
+      return (
+        right.kind === "custom" && left.api_url === right.api_url && left.model === right.model
+      );
   }
 }
 
-function save_proxy_connection(): void {
-  const connection = proxy_connection();
-  if (connection !== null) {
+function save_connection(connection: AnalysisConnection | null): void {
+  const stored = illustration.value?.connection;
+  if (connection !== null && stored !== undefined && !same_connection(connection, stored)) {
     update_illustration({ connection });
   }
 }
@@ -182,61 +240,54 @@ function save_proxy_connection(): void {
 function set_connection_kind(value: string): void {
   if (value === "current") {
     connection_kind.value = "current";
-    update_illustration({ connection: { kind: "current" } });
+    save_connection({ kind: "current" });
   } else if (value === "proxy_preset") {
     connection_kind.value = "proxy_preset";
-    save_proxy_connection();
+    save_connection(proxy_connection());
   } else if (value === "custom") {
     connection_kind.value = "custom";
-    save_custom_connection();
+    save_connection(custom_connection());
   }
 }
 
 const key_draft = ref("");
-const key_status = ref<"idle" | "saving" | "saved" | "cleared" | "failed">("idle");
+const key_pending = ref<"save" | "clear" | null>(null);
+const key_error = ref<string | null>(null);
 
 async function save_key(): Promise<void> {
   const value = key_draft.value.trim();
   if (value === "") {
     return;
   }
-  key_status.value = "saving";
+  key_pending.value = "save";
+  key_error.value = null;
   try {
     await props.controller.set_analysis_key(value);
     key_draft.value = "";
-    key_status.value = "saved";
     toast_store?.success(t("settings.illustration.custom_key_saved"));
-  } catch {
-    key_status.value = "failed";
-    toast_store?.error(t("settings.illustration.custom_key_failed"));
+  } catch (error) {
+    key_error.value = t("settings.illustration.custom_key_failed", {
+      reason: error_label(t, error),
+    });
+  } finally {
+    key_pending.value = null;
   }
 }
 
 async function clear_key(): Promise<void> {
-  key_status.value = "saving";
+  key_pending.value = "clear";
+  key_error.value = null;
   try {
     await props.controller.clear_analysis_key();
-    key_status.value = "cleared";
-    toast_store?.info(t("settings.illustration.custom_key_cleared"));
-  } catch {
-    key_status.value = "failed";
-    toast_store?.error(t("settings.illustration.custom_key_failed"));
+    toast_store?.success(t("settings.illustration.custom_key_cleared"));
+  } catch (error) {
+    key_error.value = t("settings.illustration.custom_key_failed", {
+      reason: error_label(t, error),
+    });
+  } finally {
+    key_pending.value = null;
   }
 }
-
-const key_status_text = computed(() => {
-  switch (key_status.value) {
-    case "saved":
-      return t("settings.illustration.custom_key_saved");
-    case "cleared":
-      return t("settings.illustration.custom_key_cleared");
-    case "failed":
-      return t("settings.illustration.custom_key_failed");
-    case "idle":
-    case "saving":
-      return "";
-  }
-});
 
 const prompt_preset_options = computed(() => [
   { value: NO_PROMPT_PRESET, label: t("settings.illustration.prompt_preset_none") },
@@ -384,46 +435,66 @@ const active_template_is_custom = computed(() => {
   return custom !== "" && custom !== DEFAULT_PROMPT_TEMPLATES[active_template.value].trim();
 });
 
-const template_draft = ref<string>(DEFAULT_PROMPT_TEMPLATES.analysis);
+/** Edits that are not stored yet, including any the settings refused. */
+const template_edits = ref<Partial<Record<PromptTemplateKey, string>>>({});
 
-watch(
-  [active_template, stored_templates],
-  ([key, templates]) => {
-    const custom = templates[key].trim();
-    template_draft.value = custom.length > 0 ? templates[key] : DEFAULT_PROMPT_TEMPLATES[key];
+const template_draft = computed<string>({
+  get: () => {
+    const key = active_template.value;
+    const stored = stored_templates.value[key];
+    return (
+      template_edits.value[key] ?? (stored.trim() === "" ? DEFAULT_PROMPT_TEMPLATES[key] : stored)
+    );
   },
-  { immediate: true },
-);
+  set: (text) => {
+    template_edits.value = { ...template_edits.value, [active_template.value]: text };
+  },
+});
+
+/** What is stored for a text: nothing while it is blank or the default. */
+function stored_form(key: PromptTemplateKey, text: string): string {
+  const trimmed = text.trim();
+  return trimmed === "" || trimmed === DEFAULT_PROMPT_TEMPLATES[key].trim() ? "" : text;
+}
+
+function drop_stored_edits(): void {
+  const remaining: Partial<Record<PromptTemplateKey, string>> = {};
+  for (const key of TEMPLATE_KEYS) {
+    const text = template_edits.value[key];
+    if (text !== undefined && stored_form(key, text) !== stored_templates.value[key]) {
+      remaining[key] = text;
+    }
+  }
+  template_edits.value = remaining;
+}
+watch(stored_templates, drop_stored_edits);
+
+function save_active_template(): void {
+  drop_stored_edits();
+  const key = active_template.value;
+  const text = template_edits.value[key];
+  if (text !== undefined) {
+    update_illustration({
+      custom_prompt_templates: { ...stored_templates.value, [key]: stored_form(key, text) },
+    });
+  }
+}
+onBeforeUnmount(save_active_template);
 
 function set_active_template(value: string): void {
   if (value === "analysis" || value === "wardrobe" || value === "storyboard" || value === "slim") {
+    save_active_template();
     active_template.value = value;
   }
 }
 
-function save_active_template(): void {
-  const key = active_template.value;
-  const trimmed = template_draft.value.trim();
-  const normalized =
-    trimmed === "" || trimmed === DEFAULT_PROMPT_TEMPLATES[key].trim() ? "" : template_draft.value;
-  if (normalized === stored_templates.value[key]) {
-    return;
-  }
-  update_illustration({
-    custom_prompt_templates: { ...stored_templates.value, [key]: normalized },
-  });
-}
-
 function reset_active_template(): void {
-  const key = active_template.value;
-  template_draft.value = DEFAULT_PROMPT_TEMPLATES[key];
-  update_illustration({
-    custom_prompt_templates: { ...stored_templates.value, [key]: "" },
-  });
+  template_draft.value = "";
+  save_active_template();
 }
 
 function reset_all_templates(): void {
-  template_draft.value = DEFAULT_PROMPT_TEMPLATES[active_template.value];
+  template_edits.value = {};
   update_illustration({
     custom_prompt_templates: { ...DEFAULT_CUSTOM_PROMPT_TEMPLATES },
   });
@@ -568,6 +639,7 @@ function set_timeout_seconds(seconds: number): void {
           <FieldGroup
             :label="t('settings.illustration.proxy_preset_label')"
             :hint="t('settings.illustration.proxy_preset_hint')"
+            :error="proxy_invalid ? t('errors.validation_required') : null"
           >
             <template #default="{ fieldId, describedBy }">
               <AppInput
@@ -575,7 +647,7 @@ function set_timeout_seconds(seconds: number): void {
                 v-model="proxy_preset_draft"
                 :described-by="describedBy"
                 data-testid="analysis-proxy-preset-input"
-                @blur="save_proxy_connection"
+                @blur="save_connection(proxy_connection())"
               />
             </template>
           </FieldGroup>
@@ -588,7 +660,7 @@ function set_timeout_seconds(seconds: number): void {
                 :id="fieldId"
                 v-model="proxy_model_draft"
                 :described-by="describedBy"
-                @blur="save_proxy_connection"
+                @blur="save_connection(proxy_connection())"
               />
             </template>
           </FieldGroup>
@@ -611,7 +683,7 @@ function set_timeout_seconds(seconds: number): void {
                 placeholder="https://"
                 :described-by="describedBy"
                 data-testid="analysis-custom-url-input"
-                @blur="save_custom_connection"
+                @blur="save_connection(custom_connection())"
               />
             </template>
           </FieldGroup>
@@ -622,7 +694,7 @@ function set_timeout_seconds(seconds: number): void {
                 v-model="custom_model_draft"
                 :described-by="describedBy"
                 data-testid="analysis-custom-model-input"
-                @blur="save_custom_connection"
+                @blur="save_connection(custom_connection())"
               />
             </template>
           </FieldGroup>
@@ -646,20 +718,22 @@ function set_timeout_seconds(seconds: number): void {
                   :label="t('settings.illustration.custom_key_save')"
                   variant="soft"
                   size="sm"
-                  :pending="key_status === 'saving'"
-                  :disabled="key_draft.trim() === ''"
+                  :pending="key_pending === 'save'"
+                  :disabled="key_draft.trim() === '' || key_pending !== null"
                   @click="void save_key()"
                 />
                 <AppButton
                   :label="t('settings.illustration.custom_key_clear')"
                   variant="ghost"
                   size="sm"
+                  :pending="key_pending === 'clear'"
+                  :disabled="key_pending !== null"
                   @click="void clear_key()"
                 />
               </div>
             </template>
           </FieldGroup>
-          <span v-if="key_status_text" class="iw-hint" role="status">{{ key_status_text }}</span>
+          <p v-if="key_error" class="iw-field-error m-0" role="alert">{{ key_error }}</p>
         </div>
 
         <div class="iw-field">
@@ -718,7 +792,7 @@ function set_timeout_seconds(seconds: number): void {
               :described-by="describedBy"
               :disabled="!settings || connection_kind === 'current'"
               data-testid="wardrobe-model-input"
-              @blur="save_wardrobe_model"
+              @blur="save_text('wardrobe_model', wardrobe_model_draft)"
             />
           </template>
         </FieldGroup>
@@ -753,7 +827,7 @@ function set_timeout_seconds(seconds: number): void {
               :described-by="describedBy"
               :disabled="!settings"
               data-testid="analysis-preset-input"
-              @blur="save_preset_name"
+              @blur="save_text('preset_name', preset_name_draft)"
             />
           </template>
         </FieldGroup>
@@ -784,7 +858,7 @@ function set_timeout_seconds(seconds: number): void {
               :described-by="describedBy"
               :disabled="!settings"
               data-testid="analysis-guidance-input"
-              @blur="update_illustration({ analysis_guidance: analysis_guidance_draft.trim() })"
+              @blur="save_text('analysis_guidance', analysis_guidance_draft)"
             />
           </template>
         </FieldGroup>
@@ -803,7 +877,7 @@ function set_timeout_seconds(seconds: number): void {
               :described-by="describedBy"
               :disabled="!settings"
               data-testid="wardrobe-guidance-input"
-              @blur="update_illustration({ wardrobe_guidance: wardrobe_guidance_draft.trim() })"
+              @blur="save_text('wardrobe_guidance', wardrobe_guidance_draft)"
             />
           </template>
         </FieldGroup>
@@ -852,8 +926,8 @@ function set_timeout_seconds(seconds: number): void {
           <template #default="{ fieldId }">
             <PromptCodeEditor
               :id="fieldId"
-              :model-value="strip.style_tags"
-              :label="t('settings.illustration.strip_style_tags_label')"
+              v-model="strip_style_draft"
+              :aria-label="t('settings.illustration.strip_style_tags_label')"
               :source-label="t('settings.illustration.editor_source')"
               :chips-label="t('settings.illustration.editor_chips')"
               initial-view="chips"
@@ -861,7 +935,7 @@ function set_timeout_seconds(seconds: number): void {
               :show-translate="false"
               :show-reading="false"
               :disabled="!settings"
-              @update:model-value="update_strip({ style_tags: $event })"
+              @focusout="save_strip_text('style_tags', strip_style_draft)"
             />
           </template>
         </FieldGroup>
@@ -873,8 +947,8 @@ function set_timeout_seconds(seconds: number): void {
           <template #default="{ fieldId, describedBy }">
             <PromptCodeEditor
               :id="fieldId"
-              :model-value="strip.no_text_tags"
-              :label="t('settings.illustration.strip_no_text_label')"
+              v-model="strip_no_text_draft"
+              :aria-label="t('settings.illustration.strip_no_text_label')"
               :source-label="t('settings.illustration.editor_source')"
               :chips-label="t('settings.illustration.editor_chips')"
               :described-by="describedBy"
@@ -883,7 +957,7 @@ function set_timeout_seconds(seconds: number): void {
               :show-translate="false"
               :show-reading="false"
               :disabled="!settings"
-              @update:model-value="update_strip({ no_text_tags: $event })"
+              @focusout="save_strip_text('no_text_tags', strip_no_text_draft)"
             />
           </template>
         </FieldGroup>
@@ -1114,11 +1188,7 @@ function set_timeout_seconds(seconds: number): void {
                 v-model="ref_composition_draft"
                 :placeholder="DEFAULT_REFERENCE_COMPOSITION_PROMPT"
                 :disabled="!settings"
-                @blur="
-                  update_illustration({
-                    reference_composition_prompt: ref_composition_draft.trim(),
-                  })
-                "
+                @blur="save_text('reference_composition_prompt', ref_composition_draft)"
               />
             </template>
           </FieldGroup>
@@ -1129,11 +1199,7 @@ function set_timeout_seconds(seconds: number): void {
                 v-model="outfit_composition_draft"
                 :placeholder="DEFAULT_OUTFIT_PREVIEW_COMPOSITION_PROMPT"
                 :disabled="!settings"
-                @blur="
-                  update_illustration({
-                    outfit_preview_composition_prompt: outfit_composition_draft.trim(),
-                  })
-                "
+                @blur="save_text('outfit_preview_composition_prompt', outfit_composition_draft)"
               />
             </template>
           </FieldGroup>
@@ -1192,9 +1258,8 @@ function set_timeout_seconds(seconds: number): void {
           :key="active_template"
           v-model="template_draft"
           mode="template"
-          :label="t('settings.illustration.templates_title')"
+          :aria-label="t('settings.illustration.templates_title')"
           :default-value="DEFAULT_PROMPT_TEMPLATES[active_template]"
-          :reset-label="t('settings.illustration.template_reset_one')"
           :line-numbers="true"
           tall
           :allow-chips="false"

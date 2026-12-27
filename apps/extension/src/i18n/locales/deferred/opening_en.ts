@@ -16,6 +16,7 @@ export const en_messages = {
     draft: {
       list_label: "Drafts",
       list_title: "Drafts",
+      list_empty: "No drafts yet",
       new: "New draft",
       new_name: "Draft {n}",
       not_started: "Not started",
@@ -100,7 +101,6 @@ export const en_messages = {
       rewriting: "Rewriting this entry...",
       dropped:
         "{n} entries were left out because they did not match the entry format; regenerate the step or add them by hand.",
-      retry: "Try again",
       stop: "Stop",
       background_running: "Opening request running in background",
     },
@@ -110,6 +110,7 @@ export const en_messages = {
         "The model did not reply in the requested format. The reply began with: {excerpt}",
       host: "World books and chat messages are unavailable: {reason}",
       save: "The draft could not be saved: {reason}",
+      settings: "The setting was not saved",
     },
     entry: {
       constant: "Always active",
@@ -164,6 +165,7 @@ export const en_messages = {
       append_description: "{speaker}'s message is added at the end of the chat {chat}.",
       append_no_chat: "No chat is open. Open a chat first.",
       append_confirm: "Add message",
+      append_failed: "The message was not added to the chat: {reason}",
     },
     markdown: {
       description: "Description",
@@ -180,6 +182,7 @@ export const en_messages = {
       name_taken: "A world book with this name exists.",
       loading: "Reading the world book...",
       read_failed: "The world book could not be read: {reason}",
+      read_again: "Read again",
       status_new: "New",
       status_modified: "Changed",
       status_book_edited: "Edited in book",
@@ -201,6 +204,9 @@ export const en_messages = {
       no_chat: "No chat is open, so the book is written without being bound.",
       confirm: "Write {n} entries",
       failed: "Writing failed: {reason}",
+      unfinished:
+        "The entries were written to {book}, but the steps after that did not finish: {reason}",
+      finish: "Finish the remaining steps",
     },
     books: {
       slim: "Send condensed versions",
@@ -220,11 +226,13 @@ export const en_messages = {
       slim_stale:
         "The original changed after it was condensed, so this version is not used. Saving it turns it back on; you can also generate it again.",
       slim_check_warning:
-        "This version is longer than 75% of the original, or misses a keyword the original contains. It is still used once saved.",
+        "This version is longer than {ratio}% of the original, or misses a keyword the original contains. It is still used once saved.",
       slim_generate_one: "Generate condensed version",
       slim_regenerate: "Generate again",
       slim_revert: "Revert to original",
       slim_revert_entry: "Revert “{name}” to its original",
+      slim_save_failed: "The condensed version was not saved: {reason}",
+      slim_change_failed: "The change to the condensed version was not saved",
       slim_guidance: "Condensing requirements (optional)",
       slim_guidance_hint:
         "Tells the model what to keep or leave out, sent with every request. It wins over the built-in rules where they conflict.",
@@ -239,7 +247,7 @@ export const en_messages = {
         "When on, keywords inside this book's entries no longer trigger further entries, which avoids sending too much text. The book file is not changed.",
       title: "World books",
       list_label: "World books",
-      list_title: "All world books",
+      list_title: "World books",
       new: "New world book",
       empty: "Choose or create a world book.",
       unavailable_title: "World books unavailable",
@@ -247,11 +255,14 @@ export const en_messages = {
       bound: "Bound to this chat",
       bind: "Bind to this chat",
       rename: "Rename",
+      rename_incomplete:
+        "The world book was renamed, but its condensed versions or switches did not all move along",
       rename_hint:
-        "The book is copied under the new name and the old one deleted; the chat binding moves along.",
+        "The book is copied under the new name and the old one deleted; the chat binding, condensed versions and switches move along.",
       delete: "Delete world book",
       delete_title: "Delete {name}?",
-      delete_description: "Every entry in this world book is deleted and cannot be restored.",
+      delete_description:
+        "Every entry in this world book is deleted. You can undo this for a few seconds afterwards.",
       name_label: "World book name",
       summary: "{n} entries, {enabled} enabled",
       search: "Search names, keywords or content",

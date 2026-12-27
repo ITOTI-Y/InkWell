@@ -4,6 +4,7 @@ import { Check, Copy, Globe, Plus, Shuffle, Trash2, User } from "lucide-vue-next
 import { computed, inject, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import type { CharacterTags } from "../../../modules/wardrobe/character_from_image.js";
 import type { OutfitTags } from "../../../modules/wardrobe/outfit_from_image.js";
 import {
   join_tags,
@@ -36,10 +37,12 @@ import {
 import { REFERENCE_IMAGE_KEY } from "../../contracts/portal_keys.js";
 import type { AssetRecordSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import type { AssetFieldSpec } from "./asset_field_schema.js";
 import CharacterReference from "./CharacterReference.vue";
-import { use_chat_scope, type ChatScopeFilter } from "./chat_scope.js";
-import { try_settings_store, try_toast_store } from "./store_helpers.js";
+import { bind_to_chats, use_chat_scope, type ChatScopeFilter } from "./chat_scope.js";
+import { report_failure, try_settings_store, try_toast_store } from "./store_helpers.js";
+import SaveStateBadge from "./SaveStateBadge.vue";
 import { use_asset_category_panel } from "./use_asset_category_panel.js";
 import { appearance_slot_label } from "./wardrobe_labels.js";
 
@@ -163,15 +166,7 @@ const filtered_records = computed(() => {
   });
 });
 
-watch(
-  filtered_records,
-  (list) => {
-    if (!panel.dialog_open.value && list[0] !== undefined) {
-      panel.open_edit(list[0], false);
-    }
-  },
-  { immediate: true },
-);
+panel.follow_list(() => filtered_records.value);
 
 const rail_items = computed<readonly CrudRailItem[]>(() =>
   filtered_records.value.map((record, index) => {
@@ -193,7 +188,7 @@ const rail_items = computed<readonly CrudRailItem[]>(() =>
 );
 
 const checked_ids = computed<readonly Uuid[]>(() =>
-  props.records.filter((record) => checked.has(record.id)).map((record) => record.id),
+  filtered_records.value.filter((record) => checked.has(record.id)).map((record) => record.id),
 );
 
 const select_all_state = computed<boolean | "indeterminate">(() => {
@@ -220,10 +215,16 @@ function toggle_select_all(): void {
   }
 }
 
+function create_new(): void {
+  panel.guard(() => {
+    panel.open_create({ origin: "user" });
+  });
+}
+
 function select_by_id(id: string): void {
   const found = filtered_records.value.find((record) => record.id === id);
   if (found !== undefined) {
-    panel.open_edit(found, true);
+    panel.select(found);
   }
 }
 
@@ -240,7 +241,7 @@ function handle_move(id: string, direction: "up" | "down"): void {
     return;
   }
   ordered.splice(target, 0, moved);
-  panel.reorder(ordered.map((record) => record.id));
+  void report_failure(t, () => panel.reorder(ordered.map((record) => record.id)));
 }
 
 function pick_random(): void {
@@ -250,7 +251,7 @@ function pick_random(): void {
   }
   const chosen = list[Math.floor(Math.random() * list.length)];
   if (chosen !== undefined) {
-    panel.random_select(chosen);
+    panel.select(chosen);
   }
 }
 
@@ -364,7 +365,15 @@ function offer_outfit(image: string): void {
   }
 }
 
-async function save_default_outfit(outfit: OutfitTags): Promise<void> {
+watch(panel.record_id, () => {
+  outfit_offer.value = null;
+  outfit_pending.value = false;
+  outfit_error.value = null;
+  character_offer.value = null;
+  character_pending.value = false;
+});
+
+async function save_default_outfit(character_id: Uuid, outfit: OutfitTags): Promise<void> {
   const id = crypto.randomUUID();
   await props.controller.save_asset("outfit", {
     id,
@@ -375,12 +384,14 @@ async function save_default_outfit(outfit: OutfitTags): Promise<void> {
       ...Object.fromEntries(
         OUTFIT_SLOTS.map((slot) => [slot, join_tags(outfit.slots[slot] ?? [])]),
       ),
-      character_id: panel.record_id.value,
+      character_id,
       origin: "analysis",
       chat_id: typeof panel.values.chat_id === "string" ? panel.values.chat_id : "",
     },
   });
-  panel.values.default_outfit_id = id;
+  if (panel.record_id.value === character_id) {
+    panel.values.default_outfit_id = id;
+  }
 }
 
 async function create_outfit_from_reference(): Promise<void> {
@@ -388,15 +399,22 @@ async function create_outfit_from_reference(): Promise<void> {
   if (image === null || reference_port === null) {
     return;
   }
+  const character_id = panel.record_id.value;
   outfit_pending.value = true;
   outfit_error.value = null;
+  let failure: string | null = null;
   try {
-    await save_default_outfit(await reference_port.read_outfit(image));
+    const outfit = await reference_port.read_outfit(image);
+    if (panel.record_id.value === character_id) {
+      await save_default_outfit(character_id, outfit);
+    }
   } catch (cause) {
-    outfit_error.value = t("assets.characters.outfit_from_reference_failed", {
-      reason: cause instanceof Error ? cause.message : String(cause),
+    failure = t("assets.characters.outfit_from_reference_failed", {
+      reason: error_label(t, cause),
     });
-  } finally {
+  }
+  if (panel.record_id.value === character_id) {
+    outfit_error.value = failure;
     outfit_pending.value = false;
     outfit_offer.value = null;
   }
@@ -412,29 +430,40 @@ async function read_character_from_image(image: string): Promise<void> {
   if (reference_port === null) {
     return;
   }
+  const character_id = panel.record_id.value;
   character_pending.value = true;
   outfit_error.value = null;
+  let failure: string | null = null;
   try {
     const character = await reference_port.read_character(image);
-    for (const slot of APPEARANCE_SLOTS) {
-      const tags = character.appearance[slot];
-      if (tags !== undefined && split_tags(panel.values[slot]).length === 0) {
-        panel.values[slot] = join_tags(tags);
-      }
-    }
-    if (panel.values.subject !== "girl" && panel.values.subject !== "boy") {
-      panel.values.subject = character.subject;
-    }
-    if (character.outfit !== null) {
-      await save_default_outfit(character.outfit);
+    if (panel.record_id.value === character_id) {
+      await fill_character(character_id, character);
     }
   } catch (cause) {
-    outfit_error.value = t("assets.characters.character_from_reference_failed", {
-      reason: cause instanceof Error ? cause.message : String(cause),
+    failure = t("assets.characters.character_from_reference_failed", {
+      reason: error_label(t, cause),
     });
-  } finally {
+  }
+  if (panel.record_id.value === character_id) {
+    outfit_error.value = failure;
     character_pending.value = false;
     character_offer.value = null;
+  }
+}
+
+/** Fills what is still empty in the form of the open character `character_id`. */
+async function fill_character(character_id: Uuid, character: CharacterTags): Promise<void> {
+  for (const slot of APPEARANCE_SLOTS) {
+    const tags = character.appearance[slot];
+    if (tags !== undefined && split_tags(panel.values[slot]).length === 0) {
+      panel.values[slot] = join_tags(tags);
+    }
+  }
+  if (panel.values.subject !== "girl" && panel.values.subject !== "boy") {
+    panel.values.subject = character.subject;
+  }
+  if (character.outfit !== null) {
+    await save_default_outfit(character_id, character.outfit);
   }
 }
 
@@ -493,52 +522,27 @@ async function import_to_global(): Promise<void> {
 }
 
 async function promote_selected(): Promise<void> {
-  const targets = props.records.filter(
-    (record) =>
-      checked.has(record.id) &&
-      typeof record.payload.chat_id === "string" &&
-      record.payload.chat_id !== "",
+  const chats = new Map(
+    filtered_records.value
+      .filter((record) => checked.has(record.id) && payload_text(record, "chat_id") !== "")
+      .map((record) => [record.id, payload_text(record, "chat_id")] as const),
   );
-  if (targets.length === 0) {
+  if (chats.size === 0) {
     try_toast_store()?.info(t("assets.promoted_none_toast"));
     return;
   }
-  const previous_chats = targets.map((record) => ({
-    record,
-    chat_id: String(record.payload.chat_id),
-  }));
-  for (const record of targets) {
-    await props.controller.save_asset("character", {
-      id: record.id,
-      category: "character",
-      record_key: record.record_key,
-      display_name: record.display_name,
-      payload: { ...record.payload, chat_id: "" },
-    });
-    if (panel.record_id.value === record.id) {
-      panel.values.chat_id = "";
-    }
-  }
+  await bind_to_chats(
+    props.controller,
+    "character",
+    new Map([...chats.keys()].map((id) => [id, ""] as const)),
+  );
   checked.clear();
   try_toast_store()?.push({
-    title: t("assets.promoted_toast", { n: targets.length }, targets.length),
+    title: t("assets.promoted_toast", { n: chats.size }, chats.size),
     tone: "success",
     action: {
       label: t("app.deletion.undo"),
-      on_click: async () => {
-        for (const { record, chat_id } of previous_chats) {
-          await props.controller.save_asset("character", {
-            id: record.id,
-            category: "character",
-            record_key: record.record_key,
-            display_name: record.display_name,
-            payload: { ...record.payload, chat_id },
-          });
-          if (panel.record_id.value === record.id) {
-            panel.values.chat_id = chat_id;
-          }
-        }
-      },
+      on_click: () => report_failure(t, () => bind_to_chats(props.controller, "character", chats)),
     },
   });
 }
@@ -552,14 +556,22 @@ async function batch_delete(): Promise<void> {
   await panel.remove_many(ids);
 }
 
-async function handle_duplicate(): Promise<void> {
-  if (panel.editing_record.value === null) {
+function handle_duplicate(): void {
+  const record = panel.editing_record.value;
+  if (record === null) {
     return;
   }
-  const copy = await panel.duplicate(panel.editing_record.value);
-  if (copy !== null) {
-    try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
-  }
+  panel.guard(() => {
+    void report_failure(t, async () => {
+      const copy = await panel.duplicate(
+        record,
+        t("common.labels.copy_name", { name: record.display_name }),
+      );
+      if (copy !== null) {
+        try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
+      }
+    });
+  });
 }
 
 async function handle_delete_current(): Promise<void> {
@@ -593,15 +605,15 @@ const editor_title = computed(
         :search-query="search_query"
         :search-placeholder="t('common.actions.search')"
         :new-label="t('assets.characters.add_action')"
-        :empty-text="t('assets.characters.empty_title')"
-        :move-up-label="t('assets.move_up_action')"
-        :move-down-label="t('assets.move_down_action')"
+        :empty-text="
+          records.length === 0 ? t('assets.characters.empty_title') : t('common.labels.no_match')
+        "
         selectable
         searchable
         reorderable
         @update:search-query="(val) => (search_query = val)"
         @select="select_by_id"
-        @create="panel.open_create"
+        @create="create_new"
         @toggle-check="toggle_check"
         @move="handle_move"
       >
@@ -645,7 +657,7 @@ const editor_title = computed(
               variant="soft"
               size="xs"
               data-testid="asset-promote-selected"
-              @click="() => void promote_selected()"
+              @click="() => void report_failure(t, promote_selected)"
             />
             <AppButton
               :label="t('assets.delete_selected_action')"
@@ -671,21 +683,14 @@ const editor_title = computed(
       </CrudRail>
     </template>
 
-    <template #drawer-actions>
-      <span
-        class="iw-badge iw-badge--pill"
-        :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-      >
-        {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-      </span>
-    </template>
-
     <div class="iw-main-inner">
       <StateSurface
         v-if="!panel.dialog_open.value"
         :status="loading ? 'loading' : 'empty'"
-        :empty-title="t('assets.characters.empty_title')"
-        :empty-message="t('assets.characters.empty_description')"
+        :empty-title="
+          records.length === 0 ? t('assets.characters.empty_title') : t('common.labels.no_match')
+        "
+        :empty-message="records.length === 0 ? t('assets.characters.empty_description') : ''"
         min-height="220px"
       >
         <template #action>
@@ -693,7 +698,7 @@ const editor_title = computed(
             :label="t('assets.characters.add_action')"
             :icon="Plus"
             variant="primary"
-            @click="panel.open_create"
+            @click="create_new"
           />
         </template>
       </StateSurface>
@@ -718,7 +723,7 @@ const editor_title = computed(
               :icon="Copy"
               size="sm"
               data-testid="asset-duplicate"
-              @click="() => void handle_duplicate()"
+              @click="handle_duplicate"
             />
             <AppButton
               v-if="panel.editing_record.value !== null"
@@ -806,6 +811,7 @@ const editor_title = computed(
 
         <SectionCard :title="t('assets.characters.reference_image_label')">
           <CharacterReference
+            :key="panel.record_id.value"
             :image="reference_image"
             :blob-sha256="reference_sha256"
             :send="panel.values.reference_send === 1"
@@ -853,7 +859,7 @@ const editor_title = computed(
           <div class="iw-grid-2">
             <FieldGroup
               v-for="slot in APPEARANCE_SLOTS"
-              :key="`${slot}:${slot_view_mode}`"
+              :key="`${panel.record_id.value}:${slot}:${slot_view_mode}`"
               :label="appearance_slot_label(t, slot)"
               v-bind="
                 drop_undefined({
@@ -872,7 +878,7 @@ const editor_title = computed(
                   <PromptCodeEditor
                     :id="fieldId"
                     :model-value="String(panel.values[slot] ?? '')"
-                    :label="appearance_slot_label(t, slot)"
+                    :aria-label="appearance_slot_label(t, slot)"
                     :initial-view="slot_view_mode"
                     :source-label="t('assets.source_mode')"
                     :chips-label="t('assets.chips_mode')"
@@ -892,9 +898,9 @@ const editor_title = computed(
             <template #default="{ fieldId, describedBy }">
               <PromptCodeEditor
                 :id="fieldId"
-                :key="`excluded:${slot_view_mode}`"
+                :key="`${panel.record_id.value}:excluded:${slot_view_mode}`"
                 :model-value="String(panel.values.excluded_traits ?? '')"
-                :label="t('assets.characters.excluded_traits_label')"
+                :aria-label="t('assets.characters.excluded_traits_label')"
                 :initial-view="slot_view_mode"
                 :source-label="t('assets.source_mode')"
                 :chips-label="t('assets.chips_mode')"
@@ -919,14 +925,9 @@ const editor_title = computed(
 
     <template v-if="panel.dialog_open.value" #dock>
       <div class="iw-row">
-        <span
-          class="iw-badge iw-badge--pill"
-          :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-        >
-          {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-        </span>
+        <SaveStateBadge :state="panel.save_state.value" />
         <span v-if="panel.save_error.value" class="iw-field-error" role="alert">
-          {{ panel.save_error.value }}
+          {{ error_label(t, panel.save_error.value) }}
         </span>
       </div>
       <div class="iw-row">

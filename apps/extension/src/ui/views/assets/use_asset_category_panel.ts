@@ -1,15 +1,31 @@
-import { computed, reactive, ref, type ComputedRef, type Ref } from "vue";
-
 import type { Uuid } from "@tavern-canvas/contracts";
+import {
+  computed,
+  hasInjectionContext,
+  inject,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type Ref,
+} from "vue";
+
+import { failure_code } from "../../../modules/failure.js";
 import type { AssetCategory, AssetRecordSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
-import { card_thumbnail } from "./reference_image.js";
 import {
   empty_form_values,
   form_values_from_record,
   type AssetFieldSpec,
   type AssetFormValues,
 } from "./asset_field_schema.js";
+import { DISCARD_HOST_KEY, type PanelGuard } from "./discard_guard.js";
+import { card_thumbnail } from "./reference_image.js";
+
+/** `unchanged` is a stored item as it was opened; `saved` one that was saved since. */
+export type SaveState = "new" | "dirty" | "saved" | "unchanged";
 
 export interface AssetCategoryPanelController {
   readonly dialog_open: Ref<boolean>;
@@ -19,35 +35,45 @@ export interface AssetCategoryPanelController {
   readonly record_id: Ref<Uuid>;
   readonly name: Ref<string>;
   readonly name_error: Ref<string | null>;
-  /** Why the last save failed, shown in the form instead of leaving it open without a word. */
+  /** The failure code of the last save, shown in the form through `error_label`. */
   readonly save_error: Ref<string | null>;
   readonly values: AssetFormValues;
   readonly saving: Ref<boolean>;
   readonly is_dirty: ComputedRef<boolean>;
-  /** The small picture for an image field, or the full image while a new one is unsaved. */
-  thumbnail(source_key: string): string | null;
-  open_create(): void;
+  readonly save_state: ComputedRef<SaveState>;
+  /** Wrap every action that replaces the form: it asks first when there are unsaved edits. */
+  readonly guard: PanelGuard;
+  /** Keeps an item of this list open: the first one, or the next one after the open one is gone. */
+  follow_list(list: () => readonly AssetRecordSummary[]): void;
+  /** Opens a new item. `defaults` do not count as unsaved edits. */
+  open_create(defaults?: AssetFormValues): void;
   open_edit(record: AssetRecordSummary, open_mobile_drawer?: boolean): void;
+  /** Opens an item the user chose from the list, asking about unsaved edits first. */
+  select(record: AssetRecordSummary): void;
   close_dialog(): void;
   discard(): void;
   save(): Promise<boolean>;
   duplicate(record: AssetRecordSummary, display_name?: string): Promise<AssetRecordSummary | null>;
   remove(asset_id: Uuid): Promise<void>;
   remove_many(asset_ids: readonly Uuid[]): Promise<void>;
-  reorder(ordered_ids: readonly Uuid[]): void;
-  random_select(record: AssetRecordSummary): void;
+  reorder(ordered_ids: readonly Uuid[]): Promise<void>;
 }
 
-function snapshot_form(name: string, values: AssetFormValues): string {
-  const keys = Object.keys(values).sort();
-  const normalized: Record<string, string | number> = {};
-  for (const key of keys) {
-    const val = values[key];
-    if (val !== undefined) {
-      normalized[key] = val;
-    }
-  }
-  return JSON.stringify({ name, values: normalized });
+interface FormState {
+  readonly name: string;
+  readonly values: AssetFormValues;
+}
+
+/** Payload fields added for display, never stored. */
+const DERIVED_KEYS: ReadonlySet<string> = new Set(["scope_label", "owner_label", "cached_models"]);
+
+/** An absent field and an empty one mean the same. */
+function same_form(left: FormState, right: FormState): boolean {
+  const keys = new Set([...Object.keys(left.values), ...Object.keys(right.values)]);
+  return (
+    left.name === right.name &&
+    [...keys].every((key) => (left.values[key] ?? "") === (right.values[key] ?? ""))
+  );
 }
 
 export function use_asset_category_panel(
@@ -69,79 +95,173 @@ export function use_asset_category_panel(
   const save_error = ref<string | null>(null);
   const values = reactive<AssetFormValues>({});
   const saving = ref(false);
-  const baseline_snapshot = ref("");
+  const saved = ref(false);
+  const baseline = shallowRef<FormState>({ name: "", values: {} });
+  let save_settled: Promise<unknown> = Promise.resolve();
 
   const is_dirty = computed(
-    () => dialog_open.value && snapshot_form(name.value, values) !== baseline_snapshot.value,
+    () => dialog_open.value && !same_form({ name: name.value, values }, baseline.value),
   );
+  const save_state = computed<SaveState>(() => {
+    if (editing_record.value === null) {
+      return "new";
+    }
+    if (is_dirty.value) {
+      return "dirty";
+    }
+    return saved.value ? "saved" : "unchanged";
+  });
 
-  function capture_baseline(): void {
-    baseline_snapshot.value = snapshot_form(name.value, values);
+  const discard_host = hasInjectionContext() ? inject(DISCARD_HOST_KEY, null) : null;
+  if (discard_host !== null) {
+    onBeforeUnmount(discard_host.attach(guard));
   }
 
-  function populate_from_record(record: AssetRecordSummary): void {
-    editing_record.value = record;
-    record_id.value = record.id;
-    name.value = record.display_name;
-    name_error.value = null;
-    save_error.value = null;
-    const preserved: AssetFormValues = {};
+  function guard(action: () => void): void {
+    if (saving.value) {
+      void save_settled.then(() => {
+        guard(action);
+      });
+    } else if (is_dirty.value && discard_host !== null) {
+      discard_host.ask(action);
+    } else {
+      action();
+    }
+  }
+
+  function form_of(record: AssetRecordSummary): FormState {
+    const form = form_values_from_record(fields(), record);
     for (const key of [...preserved_keys, ...Object.values(thumbnail_keys)]) {
       const value = record.payload[key];
       if (typeof value === "string" || typeof value === "number") {
-        preserved[key] = value;
+        form[key] = value;
       }
     }
-    replace_values(values, { ...form_values_from_record(fields(), record), ...preserved });
-    capture_baseline();
+    return { name: record.display_name, values: form };
   }
 
-  function open_create(): void {
-    editing_record.value = null;
-    record_id.value = crypto.randomUUID();
-    name.value = "";
+  function show_form(form: FormState): void {
+    name.value = form.name;
+    replace_values(values, form.values);
+    baseline.value = form;
     name_error.value = null;
     save_error.value = null;
-    replace_values(values, empty_form_values(fields()));
-    capture_baseline();
+    saved.value = false;
+  }
+
+  function stored_record(id: Uuid): AssetRecordSummary | undefined {
+    return controller.state.assets.records[category].find((record) => record.id === id);
+  }
+
+  /**
+   * Takes over the stored version of the open record. A field that no longer holds what `shown`
+   * held was edited since, and keeps its edit.
+   */
+  function adopt(record: AssetRecordSummary, shown: FormState): void {
+    const next = form_of(record);
+    if (name.value === shown.name) {
+      name.value = next.name;
+    }
+    for (const key of new Set([...Object.keys(shown.values), ...Object.keys(next.values)])) {
+      if (values[key] !== shown.values[key]) {
+        continue;
+      }
+      const value = next.values[key];
+      if (value === undefined) {
+        Reflect.deleteProperty(values, key);
+      } else {
+        values[key] = value;
+      }
+    }
+    editing_record.value = record;
+    baseline.value = next;
+  }
+
+  watch(
+    () => stored_record(record_id.value),
+    (record) => {
+      const open = editing_record.value;
+      if (record !== undefined && open?.id === record.id && record.updated_at >= open.updated_at) {
+        adopt(record, baseline.value);
+      }
+    },
+  );
+
+  function follow_list(list: () => readonly AssetRecordSummary[]): void {
+    let position = 0;
+    watch(
+      [list, dialog_open, record_id] as const,
+      ([records, open, id]) => {
+        if (open) {
+          const index = records.findIndex((record) => record.id === id);
+          position = index === -1 ? position : index;
+          return;
+        }
+        const next = records[Math.min(position, records.length - 1)];
+        if (next !== undefined) {
+          open_edit(next, false);
+        }
+      },
+      { immediate: true },
+    );
+  }
+
+  function open_create(defaults: AssetFormValues = {}): void {
+    editing_record.value = null;
+    record_id.value = crypto.randomUUID();
+    show_form({ name: "", values: { ...empty_form_values(fields()), ...defaults } });
     dialog_open.value = true;
     detail_open.value = true;
   }
 
   function open_edit(record: AssetRecordSummary, open_mobile_drawer = true): void {
-    populate_from_record(record);
+    editing_record.value = record;
+    record_id.value = record.id;
+    show_form(form_of(record));
     dialog_open.value = true;
     if (open_mobile_drawer) {
       detail_open.value = true;
     }
   }
 
-  function image_changed(source_key: string): boolean {
-    return values[source_key] !== editing_record.value?.payload[source_key];
-  }
-
-  function thumbnail(source_key: string): string | null {
-    const image = values[source_key];
-    if (typeof image !== "string" || image === "") {
-      return null;
+  function select(record: AssetRecordSummary): void {
+    if (dialog_open.value && record.id === record_id.value) {
+      detail_open.value = true;
+      return;
     }
-    const thumbnail_key = thumbnail_keys[source_key];
-    const saved = thumbnail_key === undefined ? undefined : values[thumbnail_key];
-    return typeof saved === "string" && !image_changed(source_key) ? saved : image;
+    guard(() => {
+      open_edit(record);
+    });
   }
 
   /** A new image gets a fresh thumbnail; a record saved before thumbnails existed gets its first. */
-  async function with_thumbnails(): Promise<AssetFormValues> {
-    const payload: AssetFormValues = { ...values };
+  async function with_thumbnails(form: AssetFormValues): Promise<AssetFormValues> {
+    const payload: AssetFormValues = { ...form };
+    const opened = editing_record.value?.payload;
     for (const [source_key, thumbnail_key] of Object.entries(thumbnail_keys)) {
       const image = payload[source_key];
-      if (typeof image !== "string" || image === "") {
+      if (typeof image === "string" && image !== "") {
+        if (typeof payload[thumbnail_key] !== "string" || image !== opened?.[source_key]) {
+          payload[thumbnail_key] = await card_thumbnail(image);
+        }
+      } else if ((payload[`${source_key}_sha256`] ?? "") === "") {
         Reflect.deleteProperty(payload, thumbnail_key);
-      } else if (typeof payload[thumbnail_key] !== "string" || image_changed(source_key)) {
-        payload[thumbnail_key] = await card_thumbnail(image);
       }
     }
     return payload;
+  }
+
+  /** Stored fields this form neither shows nor changes. */
+  function fields_outside_form(id: Uuid): Record<string, unknown> {
+    const managed = new Set([
+      ...fields().map((field) => field.key),
+      ...preserved_keys,
+      ...Object.values(thumbnail_keys),
+    ]);
+    const payload = (stored_record(id) ?? editing_record.value)?.payload ?? {};
+    return Object.fromEntries(
+      Object.entries(payload).filter(([key]) => !managed.has(key) && !DERIVED_KEYS.has(key)),
+    );
   }
 
   function close_dialog(): void {
@@ -151,45 +271,52 @@ export function use_asset_category_panel(
 
   function discard(): void {
     if (editing_record.value !== null) {
-      populate_from_record(editing_record.value);
+      show_form(form_of(editing_record.value));
     } else {
       close_dialog();
     }
   }
 
-  async function save(): Promise<boolean> {
-    const trimmed_name = name.value.trim();
-    if (trimmed_name === "") {
+  function save(): Promise<boolean> {
+    if (saving.value) {
+      return Promise.resolve(false);
+    }
+    const display_name = name.value.trim();
+    if (display_name === "") {
       name_error.value = validation_message();
-      return false;
+      return Promise.resolve(false);
     }
     name_error.value = null;
-    saving.value = true;
     save_error.value = null;
+    saving.value = true;
+    const written = write(display_name);
+    save_settled = written;
+    return written;
+  }
+
+  async function write(display_name: string): Promise<boolean> {
+    const id = record_id.value;
+    const submitted: FormState = { name: name.value, values: { ...values } };
+    const replaced = stored_record(id);
     try {
-      const id = record_id.value;
-      const payload = await with_thumbnails();
-      await controller.save_asset(category, {
-        id,
-        category,
-        record_key: id,
-        display_name: trimmed_name,
-        payload,
-      });
-      name.value = trimmed_name;
-      replace_values(values, payload);
-      editing_record.value = {
-        id,
-        category,
-        record_key: id,
-        display_name: trimmed_name,
-        updated_at: new Date().toISOString(),
-        payload,
-      };
-      capture_baseline();
+      const payload = { ...fields_outside_form(id), ...(await with_thumbnails(submitted.values)) };
+      const asset = { id, category, record_key: id, display_name, payload };
+      await controller.save_asset(category, asset);
+      if (record_id.value === id) {
+        const stored = stored_record(id);
+        adopt(
+          stored === undefined || stored === replaced
+            ? { ...asset, updated_at: new Date().toISOString() }
+            : stored,
+          submitted,
+        );
+        saved.value = true;
+      }
       return true;
     } catch (error) {
-      save_error.value = error instanceof Error ? error.message : String(error);
+      if (record_id.value === id) {
+        save_error.value = failure_code(error);
+      }
       return false;
     } finally {
       saving.value = false;
@@ -200,29 +327,11 @@ export function use_asset_category_panel(
     record: AssetRecordSummary,
     display_name?: string,
   ): Promise<AssetRecordSummary | null> {
-    if (typeof controller.duplicate_asset === "function") {
-      const copy = await controller.duplicate_asset(category, record.id, display_name);
-      open_edit(copy, true);
-      return copy;
+    const opened = record_id.value;
+    const copy = await controller.duplicate_asset(category, record.id, display_name);
+    if (record_id.value === opened) {
+      open_edit(copy);
     }
-    const id = crypto.randomUUID();
-    const copy_name = display_name ?? `${record.display_name} copy`;
-    const copy: AssetRecordSummary = {
-      id,
-      category,
-      record_key: id,
-      display_name: copy_name,
-      updated_at: new Date().toISOString(),
-      payload: { ...record.payload },
-    };
-    await controller.save_asset(category, {
-      id: copy.id,
-      category: copy.category,
-      record_key: copy.record_key,
-      display_name: copy.display_name,
-      payload: copy.payload,
-    });
-    open_edit(copy, true);
     return copy;
   }
 
@@ -237,24 +346,10 @@ export function use_asset_category_panel(
     if (asset_ids.length === 0) {
       return;
     }
-    if (typeof controller.bulk_remove_assets === "function") {
-      await controller.bulk_remove_assets(category, asset_ids);
-    } else {
-      for (const asset_id of asset_ids) {
-        await controller.remove_asset(category, asset_id);
-      }
-    }
+    await controller.bulk_remove_assets(category, asset_ids);
     if (asset_ids.includes(record_id.value)) {
       close_dialog();
     }
-  }
-
-  function reorder(ordered_ids: readonly Uuid[]): void {
-    void controller.reorder_assets(category, ordered_ids);
-  }
-
-  function random_select(record: AssetRecordSummary): void {
-    open_edit(record, true);
   }
 
   return {
@@ -268,17 +363,19 @@ export function use_asset_category_panel(
     values,
     saving,
     is_dirty,
-    thumbnail,
+    save_state,
+    guard,
+    follow_list,
     open_create,
     open_edit,
+    select,
     close_dialog,
     discard,
     save,
     duplicate,
     remove,
     remove_many,
-    reorder,
-    random_select,
+    reorder: (ordered_ids) => controller.reorder_assets(category, ordered_ids),
   };
 }
 

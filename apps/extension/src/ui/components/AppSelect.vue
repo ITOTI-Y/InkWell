@@ -72,9 +72,13 @@ function handle_value_change(values: string[]): void {
   }
 }
 
+/** The list is placed next to the element with this id, so it has to reach the select itself. */
+const root_props = computed(() =>
+  drop_undefined({ ids: props.id === undefined ? undefined : { trigger: props.id } }),
+);
+
 const trigger_props = computed(() =>
   drop_undefined({
-    id: props.id,
     "aria-describedby": props.describedBy,
     "aria-label": props.ariaLabel,
   }),
@@ -83,6 +87,7 @@ const trigger_props = computed(() =>
 
 <template>
   <SelectRoot
+    v-bind="root_props"
     :collection="collection"
     :model-value="selected_values"
     :disabled="disabled"

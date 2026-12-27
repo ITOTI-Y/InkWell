@@ -1,9 +1,12 @@
+import type { GalleryMediaType } from "../../contracts/ui_capabilities.js";
+
 export interface PngTextChunk {
   readonly keyword: string;
   readonly text: string;
 }
 
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
 
 function decode_ascii(bytes: Uint8Array): string {
   let result = "";
@@ -54,8 +57,22 @@ function decode_itxt_chunk(bytes: Uint8Array, start: number, end: number): PngTe
   return { keyword, text };
 }
 
+/** The type the file's own signature gives, since its name and claimed type can be wrong. */
+export function image_media_type(bytes: Uint8Array): GalleryMediaType | null {
+  if (PNG_SIGNATURE.every((expected, index) => bytes[index] === expected)) {
+    return "image/png";
+  }
+  if (JPEG_SIGNATURE.every((expected, index) => bytes[index] === expected)) {
+    return "image/jpeg";
+  }
+  return decode_ascii(bytes.subarray(0, 4)) === "RIFF" &&
+    decode_ascii(bytes.subarray(8, 12)) === "WEBP"
+    ? "image/webp"
+    : null;
+}
+
 export function parse_png_text_chunks(bytes: Uint8Array): readonly PngTextChunk[] {
-  if (bytes.length < 8 || !PNG_SIGNATURE.every((expected, index) => bytes[index] === expected)) {
+  if (image_media_type(bytes) !== "image/png") {
     return [];
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -112,15 +129,14 @@ function extract_sd_webui(chunks: readonly PngTextChunk[]): ExtractedGenerationP
     return null;
   }
   const text = chunk.text;
-  const negative_split = /\r?\nNegative prompt:\s*/u.exec(text);
-  const positive_prompt = negative_split ? text.slice(0, negative_split.index).trim() : null;
-  const after_negative = negative_split
-    ? text.slice(negative_split.index + negative_split[0].length)
-    : text;
-  const settings_split = /\r?\nSteps:/u.exec(after_negative);
-  const negative_prompt = negative_split
-    ? (settings_split ? after_negative.slice(0, settings_split.index) : after_negative).trim()
-    : null;
+  const settings_start = /(?:^|\n)Steps:\s*\d/u.exec(text)?.index ?? text.length;
+  const prompts = text.slice(0, settings_start);
+  const negative_split = /(?:^|\n)Negative prompt:/u.exec(prompts);
+  const positive_prompt = prompts.slice(0, negative_split?.index).trim() || null;
+  const negative_prompt =
+    negative_split === null
+      ? null
+      : prompts.slice(negative_split.index + negative_split[0].length).trim();
 
   const seed_match = /Seed:\s*(\d+)/u.exec(text);
   const sampler_match = /Sampler:\s*([^,\n]+)/u.exec(text);

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   find_slot_ids,
   insert_markers,
-  SLOT_REGEX_SCRIPTS,
+  slot_regex_scripts,
   paragraph_index_of,
   slot_marker,
   split_paragraphs,
@@ -58,14 +58,11 @@ describe("insert_markers", () => {
   });
 });
 
-describe("SLOT_REGEX_SCRIPTS", () => {
-  const [display, prompt] = SLOT_REGEX_SCRIPTS;
+describe("slot_regex_scripts", () => {
+  const [display, prompt] = slot_regex_scripts("en");
   const marked = "Line.\n<!--tc-image:slot_0001-->\nNext.";
 
   it("renders a marker as a slot element and removes it from prompts", () => {
-    if (display === undefined || prompt === undefined) {
-      throw new Error("both scripts are defined");
-    }
     expect(marked.replace(regex_of(display.find_regex), display.replace_string)).toBe(
       'Line.\n<div class="tavern-canvas-slot" data-tc-slot="slot_0001"></div>\nNext.',
     );

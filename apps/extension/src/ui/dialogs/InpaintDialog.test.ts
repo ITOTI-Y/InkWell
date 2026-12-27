@@ -42,6 +42,13 @@ function mount_dialog(props: Record<string, unknown> = {}) {
       positivePromptLabel: "Positive prompt",
       negativePromptLabel: "Negative prompt",
       denoiseLabel: "Denoise strength",
+      cancelLabel: "Cancel",
+      featherLabel: "Redraw in blocks",
+      featherHint: "Painting any part of a block redraws the whole block.",
+      canvasTitle: "Paint the area to redraw",
+      paramsTitle: "Redraw settings",
+      sourceLabel: "Text",
+      chipsLabel: "Tags",
       dimensionErrorLabel: "Mask dimensions do not match the source image",
       ...props,
     },
@@ -263,7 +270,7 @@ describe("InpaintDialog: pointer events (mouse, pen, touch) without UA detection
 });
 
 describe("InpaintDialog: brush size, erase, undo, redo, clear, and mask feathering", () => {
-  it("erase mode clears a previously painted stroke", async () => {
+  it("erasing the whole stroke leaves nothing to generate", async () => {
     const wrapper = mount_dialog();
     await nextTick();
     paint_stroke("mouse");
@@ -276,9 +283,9 @@ describe("InpaintDialog: brush size, erase, undo, redo, clear, and mask featheri
     await nextTick();
 
     const generate = document.querySelector('button[aria-label="Generate"]');
+    expect(generate?.hasAttribute("disabled")).toBe(true);
     (generate as HTMLElement).click();
-    const payload = wrapper.emitted("submit")?.[0]?.[0] as { mask: Uint8ClampedArray };
-    expect([...payload.mask].every((value) => value === 0)).toBe(true);
+    expect(wrapper.emitted("submit")).toBeUndefined();
     wrapper.unmount();
   });
 
@@ -294,20 +301,18 @@ describe("InpaintDialog: brush size, erase, undo, redo, clear, and mask featheri
     await nextTick();
 
     const generate = document.querySelector('button[aria-label="Generate"]');
-    (generate as HTMLElement).click();
-    let payload = wrapper.emitted("submit")?.[0]?.[0] as { mask: Uint8ClampedArray };
-    expect([...payload.mask].every((value) => value === 0)).toBe(true);
+    expect(generate?.hasAttribute("disabled")).toBe(true);
 
     const redo_button = document.querySelector('button[aria-label="Redo"]');
     (redo_button as HTMLElement).click();
     await nextTick();
     (generate as HTMLElement).click();
-    payload = wrapper.emitted("submit")?.[1]?.[0] as { mask: Uint8ClampedArray };
+    const payload = wrapper.emitted("submit")?.[0]?.[0] as { mask: Uint8ClampedArray };
     expect([...payload.mask].some((value) => value === 255)).toBe(true);
     wrapper.unmount();
   });
 
-  it("clear resets the mask to fully unmasked", async () => {
+  it("clear resets the mask and leaves nothing to generate", async () => {
     const wrapper = mount_dialog();
     await nextTick();
     paint_stroke("mouse");
@@ -318,9 +323,9 @@ describe("InpaintDialog: brush size, erase, undo, redo, clear, and mask featheri
     await nextTick();
 
     const generate = document.querySelector('button[aria-label="Generate"]');
+    expect(generate?.hasAttribute("disabled")).toBe(true);
     (generate as HTMLElement).click();
-    const payload = wrapper.emitted("submit")?.[0]?.[0] as { mask: Uint8ClampedArray };
-    expect([...payload.mask].every((value) => value === 0)).toBe(true);
+    expect(wrapper.emitted("submit")).toBeUndefined();
     wrapper.unmount();
   });
 
@@ -344,6 +349,8 @@ describe("InpaintDialog: brush size, erase, undo, redo, clear, and mask featheri
     await nextTick();
     expect(document.querySelector('[data-testid="inpaint-latent-grid"]')).toBeNull();
 
+    paint_stroke("mouse");
+    await nextTick();
     const generate = document.querySelector('button[aria-label="Generate"]');
     (generate as HTMLElement).click();
     const payload = wrapper.emitted("submit")?.[0]?.[0] as { maskFeathering: boolean };

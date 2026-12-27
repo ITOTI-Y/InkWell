@@ -1,4 +1,5 @@
 import type {
+  NovelAiAccountStatus,
   NovelAiIgnoredParameter,
   NovelAiNoiseSchedule,
   NovelAiSampler,
@@ -22,6 +23,13 @@ export const NOISE_SCHEDULE_NAMES: Readonly<Record<NovelAiNoiseSchedule, string>
   karras: "Karras",
   exponential: "Exponential",
   polyexponential: "Polyexponential",
+};
+
+export const TIER_NAMES: Readonly<Record<NovelAiAccountStatus["tier"], string>> = {
+  paper: "Paper",
+  tablet: "Tablet",
+  scroll: "Scroll",
+  opus: "Opus",
 };
 
 export function ignored_parameter_label(t: Translate, parameter: NovelAiIgnoredParameter): string {

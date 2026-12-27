@@ -46,6 +46,7 @@ export function attach_character_loras(
   if (linked.length === 0) {
     return request;
   }
+  const trigger_words = linked.map((lora) => lora.trigger_words.replaceAll("，", ","));
   if (request.provider_id === "comfyui") {
     if (request.loras === undefined) {
       return request;
@@ -53,7 +54,7 @@ export function attach_character_loras(
     const taken = new Set(request.loras.map((lora) => lora.lora_name));
     return {
       ...request,
-      prompt: join_prompt_parts([request.prompt, ...linked.map((lora) => lora.trigger_words)]),
+      prompt: join_prompt_parts([request.prompt, ...trigger_words]),
       loras: [
         ...request.loras,
         ...linked
@@ -68,7 +69,7 @@ export function attach_character_loras(
   ].slice(0, MAX_LORA_TOKENS);
   return {
     ...request,
-    prompt: join_prompt_parts([request.prompt, ...linked.map((lora) => lora.trigger_words)]),
+    prompt: join_prompt_parts([request.prompt, ...trigger_words]),
     lora_tokens: tokens,
   };
 }
@@ -118,8 +119,8 @@ export async function attach_character_references(
     precise.map(async (reference) => ({
       asset_id: await resolve_reference_asset_id(reference, port),
       description: "character" as const,
-      strength: 1,
-      fidelity: 1,
+      strength: reference.precise_strength ?? 1,
+      fidelity: reference.precise_fidelity ?? 1,
       information_extracted: 1,
     })),
   );
@@ -129,7 +130,7 @@ export async function attach_character_references(
       vibes.map(async (reference) => ({
         asset_id: await resolve_reference_asset_id(reference, port),
         strength: reference.vibe_strength ?? default_vibe_strength,
-        information_extracted: 1,
+        information_extracted: reference.information_extracted ?? 1,
       })),
     )),
   ].slice(0, MAX_VIBES);
@@ -148,6 +149,6 @@ export async function attach_character_references(
     action: "img2img",
     image_asset_id: await resolve_reference_asset_id(base, port),
     strength: base.img2img_strength ?? default_img2img_strength,
-    noise: 0,
+    noise: base.img2img_noise ?? 0,
   };
 }

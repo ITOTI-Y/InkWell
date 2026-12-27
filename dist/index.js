@@ -2,39 +2,41 @@ import { n as e, r as t, t as n } from "./chunks/sha2-BGNex9vj.js";
 import { c as r, l as i, m as a, n as o, o as s, p as c, r as l, t as u } from "./chunks/schemas-CDu7rfPW.js";
 import { i as d, n as f, o as p, r as m } from "./chunks/ids-ChWWY-1b.js";
 import { n as h, t as g } from "./chunks/generation-Bx45mQRy.js";
-import { _, d as v, h as y, i as b, m as x, t as S, u as C } from "./chunks/library_match-1bCY0OqU.js";
-import { i as w, o as T, r as ee, s as te, t as E } from "./chunks/sd_webui-dyVSW20S.js";
-import { r as ne } from "./chunks/novelai_models-CXz0Nwhv.js";
-import { i as D, n as re, o as ie, s as O } from "./chunks/server_inspection-tyIzGEf9.js";
-import { a as k, i as A, r as j } from "./chunks/provider-DTDQeoOp.js";
-import { c as ae, n as oe, o as se, r as M, t as ce, u as le } from "./chunks/business_repositories-CuIb9jMH.js";
-import { c as ue, d as de, f as fe, i as pe, l as me, n as he, o as N, r as ge, s as _e, t as ve, u as ye } from "./chunks/settings-BWADi-uM.js";
-import { d as P } from "./chunks/vocabulary-C-1hD9TU.js";
-import { i as be, n as xe, t as Se } from "./chunks/vocabulary_import-DlA4oo05.js";
-import { $ as Ce, C as we, F, G as Te, I, M as Ee, N as De, Q as Oe, R as ke, S as Ae, U as L, W as je, _ as Me, a as Ne, ct as Pe, d as Fe, g as Ie, h as R, i as Le, j as Re, lt as ze, m as z, nt as Be, q as Ve, rt as He, st as B, t as Ue, tt as V, ut as H, v as U, x as We } from "./chunks/AppIcon-Vn82Dy5J.js";
-import { C as Ge, S as Ke, _ as qe, b as Je, c as Ye, d as Xe, f as Ze, g as Qe, h as $e, l as et, m as tt, p as nt, t as rt, v as it, w as at, y as ot } from "./chunks/stores-MKWzS2ev.js";
-import { n as st, t as ct } from "./chunks/transaction-BsjYwotC.js";
-import { a as lt, c as ut, d as dt, i as ft, l as pt, n as mt, o as ht, r as gt, s as _t, t as vt, u as yt } from "./chunks/image_store-DxJMuVLw.js";
-import { a as bt, i as xt, n as St, r as Ct, t as wt } from "./chunks/opening_port-Bv4klJxY.js";
-import { t as Tt } from "./chunks/create_i18n-CCmd4c10.js";
-import { n as Et, s as Dt, u as Ot } from "./chunks/use-environment-context-CgnDpNEm.js";
-import { t as kt } from "./chunks/image-BqLGEfRg.js";
-import { a as At, c as jt, i as Mt, r as Nt, s as Pt, t as Ft } from "./chunks/portal_keys-BL5sF4dO.js";
-import { n as It, t as Lt } from "./chunks/use_shell_viewport-Be5qyyKb.js";
-import { t as Rt } from "./chunks/creation_port-CiZWBydV.js";
-import { o as zt, s as Bt } from "./chunks/analysis-3KrVsohf.js";
-import { r as Vt } from "./chunks/analysis_prompts-DWXHlpAP.js";
-import { a as Ht, c as Ut, d as Wt, i as Gt, l as Kt, o as qt, s as Jt, u as Yt } from "./chunks/creation_planning-DRK06N-L.js";
-import { t as Xt } from "./chunks/host_image_icon-CySMeJr8.js";
-import { i as Zt, l as Qt } from "./chunks/default_prompt_templates-TiUvwNYz.js";
-import { a as $t, i as en, n as tn, o as nn, s as W } from "./chunks/provider_transport-DyCrytpy.js";
-import { n as rn, r as an, t as on } from "./chunks/inline_analysis-ci7VSPI6.js";
-import { i as sn, r as cn } from "./chunks/browser_secret_vault-OVeK6V5Z.js";
-import { d as ln, f as un, g as dn, s as fn, t as pn } from "./chunks/workflow_mapping-CpOi09jJ.js";
-import { n as mn, r as hn } from "./chunks/build_generation_request-Bg6YNG7d.js";
-import { t as gn } from "./chunks/novelai_errors-Bve94MgO.js";
+import { _, d as v, h as y, i as b, m as x, t as S, u as C } from "./chunks/library_match-CUetapqY.js";
+import { i as w, o as T, r as E, s as ee, t as D } from "./chunks/sd_webui-dyVSW20S.js";
+import { r as te } from "./chunks/novelai_models-CXz0Nwhv.js";
+import { i as O, n as ne, o as re, s as k } from "./chunks/server_inspection-tyIzGEf9.js";
+import { i as ie, n as ae, r as A } from "./chunks/provider-pNTasmS7.js";
+import { c as oe, n as se, o as ce, r as j, t as le, u as ue } from "./chunks/business_repositories-TgN-6e12.js";
+import { c as de, d as fe, f as pe, i as me, l as he, n as ge, o as M, r as _e, s as ve, t as ye, u as be } from "./chunks/settings-BWADi-uM.js";
+import { d as N } from "./chunks/vocabulary-C-1hD9TU.js";
+import { i as xe, n as Se, t as Ce } from "./chunks/vocabulary_import-BTos5Jrp.js";
+import { $ as we, C as Te, F as P, G as Ee, I as F, J as De, K as Oe, M as ke, N as Ae, R as je, S as Me, W as I, _ as Ne, a as Pe, ct as L, d as Fe, dt as Ie, et as Le, g as Re, h as ze, i as Be, it as Ve, j as He, lt as Ue, m as R, nt as z, rt as We, t as Ge, ut as Ke, v as B, x as qe } from "./chunks/AppIcon-C7UkzpEV.js";
+import { A as Je, C as Ye, E as Xe, M as Ze, N as Qe, O as $e, P as et, S as tt, T as nt, _ as rt, b as it, f as at, h as ot, j as st, k as ct, p as lt, t as ut, v as dt, w as ft, x as pt, y as mt } from "./chunks/stores-Dyfnc8BE.js";
+import { n as ht, t as gt } from "./chunks/transaction-BqBhHiOF.js";
+import { a as _t, c as vt, d as yt, i as bt, l as xt, n as St, o as Ct, r as wt, s as Tt, t as Et, u as Dt } from "./chunks/image_store-CeGQ11vf.js";
+import { n as Ot, t as V } from "./chunks/failure-S2VrEOWI.js";
+import { r as kt, t as At } from "./chunks/create_i18n-Dyzz_oVL.js";
+import { c as jt, d as Mt, r as Nt, t as Pt } from "./chunks/error_label-CYPxmRox.js";
+import { t as Ft } from "./chunks/image-BinLhiSR.js";
+import { a as It, c as Lt, i as Rt, r as zt, s as Bt, t as Vt } from "./chunks/portal_keys-BL5sF4dO.js";
+import { n as Ht, t as Ut } from "./chunks/use_shell_viewport-BWyS37r9.js";
+import { t as Wt } from "./chunks/creation_port-CiZWBydV.js";
+import { t as Gt } from "./chunks/opening_port-CFwXS5qA.js";
+import { o as Kt, s as qt } from "./chunks/analysis-BKTR0U_7.js";
+import { r as Jt } from "./chunks/analysis_prompts-DWXHlpAP.js";
+import { a as Yt, c as Xt, f as Zt, i as Qt, l as $t, o as en, s as tn, u as nn } from "./chunks/creation_planning-BX2nX-kp.js";
+import { i as rn, l as an } from "./chunks/default_prompt_templates-TiUvwNYz.js";
+import { t as on } from "./chunks/host_image_icon-CySMeJr8.js";
+import { r as sn } from "./chunks/keyboard-CvwNYkWK.js";
+import { n as cn, r as ln, t as un } from "./chunks/inline_analysis-ci7VSPI6.js";
+import { a as dn, i as fn, n as pn, o as mn, s as H } from "./chunks/provider_transport-DI7ve_Qg.js";
+import { i as hn, r as gn } from "./chunks/browser_secret_vault-OVeK6V5Z.js";
+import { d as _n, f as vn, g as yn, s as bn, t as xn } from "./chunks/workflow_mapping-Dm2n7ZOK.js";
+import { n as Sn, r as Cn } from "./chunks/build_generation_request-Bh5RCuMA.js";
+import { t as wn } from "./chunks/novelai_errors-CVK-IWSd.js";
 //#region ../../packages/core/src/capability_registry.ts
-var _n = class {
+var Tn = class {
 	#e = /* @__PURE__ */ new Map();
 	register(e, t, n) {
 		let r = this.#e.get(e);
@@ -58,7 +60,7 @@ var _n = class {
 	remove_by_owner(e) {
 		for (let [t, n] of this.#e) n.owner_module_id === e && this.#e.delete(t);
 	}
-}, vn = class {
+}, En = class {
 	#e = /* @__PURE__ */ new Map();
 	subscribe(e, t) {
 		let n = this.#e.get(e);
@@ -84,12 +86,12 @@ var _n = class {
 		}
 		return r;
 	}
-}, yn = class {
+}, Dn = class {
 	#e = /* @__PURE__ */ new Map();
 	#t;
 	#n = [];
 	#r = "idle";
-	constructor(e, t = new _n(), n = new vn()) {
+	constructor(e, t = new Tn(), n = new En()) {
 		for (let t of e) {
 			if (this.#e.has(t.module_id)) throw Error(`Module "${t.module_id}" is registered more than once`);
 			this.#e.set(t.module_id, t);
@@ -170,49 +172,49 @@ var _n = class {
 		}
 		return this.#n.length = 0, e;
 	}
-}, bn = "Canonical JSON accepts only JSON data";
-function xn() {
-	throw TypeError(bn);
+}, On = "Canonical JSON accepts only JSON data";
+function kn() {
+	throw TypeError(On);
 }
-function Sn(e) {
-	return typeof e == "number" && !Number.isFinite(e) ? xn() : JSON.stringify(e);
+function An(e) {
+	return typeof e == "number" && !Number.isFinite(e) ? kn() : JSON.stringify(e);
 }
-function Cn(e, t) {
-	if (e === null || typeof e == "boolean" || typeof e == "number" || typeof e == "string") return Sn(e);
-	if (typeof e != "object") return xn();
+function jn(e, t) {
+	if (e === null || typeof e == "boolean" || typeof e == "number" || typeof e == "string") return An(e);
+	if (typeof e != "object") return kn();
 	if (t.has(e)) throw TypeError("Canonical JSON cannot encode cyclic data");
 	t.add(e);
 	try {
 		if (Array.isArray(e)) {
-			if (Reflect.ownKeys(e).some((t) => typeof t != "string" || t !== "length" && (!/^\d+$/u.test(t) || Number(t) >= e.length || String(Number(t)) !== t))) return xn();
+			if (Reflect.ownKeys(e).some((t) => typeof t != "string" || t !== "length" && (!/^\d+$/u.test(t) || Number(t) >= e.length || String(Number(t)) !== t))) return kn();
 			let n = [];
 			for (let r = 0; r < e.length; r += 1) {
-				if (!Object.prototype.hasOwnProperty.call(e, r)) return xn();
-				n.push(Cn(e[r], t));
+				if (!Object.prototype.hasOwnProperty.call(e, r)) return kn();
+				n.push(jn(e[r], t));
 			}
 			return `[${n.join(",")}]`;
 		}
 		let n = Object.getPrototypeOf(e);
-		if (n !== Object.prototype && n !== null) return xn();
+		if (n !== Object.prototype && n !== null) return kn();
 		let r = Reflect.ownKeys(e);
-		if (r.some((e) => typeof e != "string")) return xn();
+		if (r.some((e) => typeof e != "string")) return kn();
 		let i = r.toSorted(), a = [];
 		for (let n of i) {
 			let r = Object.getOwnPropertyDescriptor(e, n);
-			if (r === void 0 || !r.enumerable || !("value" in r)) return xn();
-			a.push(`${Sn(n)}:${Cn(r.value, t)}`);
+			if (r === void 0 || !r.enumerable || !("value" in r)) return kn();
+			a.push(`${An(n)}:${jn(r.value, t)}`);
 		}
 		return `{${a.join(",")}}`;
 	} finally {
 		t.delete(e);
 	}
 }
-function wn(e) {
-	return Cn(e, /* @__PURE__ */ new WeakSet());
+function Mn(e) {
+	return jn(e, /* @__PURE__ */ new WeakSet());
 }
 //#endregion
 //#region ../../packages/core/src/generation/anchors.ts
-var Tn = class {
+var Nn = class {
 	#e;
 	constructor(e) {
 		if (e === void 0 || typeof e.getRandomValues != "function") throw Error("Secure random generation is unavailable");
@@ -224,23 +226,23 @@ var Tn = class {
 		return this.#e.getRandomValues(t), t;
 	}
 };
-function En(r) {
+function Pn(r) {
 	return e(n(t(r)));
 }
-function Dn(t, n) {
-	let r = En(wn(t)), i = n.bytes(32);
+function Fn(t, n) {
+	let r = Pn(Mn(t)), i = n.bytes(32);
 	if (i.length !== 32) throw Error("Random source must return exactly 32 bytes");
 	return {
 		source_anchor: r,
-		generation_anchor: En(`${r}${e(i)}`)
+		generation_anchor: Pn(`${r}${e(i)}`)
 	};
 }
 //#endregion
 //#region ../../packages/contracts/src/direct_catalog.ts
-var On = Object.freeze({}), kn = {
+var In = Object.freeze({}), Ln = {
 	kind: "bearer",
 	header: "authorization"
-}, An = Object.freeze({
+}, Rn = Object.freeze({
 	sd_webui: null,
 	comfyui: null,
 	novelai: {
@@ -252,8 +254,8 @@ var On = Object.freeze({}), kn = {
 			"/ai/augment-image",
 			"/user/subscription"
 		],
-		auth: kn,
-		required_headers: On
+		auth: Ln,
+		required_headers: In
 	},
 	openai_image: {
 		origin: "https://api.openai.com",
@@ -262,8 +264,8 @@ var On = Object.freeze({}), kn = {
 			"/v1/images/edits",
 			"/v1/models"
 		],
-		auth: kn,
-		required_headers: On
+		auth: Ln,
+		required_headers: In
 	},
 	google_image: {
 		origin: "https://generativelanguage.googleapis.com",
@@ -272,40 +274,40 @@ var On = Object.freeze({}), kn = {
 			kind: "api_key",
 			header: "x-goog-api-key"
 		},
-		required_headers: On
+		required_headers: In
 	}
-}), jn = class extends Error {
+}), zn = class extends Error {
 	code = "direct_route_rejected";
 	constructor() {
 		super("The requested destination is not in the provider route catalog"), this.name = "DirectRouteRejectedError";
 	}
 };
-function Mn(e) {
-	return An[e];
+function Bn(e) {
+	return Rn[e];
 }
-function Nn(e, t) {
-	if (!e.routes.includes(t)) throw new jn();
+function Vn(e, t) {
+	if (!e.routes.includes(t)) throw new zn();
 	return `${e.origin}${t}`;
 }
 //#endregion
 //#region ../../packages/contracts/src/message.ts
-var Pn = a().regex(/^[A-Za-z0-9_-]{8,32}$/u), Fn = c({
+var Hn = a().regex(/^[A-Za-z0-9_-]{8,32}$/u), Un = c({
 	x: r().min(0).max(1),
 	y: r().min(0).max(1)
-}), In = c({
+}), Wn = c({
 	name: a().trim().min(1).max(120),
 	prompt: a().trim().min(1).max(4e3),
 	negative_prompt: a().max(4e3),
-	center: Fn.optional()
-}), Ln = c({
-	slot_id: Pn,
+	center: Un.optional()
+}), Gn = c({
+	slot_id: Hn,
 	paragraph: r().int().min(0),
 	anchor: a().max(400),
 	scene: a().max(2e3),
 	characters: o(a().trim().min(1).max(120)).max(16),
 	positive_prompt: a().max(8e3),
 	negative_prompt: a().max(8e3),
-	character_prompts: o(In).max(16),
+	character_prompts: o(Wn).max(16),
 	size: c({
 		width: r().int().min(64).max(2048),
 		height: r().int().min(64).max(2048)
@@ -314,18 +316,18 @@ var Pn = a().regex(/^[A-Za-z0-9_-]{8,32}$/u), Fn = c({
 	active_image_id: f.nullable(),
 	pending_request_ids: o(d),
 	last_error: a().max(500).nullable()
-}), Rn = c({
+}), Kn = c({
 	schema_version: s(2),
-	slots: o(Ln).max(16)
+	slots: o(Gn).max(16)
 });
 u(["quality", "undesired_content"]);
-var zn = c({
+var qn = c({
 	enabled: l(),
 	preset_id: a().trim().min(1).max(200)
-}), Bn = c({
-	quality: zn,
-	undesired_content: zn
-}), Vn = c({
+}), Jn = c({
+	quality: qn,
+	undesired_content: qn
+}), Yn = c({
 	schema_version: s(1),
 	chat_id: a().min(1).max(512),
 	active_swipes: o(i({
@@ -342,12 +344,12 @@ var zn = c({
 		content_sha256: h,
 		swipe_id: r().int().nonnegative().nullable()
 	}))
-}), Hn = class {
+}), Xn = class {
 	now() {
 		return /* @__PURE__ */ new Date();
 	}
 };
-function Un(e) {
+function Zn(e) {
 	let t = e.error === null ? null : Object.freeze({ ...e.error });
 	return Object.freeze({
 		job_id: e.job_id,
@@ -368,12 +370,12 @@ function Un(e) {
 }
 //#endregion
 //#region ../../packages/core/src/jobs/job_executor.ts
-var Wn = class extends Error {
+var Qn = class extends Error {
 	provider_error;
 	constructor(e) {
-		super(`Job executor failed: ${e.code}`), this.name = "JobExecutorFailure", this.provider_error = Object.freeze(j.parse(e));
+		super(`Job executor failed: ${e.code}`), this.name = "JobExecutorFailure", this.provider_error = Object.freeze(ae.parse(e));
 	}
-}, Gn = {
+}, $n = {
 	queued: ["preparing", "cancelled"],
 	preparing: [
 		"submitting",
@@ -396,7 +398,7 @@ var Wn = class extends Error {
 	cancelled: [],
 	attached: [],
 	orphaned: []
-}, Kn = class extends Error {
+}, er = class extends Error {
 	code = "invalid_generation_job_transition";
 	job_id;
 	prior_state;
@@ -405,21 +407,21 @@ var Wn = class extends Error {
 		super(`Job ${e} cannot transition from ${t} to ${n}`), this.name = "GenerationJobTransitionError", this.job_id = e, this.prior_state = t, this.attempted_state = n;
 	}
 };
-function qn(e, t, n) {
+function tr(e, t, n) {
 	let r = e.state;
 	if (r !== "cancelled" || t !== "cancelled") {
-		if (!Gn[r].includes(t)) throw new Kn(e.job_id, r, t);
+		if (!$n[r].includes(t)) throw new er(e.job_id, r, t);
 		e.state = t, e.updated_at = n;
 	}
 }
-function Jn(e, t) {
+function nr(e, t) {
 	if (!Number.isInteger(e) || e < 1) throw RangeError(`${t} must be a positive integer`);
 	return e;
 }
-function Yn(e) {
+function rr(e) {
 	return Number.isFinite(e) ? Math.min(4, Math.max(1, Math.round(e))) : 4;
 }
-function Xn(e) {
+function ir(e) {
 	let t = h.parse(e.generation_anchor), n = Object.freeze(g.parse(e.arguments));
 	if (n.generation_anchor !== t) throw TypeError("Image job arguments must use the job generation anchor");
 	if (e.chat_id.trim().length === 0) throw TypeError("Image job chat ID must not be empty");
@@ -435,11 +437,11 @@ function Xn(e) {
 		automatic: e.automatic
 	};
 }
-function Zn(r) {
-	let i = `${r.generation_anchor}${wn(r.arguments)}`;
+function ar(r) {
+	let i = `${r.generation_anchor}${Mn(r.arguments)}`;
 	return e(n(t(i)));
 }
-function Qn(e) {
+function or(e) {
 	return {
 		...e,
 		arguments: { ...e.arguments },
@@ -447,18 +449,18 @@ function Qn(e) {
 		image_ids: [...e.image_ids]
 	};
 }
-var $n = /* @__PURE__ */ new Set([
+var sr = /* @__PURE__ */ new Set([
 	"completed",
 	"failed",
 	"cancelled"
 ]);
-function er(e) {
-	return e instanceof Wn ? { ...e.provider_error } : {
+function cr(e) {
+	return e instanceof Qn ? { ...e.provider_error } : {
 		code: "provider_unavailable",
 		retryable: !1
 	};
 }
-var tr = class {
+var lr = class {
 	#e;
 	#t;
 	#n;
@@ -480,21 +482,21 @@ var tr = class {
 	#v = null;
 	#y = 0;
 	constructor(e) {
-		this.#e = e.executor, this.#t = e.persistence, this.#n = e.job_id_source, this.#r = e.time_source ?? new Hn(), this.#i = Jn(e.global_concurrency ?? 4, "Global job concurrency");
+		this.#e = e.executor, this.#t = e.persistence, this.#n = e.job_id_source, this.#r = e.time_source ?? new Xn(), this.#i = nr(e.global_concurrency ?? 4, "Global job concurrency");
 		for (let t of this.#m) {
 			let n = e.provider_concurrency?.[t];
-			n !== void 0 && this.#a.set(t, Jn(n, `Concurrency for ${t}`)), this.#o.set(t, e.provider_start_interval_ms?.[t] ?? 0), this.#c.set(t, []), this.#l.set(t, 0);
+			n !== void 0 && this.#a.set(t, nr(n, `Concurrency for ${t}`)), this.#o.set(t, e.provider_start_interval_ms?.[t] ?? 0), this.#c.set(t, []), this.#l.set(t, 0);
 		}
 	}
 	get global_concurrency() {
 		return this.#i;
 	}
 	set_global_concurrency(e) {
-		let t = Yn(e), n = this.#i;
+		let t = rr(e), n = this.#i;
 		this.#i = t, t > n && this.#S();
 	}
 	enqueue(e) {
-		let t = Xn(e), n = Zn(t);
+		let t = ir(e), n = ar(t);
 		if (t.automatic) {
 			let e = this.#d.get(n);
 			if (e !== void 0) {
@@ -514,7 +516,7 @@ var tr = class {
 	}
 	get(e) {
 		let t = this.#u.get(e);
-		return t === void 0 ? null : Un(t.job);
+		return t === void 0 ? null : Zn(t.job);
 	}
 	subscribe(e) {
 		this.#p.add(e);
@@ -526,9 +528,9 @@ var tr = class {
 	async cancel(e) {
 		let t = this.#u.get(e);
 		if (t === void 0) throw Error(`Generation job ${e} does not exist`);
-		if (t.job.state === "cancelled") return Un(t.job);
+		if (t.job.state === "cancelled") return Zn(t.job);
 		t.cancel_requested = !0, t.controller.abort(), t.queued && this.#A(t);
-		let n = await this.#k(t, async () => (t.job.state !== "cancelled" && await this.#D(t, "cancelled"), Un(t.job)));
+		let n = await this.#k(t, async () => (t.job.state !== "cancelled" && await this.#D(t, "cancelled"), Zn(t.job)));
 		return this.#S(), n;
 	}
 	mark_attached(e) {
@@ -539,7 +541,7 @@ var tr = class {
 	}
 	#b(e, t) {
 		let n = this.#u.get(e);
-		return n === void 0 ? Promise.reject(/* @__PURE__ */ Error(`Generation job ${e} does not exist`)) : this.#k(n, async () => (n.job.state !== t && await this.#D(n, t), Un(n.job)));
+		return n === void 0 ? Promise.reject(/* @__PURE__ */ Error(`Generation job ${e} does not exist`)) : this.#k(n, async () => (n.job.state !== t && await this.#D(n, t), Zn(n.job)));
 	}
 	async #x(e, t) {
 		let n = this.#r.now().toISOString(), r = {
@@ -557,7 +559,7 @@ var tr = class {
 			updated_at: n,
 			error: null,
 			image_ids: []
-		}, i = Un(r);
+		}, i = Zn(r);
 		await this.#t.save(i);
 		let a = {
 			job: r,
@@ -625,42 +627,42 @@ var tr = class {
 			}
 		};
 		try {
-			let n = (await this.#e.execute(Un(e.job), t)).image_ids.map((e) => f.parse(e));
-			if (n.length === 0) throw new Wn({
+			let n = (await this.#e.execute(Zn(e.job), t)).image_ids.map((e) => f.parse(e));
+			if (n.length === 0) throw new Qn({
 				code: "malformed_response",
 				retryable: !1
 			});
 			await this.#k(e, async () => {
 				if (e.cancel_requested || e.job.state === "cancelled") return;
-				let t = Qn(e.job);
+				let t = or(e.job);
 				t.image_ids = n, await this.#D(e, "completed", t);
 			});
 		} catch (t) {
 			await this.#k(e, async () => {
 				if (e.cancel_requested || e.job.state === "cancelled") return;
-				let n = Qn(e.job);
-				n.error = er(t), await this.#D(e, "failed", n);
+				let n = or(e.job);
+				n.error = cr(t), await this.#D(e, "failed", n);
 			});
 		}
 	}
-	async #D(e, t, n = Qn(e.job)) {
-		qn(n, t, this.#r.now().toISOString());
-		let r = Un(n);
+	async #D(e, t, n = or(e.job)) {
+		tr(n, t, this.#r.now().toISOString());
+		let r = Zn(n);
 		try {
 			await this.#t.save(r);
 		} catch (e) {
-			if (!$n.has(t)) throw e;
+			if (!sr.has(t)) throw e;
 		}
 		return e.job = n, this.#j(r), r;
 	}
 	#O(e) {
-		if ($n.has(e.job.state)) return;
-		let t = Qn(e.job);
+		if (sr.has(e.job.state)) return;
+		let t = or(e.job);
 		t.state = "failed", t.updated_at = this.#r.now().toISOString(), t.error = {
 			code: "storage_failed",
 			retryable: !1
 		}, e.job = t;
-		let n = Un(t);
+		let n = Zn(t);
 		this.#j(n), this.#t.save(n).catch(() => void 0);
 	}
 	#k(e, t) {
@@ -676,20 +678,20 @@ var tr = class {
 	#j(e) {
 		for (let t of this.#p) t(e);
 	}
-}, nr = "inkwell-illustrations", rr = "__inkwell";
-function ir(e) {
+}, ur = "inkwell-illustrations", dr = "__inkwell";
+function fr(e) {
 	return Array.isArray(e) ? e.filter((e) => typeof e == "object" && !!e) : [];
 }
-function ar(e) {
-	let t = ir(e.regions).flatMap((e) => typeof e.id == "string" ? [e.id] : []);
+function pr(e) {
+	let t = fr(e.regions).flatMap((e) => typeof e.id == "string" ? [e.id] : []);
 	return t.includes("task") ? "task" : t.at(-1) ?? null;
 }
-function or(e, t) {
-	let n = ar(e), r = e.structures;
+function mr(e, t) {
+	let n = pr(e), r = e.structures;
 	if (n === null || typeof r != "object" || !r || !Array.isArray(e.modules) || !Array.isArray(e.entries)) return null;
-	let i = ir(e.regions).map((e) => e.id), a = (e) => i.indexOf(e.region), o = ir(e.entries), s = o.findIndex((e) => a(e) > i.indexOf(n) || e.region === n && typeof e.order == "number" && e.order > 950), c = {
-		id: `${nr}/main`,
-		module: nr,
+	let i = fr(e.regions).map((e) => e.id), a = (e) => i.indexOf(e.region), o = fr(e.entries), s = o.findIndex((e) => a(e) > i.indexOf(n) || e.region === n && typeof e.order == "number" && e.order > 950), c = {
+		id: `${ur}/main`,
+		module: ur,
 		region: n,
 		order: 950,
 		content: [{ pieces: [{ text: `{{${t.macro}}}\n\n{{ap::structure::${t.structure_id}}}` }] }]
@@ -714,7 +716,7 @@ function or(e, t) {
 			}
 		},
 		modules: [...e.modules, {
-			id: nr,
+			id: ur,
 			name: "Inkwell",
 			toggle: "always",
 			default: !0,
@@ -728,102 +730,102 @@ function or(e, t) {
 			c,
 			...o.slice(s < 0 ? o.length : s)
 		],
-		[rr]: { from_hash: e.hash ?? null }
+		[dr]: { from_hash: e.hash ?? null }
 	};
 }
-function sr(e) {
+function hr(e) {
 	return typeof e == "object" && !!e && "__inkwell" in e;
 }
-function cr(e) {
-	return sr(e) ? e[rr]?.from_hash : void 0;
+function gr(e) {
+	return hr(e) ? e[dr]?.from_hash : void 0;
 }
 //#endregion
 //#region src/host/generation_interceptor.ts
-var lr = null;
-function ur(e) {
-	lr = e;
+var _r = null;
+function vr(e) {
+	_r = e;
 }
-async function dr(e, t, n, r) {
-	await lr?.(r ?? "normal");
+async function yr(e, t, n, r) {
+	await _r?.(r ?? "normal");
 }
 //#endregion
 //#region src/host/sillytavern_host.ts
-var fr = "tavern_canvas", pr = "tavern_canvas_wardrobe", mr = "advanced_preset";
-function hr(e, t) {
+var br = "tavern_canvas", xr = "tavern_canvas_wardrobe", Sr = "advanced_preset";
+function Cr(e, t) {
 	if (typeof e != "object" || !e) return null;
 	let n = e[t];
 	return typeof n == "string" && n.trim() !== "" ? n.trim() : null;
 }
-function gr(e) {
+function wr(e) {
 	if (typeof e != "object" || !e) return null;
 	let t = e, n = t.structures;
 	if (t.v !== 1 || typeof n != "object" || !n) return null;
 	let r = n.status, i = n.synopsis, a = {
-		date: hr(r, "date"),
-		time: hr(r, "time") ?? hr(i, "time"),
-		location: hr(r, "location") ?? hr(i, "location")
+		date: Cr(r, "date"),
+		time: Cr(r, "time") ?? Cr(i, "time"),
+		location: Cr(r, "location") ?? Cr(i, "location")
 	};
 	return a.date === null && a.time === null && a.location === null ? null : a;
 }
-async function _r(e) {
+async function Tr(e) {
 	let t = "/scripts/extensions/third-party/advanced-preset/dist/presets/";
 	try {
-		let n = await (await fetch(`${t}index.json`, { cache: "no-cache" })).json(), r = Array.isArray(n) ? n.find((t) => G(t) && t.id === e) : void 0;
-		if (!G(r) || typeof r.file != "string") return null;
+		let n = await (await fetch(`${t}index.json`, { cache: "no-cache" })).json(), r = Array.isArray(n) ? n.find((t) => U(t) && t.id === e) : void 0;
+		if (!U(r) || typeof r.file != "string") return null;
 		let i = await (await fetch(`${t}${r.file}`, { cache: "no-cache" })).json();
-		return G(i) && i.id === e ? i : null;
+		return U(i) && i.id === e ? i : null;
 	} catch {
 		return null;
 	}
 }
-var vr = "js_generation_started", yr = { makersuite: "google_model" };
-function br(e) {
+var Er = "js_generation_started", Dr = { makersuite: "google_model" };
+function Or(e) {
 	return e.bind(globalThis);
 }
-function xr(e) {
+function kr(e) {
 	return typeof e == "object" && !!e || typeof e == "function";
 }
-function G(e) {
+function U(e) {
 	if (typeof e != "object" || !e) return !1;
 	let t = Object.getPrototypeOf(e);
 	return t === Object.prototype || t === null;
 }
-function K(e, t) {
+function W(e, t) {
 	try {
 		return Reflect.get(e, t);
 	} catch {
 		return;
 	}
 }
-function Sr(e, t) {
-	let n = K(e, t);
+function Ar(e, t) {
+	let n = W(e, t);
 	if (typeof n == "function") try {
 		return Reflect.apply(n, e, []);
 	} catch {
 		return;
 	}
 }
-function Cr(e, t) {
-	let n = K(e, "eventSource"), r = K(e, "eventTypes");
-	return !xr(n) || !xr(r) ? !1 : typeof K(n, "on") == "function" && typeof K(n, "removeListener") == "function" && t.every((e) => {
-		let t = K(r, e);
+function jr(e, t) {
+	let n = W(e, "eventSource"), r = W(e, "eventTypes");
+	return !kr(n) || !kr(r) ? !1 : typeof W(n, "on") == "function" && typeof W(n, "removeListener") == "function" && t.every((e) => {
+		let t = W(r, e);
 		return typeof t == "string" && t.length > 0;
 	});
 }
-function wr(e) {
-	let t = xr(e) ? Sr(e, "getContext") : void 0;
-	if (!xr(t)) return {
+function Mr(e) {
+	let t = kr(e) ? Ar(e, "getContext") : void 0;
+	if (!kr(t)) return {
 		main_generation_events: !1,
 		message_swipe_metadata: !1
 	};
-	let n = Sr(t, "getCurrentLocale");
+	let n = Ar(t, "getCurrentLocale");
 	return {
-		main_generation_events: typeof n == "string" && n.trim().length > 0 && Cr(t, [
+		main_generation_events: typeof n == "string" && n.trim().length > 0 && jr(t, [
 			"GENERATION_STARTED",
 			"GENERATION_STOPPED",
 			"GENERATION_ENDED"
 		]),
-		message_swipe_metadata: typeof K(t, "getCurrentChatId") == "function" && Array.isArray(K(t, "chat")) && typeof K(t, "saveChat") == "function" && Cr(t, [
+		message_swipe_metadata: typeof W(t, "getCurrentChatId") == "function" && Array.isArray(W(t, "chat")) && typeof W(t, "saveChat") == "function" && jr(t, [
 			"CHAT_CHANGED",
 			"MESSAGE_SWIPED",
 			"MESSAGE_UPDATED",
@@ -833,25 +835,25 @@ function wr(e) {
 		])
 	};
 }
-function Tr(e, t) {
+function Nr(e, t) {
 	if (typeof e != "string" || e.trim().length === 0) throw Error(t);
 	return e;
 }
-function Er(e) {
-	if (!G(e) || !Object.values(e).every((e) => typeof e == "string")) throw Error("SillyTavern returned invalid request headers");
+function Pr(e) {
+	if (!U(e) || !Object.values(e).every((e) => typeof e == "string")) throw Error("SillyTavern returned invalid request headers");
 	return { ...e };
 }
-function Dr(e) {
+function Fr(e) {
 	return typeof e == "number" && Number.isInteger(e) && e >= 0 ? e : null;
 }
-var Or = class {
+var Ir = class {
 	#e;
 	#t;
 	constructor(e, t) {
 		this.#e = e, this.#t = t.bind(globalThis);
 	}
 	get_locale() {
-		return Tr(this.#e().getCurrentLocale(), "SillyTavern returned an invalid locale");
+		return Nr(this.#e().getCurrentLocale(), "SillyTavern returned an invalid locale");
 	}
 	get_active_chat_id() {
 		let e = this.#e().getCurrentChatId();
@@ -862,7 +864,7 @@ var Or = class {
 		if (e.mainApi !== "openai" || typeof t != "object" || !t) return null;
 		let n = t, r = n.chat_completion_source;
 		if (typeof r != "string") return null;
-		let i = n[yr[r] ?? `${r}_model`];
+		let i = n[Dr[r] ?? `${r}_model`];
 		return {
 			source: r,
 			model: typeof i == "string" ? i : ""
@@ -883,42 +885,42 @@ var Or = class {
 		let n = this.#e(), r = n.eventTypes.CHAT_COMPLETION_SETTINGS_READY, i = !1, a = (t) => {
 			i = t === e;
 		}, o = (e) => {
-			i && G(e) && (i = !1, t.native && delete e.__ap_gen_id, t.reasoning_effort !== null && (e.reasoning_effort = t.reasoning_effort));
+			i && U(e) && (i = !1, t.native && delete e.__ap_gen_id, t.reasoning_effort !== null && (e.reasoning_effort = t.reasoning_effort));
 		};
-		return n.eventSource.on(vr, a), n.eventSource.on(r, o), () => {
-			n.eventSource.removeListener(vr, a), n.eventSource.removeListener(r, o);
+		return n.eventSource.on(Er, a), n.eventSource.on(r, o), () => {
+			n.eventSource.removeListener(Er, a), n.eventSource.removeListener(r, o);
 		};
 	}
 	async sync_inline_structure(e, t) {
-		let n = this.#e(), r = globalThis.AdvancedPreset, i = n.extensionSettings?.advancedPreset, a = G(i) && G(i.installed) ? i.installed : null;
+		let n = this.#e(), r = globalThis.AdvancedPreset, i = n.extensionSettings?.advancedPreset, a = U(i) && U(i.installed) ? i.installed : null;
 		if (r?.activePresetId === void 0 || a === null) return e ? "no_ap" : "off";
 		let o = r.activePresetId(), s = !1;
-		for (let [t, n] of Object.entries(a)) sr(n) && (!e || t !== o) && (Reflect.deleteProperty(a, t), s = !0);
+		for (let [t, n] of Object.entries(a)) hr(n) && (!e || t !== o) && (Reflect.deleteProperty(a, t), s = !0);
 		let c = await (async () => {
 			if (!e) return "off";
 			if (typeof o != "string") return "no_preset";
 			let n = a[o];
-			if (n !== void 0 && !sr(n)) return "own_copy";
-			let r = await _r(o);
+			if (n !== void 0 && !hr(n)) return "own_copy";
+			let r = await Tr(o);
 			if (r === null) return "unsupported";
-			if (n !== void 0 && cr(n) === r.hash) return "ready";
-			let i = or(r, t);
+			if (n !== void 0 && gr(n) === r.hash) return "ready";
+			let i = mr(r, t);
 			return i === null ? "unsupported" : (a[o] = i, s = !0, "ready");
 		})();
 		return s && n.saveSettingsDebounced?.(), c;
 	}
 	read_inline_structure(e, t) {
-		let n = this.#r(e, !1)?.[mr];
-		if (!G(n) || n.v !== 1 || n.turn !== "story") return null;
-		let r = n.structures, i = G(r) ? r[t] : void 0;
+		let n = this.#r(e, !1)?.[Sr];
+		if (!U(n) || n.v !== 1 || n.turn !== "story") return null;
+		let r = n.structures, i = U(r) ? r[t] : void 0;
 		return typeof i == "string" && i.trim() !== "" ? i : null;
 	}
 	provide_inline_request(e, t) {
 		let n = this.#e(), r = "";
-		return n.registerMacro?.(e, () => r), ur(async (e) => {
+		return n.registerMacro?.(e, () => r), vr(async (e) => {
 			r = "", r = await t(e);
 		}), () => {
-			ur(null), n.unregisterMacro?.(e);
+			vr(null), n.unregisterMacro?.(e);
 		};
 	}
 	prevent_world_info_recursion(e) {
@@ -926,8 +928,8 @@ var Or = class {
 		if (n === void 0) return () => {};
 		let r = (t) => {
 			let n = e();
-			if (!(n.size === 0 || !G(t))) {
-				for (let e of Object.values(t)) if (Array.isArray(e)) for (let t of e) G(t) && typeof t.world == "string" && n.has(t.world) && (t.preventRecursion = !0);
+			if (!(n.size === 0 || !U(t))) {
+				for (let e of Object.values(t)) if (Array.isArray(e)) for (let t of e) U(t) && typeof t.world == "string" && n.has(t.world) && (t.preventRecursion = !0);
 			}
 		};
 		return t.eventSource.on(n, r), () => {
@@ -938,14 +940,14 @@ var Or = class {
 		let t = this.#e(), n = t.eventTypes, r = n.WORLDINFO_ENTRIES_LOADED, i = n.WORLDINFO_SCAN_DONE;
 		if (r === void 0 || i === void 0) return () => {};
 		let a = /* @__PURE__ */ new Map(), o = (e, t) => `${e}\u0000${String(t)}`, s = (e) => {
-			if (a = /* @__PURE__ */ new Map(), G(e)) for (let t of Object.values(e)) for (let e of Array.isArray(t) ? t : []) G(e) && typeof e.world == "string" && typeof e.uid == "number" && typeof e.content == "string" && bt(e.content) && a.set(o(e.world, e.uid), St(e.content));
+			if (a = /* @__PURE__ */ new Map(), U(e)) for (let t of Object.values(e)) for (let e of Array.isArray(t) ? t : []) U(e) && typeof e.world == "string" && typeof e.uid == "number" && typeof e.content == "string" && st(e.content) && a.set(o(e.world, e.uid), $e(e.content));
 		}, c = (t) => {
-			if (!G(t) || t.isFinal !== !0 || !G(t.activated)) return;
+			if (!U(t) || t.isFinal !== !0 || !U(t.activated)) return;
 			let n = t.activated.entries;
 			if (!(n instanceof Map)) return;
 			let r = this.#e().substituteParams ?? ((e) => e);
 			for (let t of n.values()) {
-				if (!G(t) || typeof t.world != "string" || typeof t.uid != "number") continue;
+				if (!U(t) || typeof t.world != "string" || typeof t.uid != "number") continue;
 				let n = a.get(o(t.world, t.uid)), i = n === void 0 ? null : e(t.world, t.uid, n);
 				i !== null && (t.content = r(i));
 			}
@@ -967,7 +969,7 @@ var Or = class {
 				e({ phase: "stopped" });
 			}],
 			["GENERATION_ENDED", (t) => {
-				let n = Dr(t);
+				let n = Fr(t);
 				n !== null && n > 0 && e({
 					phase: "ended",
 					message_id: n - 1
@@ -982,7 +984,7 @@ var Or = class {
 	}
 	subscribe_message_rendered(e) {
 		let t = (t) => {
-			let n = Dr(t);
+			let n = Fr(t);
 			n !== null && e(n);
 		};
 		return this.#n([
@@ -1008,13 +1010,13 @@ var Or = class {
 		return i == null ? null : (i.extra === void 0 && t && (i.extra = {}), i.extra ?? null);
 	}
 	read_swipe_record(e) {
-		return this.#i(e, fr);
+		return this.#i(e, br);
 	}
 	read_swipe_wardrobe(e) {
-		return this.#i(e, pr);
+		return this.#i(e, xr);
 	}
 	read_story_status(e) {
-		return gr(this.#r(e, !1)?.[mr]);
+		return wr(this.#r(e, !1)?.[Sr]);
 	}
 	#i(e, t) {
 		let n = this.#r(e, !1)?.[t];
@@ -1023,29 +1025,29 @@ var Or = class {
 	async translate_deepl(e, t, n) {
 		let r = await this.#t("/api/translate/deepl", {
 			method: "POST",
-			headers: Er(this.#e().getRequestHeaders()),
+			headers: Pr(this.#e().getRequestHeaders()),
 			body: JSON.stringify({
 				text: e,
 				lang: t,
 				endpoint: n
 			})
 		});
-		if (r.status === 400) throw Error("No DeepL key is stored in SillyTavern; set it in Settings > Translation");
-		if (!r.ok) throw Error(`DeepL translation failed with status ${String(r.status)}`);
+		if (r.status === 400) throw new V("deepl_key_missing", "No DeepL key is stored in SillyTavern");
+		if (!r.ok) throw new V("deepl_failed", "DeepL translation failed", String(r.status));
 		return r.text();
 	}
 	write_swipe_record(e, t) {
-		return this.#a(e, fr, t);
+		return this.#a(e, br, t);
 	}
 	write_swipe_wardrobe(e, t) {
-		return this.#a(e, pr, t);
+		return this.#a(e, xr, t);
 	}
 	async #a(e, t, n) {
 		let r = this.#r(e, !0);
-		if (r === null) throw Error(`Chat ${e.chat_id} message ${String(e.message_id)} swipe ${String(e.swipe_id)} is not available`);
+		if (r === null) throw new V("message_unavailable", `Chat ${e.chat_id} message ${String(e.message_id)} swipe ${String(e.swipe_id)} is not available`);
 		r[t] = structuredClone(n), await this.#e().saveChat();
 	}
-}, kr = {
+}, Lr = {
 	message_swipe_metadata: ["getChatMessages", "setChatMessages"],
 	preset_generation: [
 		"generate",
@@ -1060,25 +1062,25 @@ var Or = class {
 		"retrieveDisplayedMessage"
 	]
 };
-function Ar(e) {
+function Rr(e) {
 	return typeof e == "object" && !!e || typeof e == "function";
 }
-function q(e) {
+function G(e) {
 	if (typeof e != "object" || !e) return !1;
 	let t = Object.getPrototypeOf(e);
 	return t === Object.prototype || t === null;
 }
-function jr(e, t) {
+function zr(e, t) {
 	try {
 		return Reflect.get(e, t);
 	} catch {
 		return;
 	}
 }
-function Mr(e, t) {
-	return t.every((t) => typeof jr(e, t) == "function");
+function Br(e, t) {
+	return t.every((t) => typeof zr(e, t) == "function");
 }
-function Nr(e) {
+function Vr(e) {
 	let t;
 	try {
 		t = Reflect.get(e, "getTavernHelperVersion");
@@ -1097,13 +1099,13 @@ function Nr(e) {
 		value: n
 	} : { state: "invalid" };
 }
-function Pr(e) {
-	return Ar(e) ? {
+function Hr(e) {
+	return Rr(e) ? {
 		detected: !0,
-		version: Nr(e),
-		message_swipe_metadata: Mr(e, kr.message_swipe_metadata),
-		preset_generation: Mr(e, kr.preset_generation),
-		tavern_regex: Mr(e, kr.tavern_regex)
+		version: Vr(e),
+		message_swipe_metadata: Br(e, Lr.message_swipe_metadata),
+		preset_generation: Br(e, Lr.preset_generation),
+		tavern_regex: Br(e, Lr.tavern_regex)
 	} : {
 		detected: e !== void 0,
 		version: e === void 0 ? { state: "missing" } : { state: "invalid" },
@@ -1112,13 +1114,13 @@ function Pr(e) {
 		tavern_regex: !1
 	};
 }
-function Fr(e) {
+function Ur(e) {
 	return e === "system" || e === "assistant" || e === "user";
 }
-function Ir(e) {
-	if (!q(e)) throw Error("TavernHelper returned an invalid chat message");
+function Wr(e) {
+	if (!G(e)) throw Error("TavernHelper returned an invalid chat message");
 	let { message_id: t, name: n, role: r, is_hidden: i, swipe_id: a, swipes: o } = e;
-	if (typeof t != "number" || !Number.isInteger(t) || t < 0 || typeof n != "string" || !Fr(r) || i !== void 0 && typeof i != "boolean" || typeof a != "number" || !Number.isInteger(a) || !Array.isArray(o) || !o.every((e) => typeof e == "string") || a < 0 || a >= o.length) throw Error(`TavernHelper returned an invalid chat message ${String(t)}`);
+	if (typeof t != "number" || !Number.isInteger(t) || t < 0 || typeof n != "string" || !Ur(r) || i !== void 0 && typeof i != "boolean" || typeof a != "number" || !Number.isInteger(a) || !Array.isArray(o) || !o.every((e) => typeof e == "string") || a < 0 || a >= o.length) throw Error(`TavernHelper returned an invalid chat message ${String(t)}`);
 	return {
 		message_id: t,
 		name: n,
@@ -1128,7 +1130,7 @@ function Ir(e) {
 		swipes: o
 	};
 }
-function Lr(e) {
+function Gr(e) {
 	return {
 		message_id: e.message_id,
 		name: e.name,
@@ -1141,39 +1143,39 @@ function Lr(e) {
 		}))
 	};
 }
-function Rr(e) {
+function Kr(e) {
 	return Array.isArray(e) ? e.flatMap((e) => {
-		let t = q(e) && q(e.function) ? e.function : null;
+		let t = G(e) && G(e.function) ? e.function : null;
 		return t !== null && typeof t.name == "string" && typeof t.arguments == "string" ? [{
 			name: t.name,
 			arguments: t.arguments
 		}] : [];
 	}) : [];
 }
-function zr(e) {
+function qr(e) {
 	if (typeof e == "string") return {
 		content: e,
 		reasoning: null,
 		tool_calls: []
 	};
-	if (q(e) && typeof e.content == "string") return {
+	if (G(e) && typeof e.content == "string") return {
 		content: e.content,
 		reasoning: typeof e.reasoning == "string" && e.reasoning.length > 0 ? e.reasoning : null,
-		tool_calls: Rr(e.tool_calls)
+		tool_calls: Kr(e.tool_calls)
 	};
 	throw Error("TavernHelper.generate returned neither text nor a detailed result");
 }
-var Br = /* @__PURE__ */ new Set([
+var Jr = /* @__PURE__ */ new Set([
 	"and_any",
 	"and_all",
 	"not_all",
 	"not_any"
-]), Vr = /* @__PURE__ */ new Set([
+]), Yr = /* @__PURE__ */ new Set([
 	"constant",
 	"selective",
 	"vectorized"
 ]);
-function Hr(e) {
+function Xr(e) {
 	if (!Array.isArray(e)) throw Error("TavernHelper returned invalid world info keys");
 	return e.map((e) => {
 		if (typeof e == "string") return e;
@@ -1184,21 +1186,21 @@ function Hr(e) {
 		throw Error("TavernHelper returned an invalid world info key");
 	});
 }
-function Ur(e) {
-	if (!q(e) || !q(e.strategy) || !q(e.position)) throw Error("TavernHelper returned an invalid world info entry");
-	let { enabled: t, content: n, strategy: r, position: i } = e, a = r.keys_secondary, o = q(a) ? a.logic ?? "and_any" : void 0;
-	if (typeof t != "boolean" || typeof n != "string" || typeof r.type != "string" || !Vr.has(r.type) || !q(a) || typeof o != "string" || !Br.has(o) || typeof i.order != "number") throw Error("TavernHelper returned an invalid world info entry");
+function Zr(e) {
+	if (!G(e) || !G(e.strategy) || !G(e.position)) throw Error("TavernHelper returned an invalid world info entry");
+	let { enabled: t, content: n, strategy: r, position: i } = e, a = r.keys_secondary, o = G(a) ? a.logic ?? "and_any" : void 0;
+	if (typeof t != "boolean" || typeof n != "string" || typeof r.type != "string" || !Yr.has(r.type) || !G(a) || typeof o != "string" || !Jr.has(o) || typeof i.order != "number") throw Error("TavernHelper returned an invalid world info entry");
 	return {
 		enabled: t,
 		strategy: r.type,
-		keys: Hr(r.keys),
+		keys: Xr(r.keys),
 		secondary_logic: o,
-		secondary_keys: Hr(a.keys),
+		secondary_keys: Xr(a.keys),
 		order: i.order,
 		content: n
 	};
 }
-function Wr(e) {
+function Qr(e) {
 	switch (e.kind) {
 		case "current": return;
 		case "proxy_preset": return e.model === null ? { proxy_preset: e.proxy_preset } : {
@@ -1213,7 +1215,7 @@ function Wr(e) {
 		};
 	}
 }
-function Gr(e) {
+function $r(e) {
 	return {
 		id: e.id,
 		script_name: e.script_name,
@@ -1237,10 +1239,10 @@ function Gr(e) {
 		max_depth: null
 	};
 }
-function Kr(e, t) {
+function ei(e, t) {
 	return e.script_name === t.script_name && e.find_regex === t.find_regex && e.replace_string === t.replace_string && e.source.ai_output === t.source.ai_output && e.source.user_input === t.source.user_input && e.destination.display === t.destination.display && e.destination.prompt === t.destination.prompt && e.run_on_edit === t.run_on_edit;
 }
-var qr = class {
+var ti = class {
 	#e;
 	#t;
 	#n;
@@ -1250,7 +1252,7 @@ var qr = class {
 	#r(e) {
 		let t = this.#e.getChatMessages(e, { include_swipes: !0 });
 		if (!Array.isArray(t)) throw Error("TavernHelper returned invalid chat messages");
-		return t.map(Ir);
+		return t.map(Wr);
 	}
 	get_active_swipe_id(e) {
 		return this.#r(e)[0]?.swipe_id ?? null;
@@ -1259,7 +1261,7 @@ var qr = class {
 		let e = this.#r("0-{{lastMessageId}}");
 		return Promise.resolve({
 			chat_id: this.#t(),
-			messages: e.map(Lr)
+			messages: e.map(Gr)
 		});
 	}
 	async replace_message_text(e, t, n) {
@@ -1270,7 +1272,7 @@ var qr = class {
 		}], { refresh: "affected" }), !0);
 	}
 	async generate_with_preset(e) {
-		let t = Wr(e.connection), n = e.world_info.kind === "replace", r = {
+		let t = Qr(e.connection), n = e.world_info.kind === "replace", r = {
 			generation_id: e.generation_id,
 			user_input: e.user_input,
 			should_silence: !0,
@@ -1305,7 +1307,7 @@ var qr = class {
 			},
 			...e.image === null ? {} : { image: [e.image] }
 		}, i = this.#n();
-		return zr(await this.#i(e, r).finally(() => {
+		return qr(await this.#i(e, r).finally(() => {
 			i.restore();
 		}));
 	}
@@ -1337,15 +1339,15 @@ var qr = class {
 	async read_worldbook(e) {
 		let t = await this.#e.getWorldbook(e);
 		if (!Array.isArray(t)) throw Error(`TavernHelper returned invalid entries for world info book ${e}`);
-		return t.map(Ur);
+		return t.map(Zr);
 	}
 	stop_generation(e) {
 		this.#e.stopGenerationById(e);
 	}
 	async sync_regex_scripts(e) {
-		let t = { type: "global" }, n = this.#e.getTavernRegexes(t), r = e.map(Gr).filter((e) => {
+		let t = { type: "global" }, n = this.#e.getTavernRegexes(t), r = e.map($r).filter((e) => {
 			let t = n.find((t) => t.id === e.id);
-			return t === void 0 || !Kr(t, e);
+			return t === void 0 || !ei(t, e);
 		});
 		if (r.length === 0) return !1;
 		let i = n.filter((e) => !r.some((t) => t.id === e.id));
@@ -1354,9 +1356,9 @@ var qr = class {
 	find_message_element(e) {
 		return this.#e.retrieveDisplayedMessage(e).get(0) ?? null;
 	}
-}, Jr = "4.11.1", Yr = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/u;
-function Xr(e) {
-	let t = Yr.exec(e.trim());
+}, ni = "4.11.1", ri = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/u;
+function ii(e) {
+	let t = ri.exec(e.trim());
 	if (t === null) return null;
 	let [, n, r, i, a] = t;
 	return {
@@ -1366,68 +1368,68 @@ function Xr(e) {
 		prerelease: a ?? null
 	};
 }
-function Zr(e, t) {
+function ai(e, t) {
 	let n = e.major - t.major || e.minor - t.minor || e.patch - t.patch;
 	return n === 0 ? e.prerelease === null : n > 0;
 }
-function Qr(e) {
-	let t = Xr(e), n = Xr(Jr);
-	return t === null || n === null ? "invalid" : Zr(t, n) ? "supported" : "unsupported";
+function oi(e) {
+	let t = ii(e), n = ii(ni);
+	return t === null || n === null ? "invalid" : ai(t, n) ? "supported" : "unsupported";
 }
-var $r = [
+var si = [
 	"main_generation_events",
 	"preset_generation",
 	"message_swipe_metadata",
 	"tavern_regex",
 	"tavern_helper"
 ];
-function ei(e) {
+function ci(e) {
 	return {
 		available: !1,
 		reason: e
 	};
 }
-function ti(e, t) {
-	return e ? { available: !0 } : ei(t);
+function li(e, t) {
+	return e ? { available: !0 } : ci(t);
 }
-function ni(e, t) {
+function ui(e, t) {
 	if (!((typeof e != "object" || !e) && typeof e != "function")) try {
 		return Reflect.get(e, t);
 	} catch {
 		return;
 	}
 }
-function ri(e, t) {
+function di(e, t) {
 	return {
-		main_generation_events: ti(t.main_generation_events, "SillyTavern generation event API is unavailable"),
-		preset_generation: ti(e.preset_generation, "TavernHelper.generate, stopGenerationById or the world info functions are unavailable"),
-		message_swipe_metadata: ti(e.message_swipe_metadata && t.message_swipe_metadata, "TavernHelper or SillyTavern chat message API is unavailable"),
-		tavern_regex: ti(e.tavern_regex, "TavernHelper regex or displayed message API is unavailable"),
-		tavern_helper: ti(e.version.state === "available", "TavernHelper version API is unavailable")
+		main_generation_events: li(t.main_generation_events, "SillyTavern generation event API is unavailable"),
+		preset_generation: li(e.preset_generation, "TavernHelper.generate, stopGenerationById or the world info functions are unavailable"),
+		message_swipe_metadata: li(e.message_swipe_metadata && t.message_swipe_metadata, "TavernHelper or SillyTavern chat message API is unavailable"),
+		tavern_regex: li(e.tavern_regex, "TavernHelper regex or displayed message API is unavailable"),
+		tavern_helper: li(e.version.state === "available", "TavernHelper version API is unavailable")
 	};
 }
-function ii(e) {
-	return $r.filter((t) => e[t]?.available !== !0);
+function fi(e) {
+	return si.filter((t) => e[t]?.available !== !0);
 }
-function ai(e) {
-	let t = Pr(ni(e, "TavernHelper")), n = ri(t, wr(ni(e, "SillyTavern")));
+function pi(e) {
+	let t = Hr(ui(e, "TavernHelper")), n = di(t, Mr(ui(e, "SillyTavern")));
 	if (!t.detected) return {
 		ready: !1,
 		error_code: "tavern_helper_missing",
-		missing_capabilities: ii(n)
+		missing_capabilities: fi(n)
 	};
 	let r = t.version;
 	if (r.state === "missing" || r.state === "threw") return {
 		ready: !1,
 		error_code: "helper_api_incomplete",
-		missing_capabilities: ii(n)
+		missing_capabilities: fi(n)
 	};
 	if (r.state === "invalid") return {
 		ready: !1,
 		error_code: "helper_version_invalid",
 		missing_capabilities: ["tavern_helper"]
 	};
-	let i = r.value, a = Qr(i);
+	let i = r.value, a = oi(i);
 	if (a === "invalid") return {
 		ready: !1,
 		error_code: "helper_version_invalid",
@@ -1439,7 +1441,7 @@ function ai(e) {
 		missing_capabilities: ["tavern_helper"],
 		current_version: i
 	};
-	let o = ii(n);
+	let o = fi(n);
 	return o.length > 0 ? {
 		ready: !1,
 		error_code: "helper_api_incomplete",
@@ -1452,16 +1454,16 @@ function ai(e) {
 }
 //#endregion
 //#region ../../node_modules/.pnpm/@ark-ui+vue@5.40.3_vue@3.5.40_typescript@6.0.3_/node_modules/@ark-ui/vue/dist/utils/run-if-fn.js
-var oi = (e) => typeof e == "function", si = (e, ...t) => oi(e) ? e(...t) : e, ci = /* @__PURE__ */ we({
+var mi = (e) => typeof e == "function", hi = (e, ...t) => mi(e) ? e(...t) : e, gi = /* @__PURE__ */ Te({
 	__name: "environment-provider",
 	props: { value: { type: Function } },
 	setup(e) {
-		let t = e, n = V(null), r = () => si(t.value) ?? n.value?.getRootNode() ?? document, i = z(() => ({
+		let t = e, n = z(null), r = () => hi(t.value) ?? n.value?.getRootNode() ?? document, i = R(() => ({
 			getRootNode: r,
-			getDocument: () => Dt(r()),
-			getWindow: () => Ot(r())
+			getDocument: () => jt(r()),
+			getWindow: () => Mt(r())
 		}));
-		return Et(i), (e, r) => (F(), U(Fe, null, [ke(e.$slots, "default"), t.value ? Me("", !0) : (F(), U("span", {
+		return Nt(i), (e, r) => (P(), B(Fe, null, [je(e.$slots, "default"), t.value ? Ne("", !0) : (P(), B("span", {
 			key: 0,
 			hidden: "",
 			ref_key: "spanRef",
@@ -1471,42 +1473,42 @@ var oi = (e) => typeof e == "function", si = (e, ...t) => oi(e) ? e(...t) : e, c
 });
 //#endregion
 //#region src/ui/controllers/studio_controller.ts
-function li(e) {
-	let t = e.pinia ?? Ke();
-	at(t);
-	let n = Ye(t), r = nt(t), i = tt(t), a = $e(t), o = Qe(t), s = et(t), c = qe(t), l = it(t), u = ot(t);
+function _i(e) {
+	let t = e.pinia ?? Ze();
+	et(t);
+	let n = lt(t), r = mt(t), i = it(t), a = pt(t), o = tt(t), s = ot(t), c = Ye(t), l = ft(t), u = nt(t);
 	n.bind(e.capabilities), e.initial_route !== void 0 && r.set_route(e.initial_route), e.initial_color_mode !== void 0 && r.set_system_color_mode(e.initial_color_mode), e.initial_inspector_width !== void 0 && r.set_inspector_width(e.initial_inspector_width, !1);
-	let d = /* @__PURE__ */ new Set(), f = Ve(!0), p = f.run(() => {
-		let e = z(() => ({
-			profiles: a.profiles,
+	let d = /* @__PURE__ */ new Set(), f = De(!0), p = f.run(() => {
+		let e = R(() => ({
+			profiles: a.visible_profiles,
 			active_profile_id: a.active_profile_id,
 			jobs: r.jobs
-		})), t = z(() => ({
+		})), t = R(() => ({
 			presets: o.prompt_presets,
 			selected_preset_id: o.selected_preset_id,
 			draft: o.preset_draft,
 			save_command: o.preset_save_command
-		})), n = z(() => ({
+		})), n = R(() => ({
 			active_category: o.active_category,
 			records: o.records,
 			vocabulary_catalog: c.catalog,
 			vocabulary_install_command: c.install_command
-		})), f = z(() => ({
+		})), f = R(() => ({
 			records: s.records,
 			selected_record_id: s.selected_record_id
-		})), p = z(() => ({
+		})), p = R(() => ({
 			snapshot: l.snapshot,
 			timeline: l.timeline,
 			support_bundle_command: l.support_bundle_command
-		})), m = z(() => ({
+		})), m = R(() => ({
 			settings: i.settings,
 			browser_secret_vault: i.browser_secret_vault,
 			update_command: i.update_command
-		})), h = z(() => ({
+		})), h = R(() => ({
 			collapsed: r.inspector_collapsed,
 			width: r.inspector_width,
 			selected_record: r.inspector_selection
-		})), g = z(() => ({
+		})), g = R(() => ({
 			route: r.route,
 			settings_section: r.settings_section,
 			color_mode: r.color_mode,
@@ -1523,7 +1525,7 @@ function li(e) {
 			pending_deletions: u.pending_deletions,
 			deletion_failure: u.deletion_failure
 		}));
-		return L(g, () => {
+		return I(g, () => {
 			for (let e of d) e();
 		}, { flush: "sync" }), g;
 	});
@@ -1598,7 +1600,7 @@ function li(e) {
 		save_openai_defaults: (e, t) => a.save_openai_defaults(e, t),
 		save_google_defaults: (e, t) => a.save_google_defaults(e, t),
 		save_prompt_tags: (e, t) => a.save_prompt_tags(e, t),
-		load_novelai_account: () => a.load_novelai_account(),
+		load_novelai_account: (e) => a.load_novelai_account(e),
 		load_novelai_models: () => a.load_novelai_models(),
 		set_deepl_key: (e) => i.set_deepl_key(e),
 		clear_deepl_key: () => i.clear_deepl_key(),
@@ -1661,14 +1663,14 @@ function li(e) {
 }
 //#endregion
 //#region src/ui/controllers/use_studio_controller.ts
-function ui(e) {
-	let t = e.pinia ?? Ge() ?? void 0, n = Oe(li({
+function vi(e) {
+	let t = e.pinia ?? Qe() ?? void 0, n = we(_i({
 		...e,
 		...t === void 0 ? {} : { pinia: t }
-	})), r = Be(n.state), i = n.on_change(() => {
+	})), r = We(n.state), i = n.on_change(() => {
 		r.value = n.state;
 	});
-	return n.start(), Ce(() => {
+	return n.start(), Le(() => {
 		i(), n.stop();
 	}), {
 		controller: n,
@@ -1677,39 +1679,39 @@ function ui(e) {
 }
 //#endregion
 //#region src/modules/experience/media_state_player.ts
-var di = ["image", "video"], fi = /^(?:blob:|data:image\/|data:video\/)/u, pi = c({
-	kind: u(di),
-	url: a().min(1).refine((e) => fi.test(e), { message: "Media asset URL must be a local blob: or data: URI, not a remote address" })
+var yi = ["image", "video"], bi = /^(?:blob:|data:image\/|data:video\/)/u, xi = c({
+	kind: u(yi),
+	url: a().min(1).refine((e) => bi.test(e), { message: "Media asset URL must be a local blob: or data: URI, not a remote address" })
 });
-function mi(e) {
-	let t = pi.safeParse(e);
+function Si(e) {
+	let t = xi.safeParse(e);
 	return t.success ? t.data : null;
 }
-function hi(e, t) {
+function Ci(e, t) {
 	let n = e[t];
 	return n === void 0 ? {
 		state: t,
 		asset: null
 	} : {
 		state: t,
-		asset: mi(n)
+		asset: Si(n)
 	};
 }
-var gi = 8;
-function _i(e, t) {
-	let n = Math.max(gi, t.width - 56 - gi), r = Math.max(gi, t.height - 56 - gi);
+var wi = 8;
+function Ti(e, t) {
+	let n = Math.max(wi, t.width - 56 - wi), r = Math.max(wi, t.height - 56 - wi);
 	return {
-		x: Math.min(Math.max(e.x, gi), n),
-		y: Math.min(Math.max(e.y, gi), r)
+		x: Math.min(Math.max(e.x, wi), n),
+		y: Math.min(Math.max(e.y, wi), r)
 	};
 }
-function vi(e) {
-	return _i({
+function Ei(e) {
+	return Ti({
 		x: (e.width - 56) / 2,
 		y: (e.height - 56) / 2
 	}, e);
 }
-var yi = class {
+var Di = class {
 	#e = /* @__PURE__ */ new Map();
 	get(e) {
 		return this.#e.get(e) ?? null;
@@ -1718,11 +1720,11 @@ var yi = class {
 		this.#e.set(e, t);
 	}
 };
-function bi(e) {
-	let t = mi(e);
+function Oi(e) {
+	let t = Si(e);
 	return t !== null && t.kind === "image" ? t : null;
 }
-var xi = class {
+var ki = class {
 	#e;
 	#t;
 	#n = !1;
@@ -1740,7 +1742,7 @@ var xi = class {
 		this.#n = !0, this.#r = this.#t;
 	}
 	drag_to(e) {
-		this.#n && (this.#t = _i(e, this.#e.get_viewport()));
+		this.#n && (this.#t = Ti(e, this.#e.get_viewport()));
 	}
 	end_drag() {
 		let e = this.#n, t = this.#r;
@@ -1749,32 +1751,32 @@ var xi = class {
 		return { moved: n > 4 || r > 4 };
 	}
 	reset_position() {
-		this.#t = vi(this.#e.get_viewport()), this.#e.position_store.set(this.#e.get_viewport_bucket(), this.#t);
+		this.#t = Ei(this.#e.get_viewport()), this.#e.position_store.set(this.#e.get_viewport_bucket(), this.#t);
 	}
 	reflow() {
 		this.#t = this.#i();
 	}
 	#i() {
 		let e = this.#e.position_store.get(this.#e.get_viewport_bucket()), t = this.#e.get_viewport();
-		return e === null ? vi(t) : _i(e, t);
+		return e === null ? Ei(t) : Ti(e, t);
 	}
-}, Si = [
+}, Ai = [
 	"aria-label",
 	"data-dragging",
 	"data-media-state"
-], Ci = ["src"], wi = ["src"], Ti = /* @__PURE__ */ we({
+], ji = ["src"], Mi = ["src"], Ni = /* @__PURE__ */ Te({
 	__name: "FloatingEntry",
 	props: {
 		enabled: { type: Boolean },
 		mediaState: { default: "idle" },
 		mediaAssets: { default: () => ({}) },
-		openLabel: { default: "Open Inkwell" },
+		openLabel: {},
 		positionStore: { default: void 0 },
 		viewportOverride: { default: void 0 }
 	},
 	emits: ["open"],
 	setup(e, { emit: t }) {
-		let n = e, r = t, i = Lt(n.viewportOverride);
+		let n = e, r = t, i = Ut(n.viewportOverride);
 		function a() {
 			return typeof window > "u" ? {
 				width: 1280,
@@ -1784,31 +1786,31 @@ var xi = class {
 				height: window.innerHeight
 			};
 		}
-		let o = new xi({
-			position_store: He(n.positionStore) ?? Oe(new yi()),
+		let o = new ki({
+			position_store: Ve(n.positionStore) ?? we(new Di()),
 			get_viewport: a,
 			get_viewport_bucket: () => i.value
-		}), s = V(o.position), c = V(o.dragging);
+		}), s = z(o.position), c = z(o.dragging);
 		function l() {
 			s.value = o.position, c.value = o.dragging;
 		}
-		L(i, () => {
+		I(i, () => {
 			o.reflow(), l();
 		});
 		function u() {
 			o.reflow(), l();
 		}
-		De(() => {
+		Ae(() => {
 			window.addEventListener("resize", u);
-		}), Ee(() => {
+		}), ke(() => {
 			window.removeEventListener("resize", u);
 		});
-		let d = z(() => {
+		let d = R(() => {
 			let e = c.value ? "dragging" : n.mediaState;
 			return e === "idle" ? {
 				state: e,
-				asset: bi(n.mediaAssets.idle)
-			} : hi(n.mediaAssets, e);
+				asset: Oi(n.mediaAssets.idle)
+			} : Ci(n.mediaAssets, e);
 		}), f = !1;
 		function p(e) {
 			let t = e.currentTarget;
@@ -1848,11 +1850,11 @@ var xi = class {
 		function h(e) {
 			(e.key === "Enter" || e.key === " ") && (e.preventDefault(), r("open"));
 		}
-		return (t, n) => e.enabled ? (F(), U("button", {
+		return (t, n) => e.enabled ? (P(), B("button", {
 			key: 0,
 			type: "button",
-			class: Pe(["iw-floating-entry", c.value && "iw-floating-entry--dragging"]),
-			style: ze({
+			class: Ue(["iw-floating-entry", c.value && "iw-floating-entry--dragging"]),
+			style: Ke({
 				left: `${s.value.x}px`,
 				top: `${s.value.y}px`
 			}),
@@ -1864,7 +1866,7 @@ var xi = class {
 			onPointerdown: p,
 			onClick: m,
 			onKeydown: h
-		}, [d.value.asset?.kind === "video" ? (F(), U("video", {
+		}, [d.value.asset?.kind === "video" ? (P(), B("video", {
 			key: 0,
 			class: "iw-floating-entry-media",
 			src: d.value.asset.url,
@@ -1872,45 +1874,45 @@ var xi = class {
 			muted: "",
 			loop: "",
 			playsinline: ""
-		}, null, 8, Ci)) : d.value.asset?.kind === "image" ? (F(), U("img", {
+		}, null, 8, ji)) : d.value.asset?.kind === "image" ? (P(), B("img", {
 			key: 1,
 			class: "iw-floating-entry-media",
 			src: d.value.asset.url,
 			alt: ""
-		}, null, 8, wi)) : (F(), Ie(Ue, {
+		}, null, 8, Mi)) : (P(), Re(Ge, {
 			key: 2,
-			icon: B(kt)
-		}, null, 8, ["icon"]))], 46, Si)) : Me("", !0);
+			icon: L(Ft)
+		}, null, 8, ["icon"]))], 46, Ai)) : Ne("", !0);
 	}
 });
-function Ei(e, t, n) {
+function Pi(e, t, n) {
 	let r = Math.max(20, t.width - n.width - 20), i = Math.max(20, t.height - n.height - 20);
 	return {
 		x: Math.min(Math.max(e.x, 20), r),
 		y: Math.min(Math.max(e.y, 20), i)
 	};
 }
-function Di(e, t) {
-	return Ei({
+function Fi(e, t) {
+	return Pi({
 		x: e.width - t.width - 20,
 		y: 64
 	}, e, t);
 }
 //#endregion
 //#region src/ui/experience/FloatingStudioWindow.vue?vue&type=script&setup=true&lang.ts
-var Oi = [
+var Ii = [
 	"aria-label",
 	"data-positioned",
 	"data-dragging",
 	"data-maximized"
-], ki = ["aria-label"], Ai = /* @__PURE__ */ we({
+], Li = ["aria-label"], Ri = /* @__PURE__ */ Te({
 	__name: "FloatingStudioWindow",
 	props: { label: {} },
 	setup(e) {
-		let t = e, { t: n } = Le(), r = nt(), i = V(null), a = V({
+		let t = e, { t: n } = Be(), r = mt(), i = z(null), a = z({
 			x: 20,
 			y: 24
-		}), o = V(!1), s = V(!1), c = V(!1), l = z(() => r.window_bounds.maximized);
+		}), o = z(!1), s = z(!1), c = z(!1), l = R(() => r.window_bounds.maximized);
 		function u() {
 			return typeof window < "u" && window.innerWidth >= 821;
 		}
@@ -1921,7 +1923,7 @@ var Oi = [
 			};
 		}
 		function f(e) {
-			let t = Math.max(640, e.width - 40), n = Math.max(480, e.height - 40);
+			let t = Math.max(640, e.width - 40), n = e.height - 40;
 			return {
 				width: Math.min(Math.max(r.window_bounds.width, 640), t),
 				height: Math.min(Math.max(r.window_bounds.height, 480), n)
@@ -1934,7 +1936,7 @@ var Oi = [
 				height: t.height
 			} : f(d());
 		}
-		let m = z(() => {
+		let m = R(() => {
 			if (l.value || !u()) return {};
 			let e = f(d());
 			return {
@@ -1951,10 +1953,10 @@ var Oi = [
 				return;
 			}
 			let t = d(), n = p(e);
-			a.value = o.value ? Ei(a.value, t, n) : Di(t, n), o.value = !0;
+			a.value = o.value ? Pi(a.value, t, n) : Fi(t, n), o.value = !0;
 		}
-		L(l, (e) => {
-			e || Re(h);
+		I(l, (e) => {
+			e || He(h);
 		});
 		function g(e) {
 			let t = i.value, n = e.target;
@@ -1966,7 +1968,7 @@ var Oi = [
 				y: e.clientY
 			}, c = a.value;
 			function f(e) {
-				a.value = Ei({
+				a.value = Pi({
 					x: c.x + e.clientX - o.x,
 					y: c.y + e.clientY - o.y
 				}, d(), p(r));
@@ -1990,8 +1992,8 @@ var Oi = [
 				y: e.clientY
 			}, f = p(n), m = f.width, h = f.height;
 			function g(e) {
-				let t = d(), n = Math.min(Ze, Math.max(640, t.width - 40)), i = Math.min(Xe, Math.max(480, t.height - 40));
-				m = Math.min(n, Math.max(640, Math.round(f.width + (e.clientX - s.x)))), h = Math.min(i, Math.max(480, Math.round(f.height + (e.clientY - s.y)))), a.value = Ei(a.value, t, {
+				let t = d(), n = Math.min(dt, Math.max(640, t.width - 40)), i = Math.min(rt, Math.max(480, t.height - 40));
+				m = Math.min(n, Math.max(640, Math.round(f.width + (e.clientX - s.x)))), h = Math.min(i, Math.max(480, Math.round(f.height + (e.clientY - s.y)))), a.value = Pi(a.value, t, {
 					width: m,
 					height: h
 				}), r.set_window_bounds({
@@ -2012,15 +2014,15 @@ var Oi = [
 		function y() {
 			h();
 		}
-		return De(() => {
-			window.addEventListener("resize", y), Re(h);
-		}), Ee(() => {
+		return Ae(() => {
+			window.addEventListener("resize", y), He(h);
+		}), ke(() => {
 			window.removeEventListener("resize", y);
-		}), (e, r) => (F(), U("section", {
+		}), (e, r) => (P(), B("section", {
 			ref_key: "window_element",
 			ref: i,
-			class: Pe(["iw-floating-window", l.value && "iw-floating-window--maximized"]),
-			style: ze(m.value),
+			class: Ue(["iw-floating-window", l.value && "iw-floating-window--maximized"]),
+			style: Ke(m.value),
 			"aria-label": t.label,
 			"data-positioned": o.value,
 			"data-dragging": s.value || c.value,
@@ -2029,73 +2031,90 @@ var Oi = [
 			role: "dialog",
 			onPointerdown: g,
 			onDblclick: _
-		}, [ke(e.$slots, "default"), l.value ? Me("", !0) : (F(), U("div", {
+		}, [je(e.$slots, "default"), l.value ? Ne("", !0) : (P(), B("div", {
 			key: 0,
 			class: "iw-floating-window-resize",
 			"data-testid": "window-resize-handle",
 			role: "separator",
 			"aria-orientation": "horizontal",
-			"aria-label": B(n)("nav.window_resize"),
+			"aria-label": L(n)("nav.window_resize"),
 			onPointerdown: v
-		}, null, 40, ki))], 46, Oi));
+		}, null, 40, Li))], 46, Ii));
 	}
-}), ji = "data-tavern-canvas-menu-entry";
-function Mi(e, t) {
-	let n = V(!1), r = null;
-	return De(() => {
+}), zi = "data-tavern-canvas-menu-entry";
+function Bi(e, t) {
+	let n = z(!1), r = null;
+	return Ae(() => {
 		let i = document.getElementById("extensionsMenu");
 		if (i === null) return;
-		i.querySelector(`[${ji}]`)?.remove(), r = document.createElement("div"), r.className = "list-group-item flex-container flexGap5 interactable", r.setAttribute(ji, ""), r.setAttribute("role", "button"), r.tabIndex = 0;
+		i.querySelector(`[${zi}]`)?.remove(), r = document.createElement("div"), r.className = "list-group-item flex-container flexGap5 interactable", r.setAttribute(zi, ""), r.setAttribute("role", "button"), r.tabIndex = 0;
 		let a = document.createElement("div");
-		a.className = "extensionsMenuExtensionButton", a.append(Xt(document));
+		a.className = "extensionsMenuExtensionButton", a.append(on(document));
 		let o = document.createElement("span");
-		je(() => {
+		Ee(() => {
 			o.textContent = e();
 		}), r.append(a, o), r.addEventListener("click", t), i.append(r), n.value = !0;
-	}), Ee(() => {
+	}), ke(() => {
 		r?.remove();
 	}), n;
 }
 //#endregion
 //#region src/host/slash_command.ts
-var Ni = "inkwell", Pi = !1;
-function Fi(e, t) {
-	if (Pi) return;
+var Vi = "inkwell", Hi = !1;
+function Ui(e, t) {
+	if (Hi) return;
 	let n = globalThis.SillyTavern?.getContext?.(), r = n?.SlashCommand?.fromProps?.({
-		name: Ni,
+		name: Vi,
 		helpString: e,
 		returns: "nothing",
 		callback: () => (t(), "")
 	});
-	r !== void 0 && n?.SlashCommandParser?.addCommandObject !== void 0 && (n.SlashCommandParser.addCommandObject(r), Pi = !0);
+	r !== void 0 && n?.SlashCommandParser?.addCommandObject !== void 0 && (n.SlashCommandParser.addCommandObject(r), Hi = !0);
 }
 //#endregion
 //#region src/ui/experience/use_host_entry_points.ts
-var Ii = "data-tavern-canvas-settings";
-function Li(e, t) {
+var Wi = "data-tavern-canvas-settings";
+function Gi(e, t) {
 	let n = null;
-	De(() => {
-		Fi(e.description(), t);
+	Ae(() => {
+		Ui(e.description(), t);
 		let r = document.getElementById("extensions_settings2") ?? document.getElementById("extensions_settings");
 		if (r === null) return;
-		r.querySelector(`[${Ii}]`)?.remove(), n = document.createElement("div"), n.setAttribute(Ii, ""), n.className = "flex-container flexFlowColumn flexGap5";
+		r.querySelector(`[${Wi}]`)?.remove(), n = document.createElement("div"), n.setAttribute(Wi, ""), n.className = "flex-container flexFlowColumn flexGap5";
 		let i = document.createElement("b"), a = document.createElement("small"), o = document.createElement("div");
-		je(() => {
+		Ee(() => {
 			i.textContent = e.name(), a.textContent = e.description(), o.textContent = e.open();
 		}), o.className = "menu_button interactable", o.setAttribute("role", "button"), o.tabIndex = 0, o.addEventListener("click", t), o.addEventListener("keydown", (e) => {
 			(e.key === "Enter" || e.key === " ") && (e.preventDefault(), t());
 		}), n.append(i, a, o), r.append(n);
-	}), Ee(() => {
+	}), ke(() => {
 		n?.remove();
 	});
 }
 //#endregion
+//#region src/ui/experience/entry_position_store.ts
+var Ki = "inkwell-entry-position-";
+function qi() {
+	return {
+		get(e) {
+			let [t, n] = (localStorage.getItem(Ki + e) ?? "").split(",").map(Number);
+			return t !== void 0 && n !== void 0 && Number.isFinite(t) && Number.isFinite(n) ? {
+				x: t,
+				y: n
+			} : null;
+		},
+		set(e, t) {
+			localStorage.setItem(Ki + e, `${String(t.x)},${String(t.y)}`);
+		}
+	};
+}
+//#endregion
 //#region src/ui/shell/popup_scroll_lock.ts
-var Ri = "[role=\"listbox\"], [role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"]";
-function zi(e) {
+var Ji = "[role=\"listbox\"], [role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"]";
+function Yi(e) {
 	let t = e.ownerDocument;
 	function n(t) {
-		let n = [...e.querySelectorAll(Ri)];
+		let n = [...e.querySelectorAll(Ji)];
 		if (n.length === 0) return;
 		let r = t.composedPath();
 		n.some((e) => r.includes(e)) || t.preventDefault();
@@ -2110,7 +2129,7 @@ function zi(e) {
 }
 //#endregion
 //#region src/ui/shell/PortalProvider.vue
-var Bi = /* @__PURE__ */ we({
+var Xi = /* @__PURE__ */ Te({
 	__name: "PortalProvider",
 	props: {
 		portalTarget: {},
@@ -2119,25 +2138,25 @@ var Bi = /* @__PURE__ */ we({
 	setup(e) {
 		let t = e;
 		if (t.portalTarget === document.body) throw Error("PortalProvider must never receive document.body as the portal target -- pass the Shadow Root's dedicated [data-shadow-role=\"portal\"] element instead.");
-		if (I(Nt, t.portalTarget), t.shadowRoot !== void 0) I(At, t.shadowRoot);
+		if (F(zt, t.portalTarget), t.shadowRoot !== void 0) F(It, t.shadowRoot);
 		else {
 			let e = t.portalTarget.getRootNode();
-			I(At, e.nodeType === 11 || e.nodeType === 9 ? e : document);
+			F(It, e.nodeType === 11 || e.nodeType === 9 ? e : document);
 		}
-		return Ee(zi(t.portalTarget)), (e, t) => ke(e.$slots, "default");
+		return ke(Yi(t.portalTarget)), (e, t) => je(e.$slots, "default");
 	}
-}), Vi = {
+}), Zi = {
 	key: 0,
 	class: "iw-state-screen",
 	"data-startup-state": "blocked"
-}, Hi = { class: "iw-hint" }, Ui = { class: "iw-page-title" }, Wi = { class: "iw-page-desc" }, Gi = ["href"], Ki = {
+}, Qi = { class: "iw-hint" }, $i = { class: "iw-page-title" }, ea = { class: "iw-page-desc" }, ta = ["href"], na = {
 	key: 1,
 	class: "iw-state-screen",
 	"data-startup-state": "failed"
-}, qi = { class: "iw-hint" }, Ji = { class: "iw-page-title" }, Yi = { class: "iw-page-desc" }, Xi = {
+}, ra = { class: "iw-hint" }, ia = { class: "iw-page-title" }, aa = { class: "iw-page-desc" }, oa = {
 	class: "iw-mono iw-card iw-card--sunken w-full overflow-x-auto text-xs whitespace-pre-wrap break-words",
 	"data-testid": "startup-error-detail"
-}, Zi = /* @__PURE__ */ we({
+}, sa = /* @__PURE__ */ Te({
 	__name: "AppRoot",
 	props: {
 		status: {},
@@ -2155,111 +2174,124 @@ var Bi = /* @__PURE__ */ we({
 		opening: {}
 	},
 	setup(e) {
-		let t = e, n = Ae(() => import("./chunks/ChatLayer-BZegHm6S.js")), r = Ae(() => import("./chunks/StudioShell-D2RDAF01.js")), { t: i } = Le(), a = Ge() ?? Ke();
-		at(a);
-		let o = nt(a), s = tt(a), c = $e(a), l = Qe(a), u = ot(a), d = rt(a);
-		function f() {
+		let t = e, n = Me(() => import("./chunks/ChatLayer-BJZ2ctFX.js")), r = Me(() => import("./chunks/StudioShell-xxzpquEn.js")), { t: i } = Be(), a = Qe() ?? Ze();
+		et(a);
+		let o = mt(a), s = it(a), c = pt(a), l = tt(a), u = nt(a), d = ut(a), f = at(a), p = qi();
+		function m() {
 			return typeof window > "u" || typeof window.matchMedia != "function" ? "light" : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 		}
-		let p = t.hostElement, m = f();
-		o.set_system_color_mode(m);
-		let h = z(() => {
+		let h = t.hostElement, g = m();
+		o.set_system_color_mode(g);
+		let _ = R(() => {
 			if (t.shadowRoot !== void 0 && t.shadowRoot !== null) return t.shadowRoot;
 			let e = t.portalTarget.getRootNode();
 			return e.nodeType === 11 || e.nodeType === 9 ? e : document;
 		});
-		function g() {
-			return h.value;
+		function v() {
+			return _.value;
 		}
-		I(At, h.value), I(jt, !0);
-		function _(e) {
+		F(It, _.value), F(Lt, !0);
+		function y(e) {
 			return e.label === null ? i("app.deletion.deleted_count", { n: e.count }) : i("app.deletion.deleted_named", { name: e.label });
 		}
 		u.set_deletion_formatter({
-			deleted_title: _,
+			deleted_title: y,
 			undo_label: () => i("app.deletion.undo"),
-			failed_title: () => i("app.deletion.failed")
+			failed_title: () => i("app.deletion.failed"),
+			failure_reason: (e) => Pt(i, e)
 		});
-		let v = z(() => t.probe.ready ? void 0 : t.probe.current_version), y = z(() => `${i("app.name")} ${i("app.version_label", { version: t.version })}`), b = t.status.state === "ready" ? ui({
-			capabilities: t.capabilities ?? Je(),
-			initial_color_mode: m,
+		let b = R(() => t.probe.ready ? void 0 : t.probe.current_version), x = R(() => `${i("app.name")} ${i("app.version_label", { version: t.version })}`), S = t.status.state === "ready" ? vi({
+			capabilities: t.capabilities ?? Xe(),
+			initial_color_mode: g,
 			pinia: a
-		}) : null, x = b === null ? null : t.host ?? null, S = V(x?.get_active_chat_id() ?? null), C = x?.subscribe_chat_change((e) => {
-			S.value = e.chat_id;
+		}) : null, C = S === null ? null : t.host ?? null, w = z(C?.get_active_chat_id() ?? null), T = C?.subscribe_chat_change((e) => {
+			w.value = e.chat_id;
 		});
-		Ee(() => C?.()), I(Ft, S), I(Pt, t.translator ?? null);
-		let w = b === null ? null : t.illustrations ?? null, T = t.capabilities?.gallery;
-		I(Mt, w === null || T === void 0 ? null : {
+		ke(() => T?.()), F(Vt, w), F(Bt, t.translator ?? null);
+		let E = S === null ? null : t.illustrations ?? null, ee = t.capabilities?.gallery;
+		F(Rt, E === null || ee === void 0 ? null : {
 			async generate(e) {
-				let t = await w.generate_image({
+				let t = await E.generate_image({
 					...e,
 					character_prompts: []
 				});
-				return new Blob([new Uint8Array(await T.read_bytes(t))]);
+				return new Blob([new Uint8Array(await ee.read_bytes(t))]);
 			},
-			read_outfit: (e) => w.read_outfit(e),
-			read_character: (e) => w.read_character(e)
-		}), I(Rt, t.creation ?? (w === null ? null : {
-			plan_story: (e, t, n) => w.plan_story(e, t, n),
-			strip_messages: () => w.strip_messages(),
-			plan_strip: (e, t, n) => w.plan_strip(e, t, n),
-			generate: (e) => w.generate_image(e)
+			read_outfit: (e) => E.read_outfit(e),
+			read_character: (e) => E.read_character(e)
+		}), F(Wt, t.creation ?? (E === null ? null : {
+			plan_story: (e, t, n) => E.plan_story(e, t, n),
+			strip_messages: () => E.strip_messages(),
+			plan_strip: (e, t, n) => E.plan_strip(e, t, n),
+			generate: (e) => E.generate_image(e)
 		}));
-		let ee = t.opening ?? (w === null ? null : {
-			request: (e, t, n) => w.request_opening(e, t, n),
-			request_lean: (e, t, n) => w.request_lean(e, t, n),
-			host: async () => (await import("./chunks/tavern_helper_opening-Dz71HCVG.js")).create_opening_host(globalThis),
+		let D = t.opening ?? (E === null ? null : {
+			request: (e, t, n) => E.request_opening(e, t, n),
+			request_lean: (e, t, n) => E.request_lean(e, t, n),
+			host: async () => (await import("./chunks/tavern_helper_opening-BlAJbYGO.js")).create_opening_host(globalThis),
 			slims: t.slims ?? null
 		});
-		ee?.slims !== void 0 && ee.slims !== null && d.bind_slim_store(ee.slims), I(wt, ee);
-		let te = z(() => ({
+		D?.slims !== void 0 && D.slims !== null && d.bind_slim_store(D.slims), F(Gt, D);
+		let te = R(() => ({
 			profile: c.active_profile,
 			custom_presets: l.records.prompt_tag,
-			save: (e, t) => b === null ? Promise.resolve() : c.save_prompt_tags(e, t)
-		})), E = typeof window > "u" || typeof window.matchMedia != "function" ? null : window.matchMedia("(prefers-color-scheme: dark)");
+			save: (e, t) => S === null ? Promise.resolve() : c.save_prompt_tags(e, t)
+		})), O = typeof window > "u" || typeof window.matchMedia != "function" ? null : window.matchMedia("(prefers-color-scheme: dark)");
 		function ne(e) {
 			o.set_system_color_mode(e.matches ? "dark" : "light");
 		}
-		E?.addEventListener("change", ne), Ee(() => E?.removeEventListener("change", ne)), L(() => o.color_mode, (e) => {
-			p.dataset.colorMode = e;
-		}, { immediate: !0 }), L(() => o.mood, (e) => {
-			p.dataset.mood = e;
-		}, { immediate: !0 }), L(() => o.radius, (e) => {
-			p.dataset.radius = e;
-		}, { immediate: !0 }), L(() => o.density, (e) => {
-			p.dataset.density = e;
-		}, { immediate: !0 }), L(() => o.rail, (e) => {
-			p.dataset.rail = e;
+		O?.addEventListener("change", ne), ke(() => O?.removeEventListener("change", ne)), I(() => o.color_mode, (e) => {
+			h.dataset.colorMode = e;
+		}, { immediate: !0 }), I(() => o.mood, (e) => {
+			h.dataset.mood = e;
+		}, { immediate: !0 }), I(() => o.radius, (e) => {
+			h.dataset.radius = e;
+		}, { immediate: !0 }), I(() => o.density, (e) => {
+			h.dataset.density = e;
+		}, { immediate: !0 }), I(() => o.rail, (e) => {
+			h.dataset.rail = e;
 		}, { immediate: !0 });
-		function D(e) {
+		function re() {
+			f.flush_all(), d.flush_all();
+		}
+		function k() {
+			re(), u.flush_pending_deletions();
+		}
+		function ie() {
+			document.visibilityState === "hidden" && re();
+		}
+		window.addEventListener("pagehide", k), document.addEventListener("visibilitychange", ie), ke(() => {
+			window.removeEventListener("pagehide", k), document.removeEventListener("visibilitychange", ie);
+		});
+		function ae(e) {
 			o.set_route(e);
 		}
-		function re(e) {
+		function A(e) {
 			o.set_inspector_collapsed(e, !0);
 		}
-		function ie(e) {
+		function oe(e) {
 			o.set_inspector_width(e, !0);
 		}
-		function O() {
+		function se() {
 			window.location.reload();
 		}
-		let k = z(() => o.studio_open), A = Mi(() => i("app.name"), ae);
-		Li({
+		let ce = R(() => o.studio_open), j = Bi(() => i("app.name"), ue);
+		Gi({
 			name: () => i("app.name"),
 			description: () => i("app.entry_description"),
 			open: () => i("app.open_action")
-		}, ae);
-		let j = z(() => !A.value || s.settings?.ui.optional_entry_enabled === !0);
-		L(k, (e) => {
-			p.dataset.surfaceMode = e ? "studio" : "entry";
+		}, ue);
+		let le = R(() => !j.value || s.settings?.ui.optional_entry_enabled === !0);
+		I(ce, (e) => {
+			h.dataset.surfaceMode = e ? "studio" : "entry";
 		}, { immediate: !0 });
-		function ae() {
+		function ue() {
 			o.open_studio();
 		}
-		function oe() {
+		function de() {
 			o.close_studio();
 		}
-		let se = z(() => u.visible_toasts.map((e) => ({
+		let fe = R(() => u.visible_toasts.map((e) => ({
 			id: e.id,
 			title: e.title,
 			description: e.description,
@@ -2272,58 +2304,63 @@ var Bi = /* @__PURE__ */ we({
 				}
 			} }
 		})));
-		return (t, a) => (F(), Ie(B(ci), { value: g }, {
-			default: Te(() => [We(Bi, {
+		return (t, a) => (P(), Re(L(gi), { value: v }, {
+			default: Oe(() => [qe(Xi, {
 				"portal-target": e.portalTarget,
-				"shadow-root": h.value
+				"shadow-root": _.value
 			}, {
-				default: Te(() => [e.status.state === "blocked" ? (F(), U("div", Vi, [
-					R("p", Hi, H(y.value), 1),
-					R("h1", Ui, H(B(i)("app.unsupported_host.title")), 1),
-					R("p", Wi, H(B(i)("app.unsupported_host.description", {
-						required_version: B(Jr),
-						current_version: v.value ?? B(i)("status.unknown")
+				default: Oe(() => [e.status.state === "blocked" ? (P(), B("div", Zi, [
+					ze("p", Qi, Ie(x.value), 1),
+					ze("h1", $i, Ie(L(i)("app.unsupported_host.title")), 1),
+					ze("p", ea, Ie(L(i)("app.unsupported_host.description", {
+						required_version: L(ni),
+						current_version: b.value ?? L(i)("status.unknown")
 					})), 1),
-					R("a", {
+					ze("a", {
 						class: "iw-btn iw-btn--primary",
 						href: e.status.update_url,
 						target: "_blank",
 						rel: "noreferrer"
-					}, H(B(i)("app.unsupported_host.update_action")), 9, Gi)
-				])) : e.status.state === "failed" ? (F(), U("div", Ki, [
-					R("p", qi, H(y.value), 1),
-					R("h1", Ji, H(B(i)("app.fatal_error.title")), 1),
-					R("p", Yi, H(B(i)("app.fatal_error.description")), 1),
-					R("pre", Xi, H(e.status.detail), 1),
-					R("button", {
+					}, Ie(L(i)("app.unsupported_host.update_action")), 9, ta)
+				])) : e.status.state === "failed" ? (P(), B("div", na, [
+					ze("p", ra, Ie(x.value), 1),
+					ze("h1", ia, Ie(L(i)("app.fatal_error.title")), 1),
+					ze("p", aa, Ie(L(i)("app.fatal_error.description")), 1),
+					ze("pre", oa, Ie(e.status.detail), 1),
+					ze("button", {
 						type: "button",
 						class: "iw-btn iw-btn--primary",
-						onClick: O
-					}, H(B(i)("app.fatal_error.reload_action")), 1)
-				])) : B(b) ? (F(), U(Fe, { key: 2 }, [
-					k.value ? (F(), Ie(Ai, {
+						onClick: se
+					}, Ie(L(i)("app.fatal_error.reload_action")), 1)
+				])) : L(S) ? (P(), B(Fe, { key: 2 }, [
+					ce.value ? (P(), Re(Ri, {
 						key: 0,
-						label: B(i)("app.name")
+						label: L(i)("app.name")
 					}, {
-						default: Te(() => [We(B(r), {
-							state: B(b).state.value,
-							controller: B(b).controller,
-							onSelectRoute: D,
-							onSetInspectorCollapsed: re,
-							onResizeInspector: ie,
-							onClose: oe
+						default: Oe(() => [qe(L(r), {
+							state: L(S).state.value,
+							controller: L(S).controller,
+							onSelectRoute: ae,
+							onSetInspectorCollapsed: A,
+							onResizeInspector: oe,
+							onClose: de
 						}, null, 8, ["state", "controller"])]),
 						_: 1
-					}, 8, ["label"])) : Me("", !0),
-					We(Ti, {
-						enabled: j.value && !k.value,
-						"open-label": B(i)("app.name"),
-						onOpen: ae
-					}, null, 8, ["enabled", "open-label"]),
-					e.host && B(w) && e.capabilities ? (F(), Ie(B(n), {
+					}, 8, ["label"])) : Ne("", !0),
+					qe(Ni, {
+						enabled: le.value && !ce.value,
+						"open-label": L(i)("app.name"),
+						"position-store": L(p),
+						onOpen: ue
+					}, null, 8, [
+						"enabled",
+						"open-label",
+						"position-store"
+					]),
+					e.host && L(E) && e.capabilities ? (P(), Re(L(n), {
 						key: 1,
 						host: e.host,
-						service: B(w),
+						service: L(E),
 						gallery: e.capabilities.gallery,
 						novelai: e.capabilities.novelai,
 						translator: e.translator ?? null,
@@ -2335,43 +2372,43 @@ var Bi = /* @__PURE__ */ we({
 						"novelai",
 						"translator",
 						"prompt-tags"
-					])) : Me("", !0),
-					We(It, {
-						toasts: se.value,
-						"viewport-label": B(i)("common.notifications.viewport_label"),
-						"announce-label": B(i)("common.notifications.announce_label"),
-						"close-label": B(i)("common.actions.close"),
-						onDismiss: a[0] ||= (e) => B(u).dismiss(e)
+					])) : Ne("", !0),
+					qe(Ht, {
+						toasts: fe.value,
+						"viewport-label": L(i)("common.notifications.viewport_label"),
+						"announce-label": L(i)("common.notifications.announce_label"),
+						"close-label": L(i)("common.actions.close"),
+						onDismiss: a[0] ||= (e) => L(u).dismiss(e)
 					}, null, 8, [
 						"toasts",
 						"viewport-label",
 						"announce-label",
 						"close-label"
 					])
-				], 64)) : Me("", !0)]),
+				], 64)) : Ne("", !0)]),
 				_: 1
 			}, 8, ["portal-target", "shadow-root"])]),
 			_: 1
 		}));
 	}
-}), Qi = "._slot_1yfkl_6,._notice_1yfkl_7,._lightbox_1yfkl_8,._paragraph_bar_1yfkl_9,._paragraph_status_1yfkl_10{--tc-space-0-5:2px;--tc-space-1:4px;--tc-space-1-5:6px;--tc-space-2:8px;--tc-space-3:12px;--tc-control-height-sm:30px;--tc-control-padding-x-sm:10px;--tc-control-gap:6px;--tc-radius-card:12px;--tc-radius-control:8px;--tc-radius-popover:12px;--tc-radius-badge:6px;--tc-motion-fast:.15s;--tc-accent:var(--SmartThemeQuoteColor,#d49b35);--tc-on-accent:#14120d;--tc-border-soft:var(--SmartThemeBorderColor,#80808038);--tc-surface:var(--SmartThemeChatTintColor,#80808014);--tc-sunken:var(--SmartThemeBlurTintColor,#00000029);--tc-danger:#e06c75}._slot_1yfkl_6{margin:var(--tc-space-2) auto;border:1px solid var(--tc-border-soft);border-radius:var(--tc-radius-card);background:var(--tc-surface);max-width:min(100%,580px);color:var(--SmartThemeBodyColor,inherit);font-size:calc(var(--mainFontSize,1rem) * .9);grid-template-columns:minmax(0,1fr);display:grid;overflow:visible;box-shadow:0 4px 16px #00000024}._frame_1yfkl_46{border-radius:calc(var(--tc-radius-card) - 1px) calc(var(--tc-radius-card) - 1px) 0 0;background:var(--tc-sunken);position:relative;overflow:hidden}._image_1yfkl_53{cursor:zoom-in;width:100%;height:auto;transition:transform .24s cubic-bezier(.22,1,.36,1);display:block}._frame_1yfkl_46:hover ._image_1yfkl_53{transform:scale(1.012)}._zoom_hint_1yfkl_65{border-radius:var(--tc-radius-badge);color:#f5f3ee;pointer-events:none;opacity:0;transition:opacity var(--tc-motion-fast) ease;background:#101016b8;padding:3px 8px;font-size:.78em;position:absolute;bottom:10px;right:10px}._frame_1yfkl_46:hover ._zoom_hint_1yfkl_65{opacity:1}._state_stage_1yfkl_84{aspect-ratio:16/9;text-align:center;background:var(--tc-sunken);flex-direction:column;justify-content:center;align-items:center;gap:10px;min-height:176px;padding:20px 18px;display:flex}._state_stage_error_1yfkl_97{background:radial-gradient(ellipse 68% 58% at 50% 25%, #e06c7524, transparent 72%), var(--tc-sunken)}._orbital_1yfkl_103{border:2.5px solid #80808047;border-top-color:var(--tc-accent);border-radius:999px;flex-shrink:0;width:30px;height:30px;animation:.9s linear infinite _tc-spin_1yfkl_1}@keyframes _tc-spin_1yfkl_1{to{transform:rotate(360deg)}}._error_icon_1yfkl_119{width:34px;height:34px;color:var(--tc-danger);background:#e06c7529;border-radius:10px;flex-shrink:0;place-items:center;display:grid}._state_title_1yfkl_130{max-width:44ch;font-size:.95em;font-weight:600;line-height:1.4}._state_actions_1yfkl_137{justify-content:center;align-items:center;gap:var(--tc-space-1-5);flex-wrap:wrap;margin-top:2px;display:inline-flex}._error_banner_1yfkl_146{justify-content:space-between;align-items:center;gap:var(--tc-space-2);color:var(--tc-danger);background:#e06c751a;border-top:1px solid #e06c753d;padding:6px 10px;font-size:.82em;display:flex}._error_text_1yfkl_158{color:var(--tc-danger)}._toolbar_1yfkl_162{align-items:center;gap:var(--tc-space-1);border-top:1px solid var(--tc-border-soft);border-radius:0 0 calc(var(--tc-radius-card) - 1px) calc(var(--tc-radius-card) - 1px);min-width:0;padding:7px 10px;display:flex}._pager_1yfkl_172{align-items:center;gap:var(--tc-space-0-5);flex-shrink:0;display:inline-flex}._counter_1yfkl_179{font-variant-numeric:tabular-nums;text-align:center;opacity:.78;min-width:3.1em;font-size:.82em}._scene_1yfkl_187{white-space:nowrap;text-overflow:ellipsis;opacity:.82;flex:8em;min-width:0;padding:0 4px;font-size:.85em;overflow:hidden}._status_badge_1yfkl_198{border-radius:var(--tc-radius-badge);color:var(--tc-accent);white-space:nowrap;background:#d49b3529;flex-shrink:0;align-items:center;gap:5px;padding:2px 7px;font-size:.78em;font-weight:500;display:inline-flex}._status_dot_1yfkl_212{background:currentColor;border-radius:999px;width:6px;height:6px;animation:1.5s ease-in-out infinite _tc-pulse_1yfkl_1}@keyframes _tc-pulse_1yfkl_1{0%,to{opacity:1}50%{opacity:.35}}._actions_1yfkl_230{align-items:center;gap:var(--tc-space-0-5);flex-shrink:0;margin-left:auto;display:inline-flex}._more_1yfkl_238{position:relative}._menu_1yfkl_242{right:0;bottom:calc(100% + var(--tc-space-1-5));z-index:30;border:1px solid var(--tc-border-soft);border-radius:var(--tc-radius-popover);background:var(--SmartThemeChatTintColor,Canvas);-webkit-backdrop-filter:blur(18px);flex-direction:column;gap:2px;min-width:11.5em;padding:5px;display:flex;position:absolute;box-shadow:0 10px 28px #00000047}._menu_item_1yfkl_260{border-radius:var(--tc-radius-control);min-height:32px;color:inherit;font:inherit;text-align:start;white-space:nowrap;cursor:pointer;transition:background-color var(--tc-motion-fast) ease;background:0 0;border:0;align-items:center;gap:8px;padding:0 10px;font-size:.92em;display:flex}._menu_item_1yfkl_260:hover:not(:disabled),._menu_item_1yfkl_260:focus-visible{background:#8080802e;outline:none}._menu_item_1yfkl_260:disabled{cursor:default;opacity:.45}._button_1yfkl_289{justify-content:center;align-items:center;gap:var(--tc-control-gap);min-width:var(--tc-control-height-sm);height:var(--tc-control-height-sm);padding:0 var(--tc-control-padding-x-sm);border-radius:var(--tc-radius-control);color:inherit;font:inherit;white-space:nowrap;cursor:pointer;transition:background-color var(--tc-motion-fast) ease, border-color var(--tc-motion-fast) ease, color var(--tc-motion-fast) ease;background:0 0;border:1px solid #0000;font-size:.9em;display:inline-flex}._button_1yfkl_289:hover:not(:disabled){background:var(--tc-sunken);border-color:var(--tc-border-soft)}._button_primary_1yfkl_316{background:var(--tc-accent);color:var(--tc-on-accent);font-weight:500}._button_primary_1yfkl_316:hover:not(:disabled){background:var(--tc-accent);filter:brightness(1.06);border-color:#0000}._button_subtle_1yfkl_328{border-color:var(--tc-border-soft);background:#8080801f}._button_danger_1yfkl_333:hover:not(:disabled){color:var(--tc-danger);background:#e06c7529;border-color:#e06c7547}._icon_button_1yfkl_339{width:var(--tc-control-height-sm);padding:0}._button_1yfkl_289:focus-visible{outline:2px solid var(--tc-accent);outline-offset:1px}._button_1yfkl_289:disabled{cursor:default;opacity:.45}._notice_1yfkl_7{margin:var(--tc-space-2) 0;border:1px solid var(--tc-border-soft);border-inline-start:3px solid var(--tc-accent);border-radius:var(--tc-radius-card);background:var(--tc-surface);font-size:calc(var(--mainFontSize,1rem) * .86);flex-direction:column;gap:6px;padding:10px 14px;display:flex}._excerpt_1yfkl_367{border-radius:var(--tc-radius-control);background:var(--tc-sunken);white-space:pre-wrap;opacity:.88;max-height:8em;margin:2px 0 0;padding:8px 10px;font-family:monospace;font-size:.88em;overflow:auto}._notice_actions_1yfkl_380{gap:var(--tc-space-1);flex-wrap:wrap;margin-top:2px;display:flex}._lightbox_1yfkl_8{z-index:9999;-webkit-backdrop-filter:blur(18px);color:#f5f3ee;background:#08090ee0;flex-direction:column;padding:16px;display:flex;position:fixed;inset:0}._lightbox_bar_1yfkl_400{flex-shrink:0;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;display:flex}._lightbox_title_1yfkl_409{text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:500;overflow:hidden}._lightbox_stage_1yfkl_417{cursor:zoom-out;flex:1;place-items:center;min-height:0;display:grid}._lightbox_image_1yfkl_425{border-radius:var(--tc-radius-card);object-fit:contain;max-width:94vw;max-height:84dvh;box-shadow:0 20px 60px #0000008c}@media (width<=600px){._toolbar_1yfkl_162{flex-wrap:wrap;row-gap:6px}._scene_1yfkl_187{flex-basis:100%;order:-1;padding:0 2px}._button_label_1yfkl_446{clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;position:absolute;overflow:hidden}._actions_1yfkl_230 ._button_1yfkl_289{width:var(--tc-control-height-sm);padding:0}}._paragraph_bar_1yfkl_9{z-index:60;color:#f5f3ee;-webkit-backdrop-filter:blur(16px);font-size:calc(var(--mainFontSize,1rem) * .84);background:#14141aeb;border:1px solid #ffffff24;border-radius:10px;align-items:center;gap:4px;padding:4px;display:inline-flex;position:fixed;box-shadow:0 8px 24px #00000052}._paragraph_bar_1yfkl_9[data-kind=hover]{transform:translate(-100%)}._paragraph_bar_1yfkl_9[data-kind=selection]{transform:translate(-50%, calc(-100% - var(--tc-space-2)))}._para_btn_1yfkl_491{height:28px;color:inherit;font:inherit;white-space:nowrap;cursor:pointer;transition:background-color var(--tc-motion-fast) ease;background:0 0;border:0;border-radius:7px;justify-content:center;align-items:center;gap:5px;padding:0 9px;font-weight:500;display:inline-flex}._para_btn_1yfkl_491:hover{background:#ffffff1f}._para_btn_1yfkl_491:focus-visible{outline:2px solid var(--tc-accent);outline-offset:1px}._para_btn_primary_1yfkl_518{color:#14120d;background:#d49b35}._para_btn_primary_1yfkl_518:hover{background:#e0aa46}._paragraph_status_1yfkl_10{z-index:60;color:#f5f3ee;height:30px;font-size:calc(var(--mainFontSize,1rem) * .84);cursor:default;background:#14141aeb;border:1px solid #ffffff24;border-radius:10px;align-items:center;gap:6px;padding:0 11px;display:inline-flex;position:fixed;transform:translate(-100%);box-shadow:0 6px 20px #00000047}._paragraph_highlight_1yfkl_545{background:#d49b3521;border-radius:6px;box-shadow:0 0 0 3px #d49b3521}@media (prefers-reduced-motion:reduce){._orbital_1yfkl_103,._status_dot_1yfkl_212{animation:none}._image_1yfkl_53,._zoom_hint_1yfkl_65,._button_1yfkl_289,._menu_item_1yfkl_260,._para_btn_1yfkl_491{transition:none}}", $i = "tavern-canvas-chat-style";
-function ea(e) {
-	e.getElementById($i)?.remove();
+}), ca = "._slot_1yfkl_6,._notice_1yfkl_7,._lightbox_1yfkl_8,._paragraph_bar_1yfkl_9,._paragraph_status_1yfkl_10{--tc-space-0-5:2px;--tc-space-1:4px;--tc-space-1-5:6px;--tc-space-2:8px;--tc-space-3:12px;--tc-control-height-sm:30px;--tc-control-padding-x-sm:10px;--tc-control-gap:6px;--tc-radius-card:12px;--tc-radius-control:8px;--tc-radius-popover:12px;--tc-radius-badge:6px;--tc-motion-fast:.15s;--tc-accent:var(--SmartThemeQuoteColor,#d49b35);--tc-on-accent:#14120d;--tc-border-soft:var(--SmartThemeBorderColor,#80808038);--tc-surface:var(--SmartThemeChatTintColor,#80808014);--tc-sunken:var(--SmartThemeBlurTintColor,#00000029);--tc-danger:#e06c75}._slot_1yfkl_6{margin:var(--tc-space-2) auto;border:1px solid var(--tc-border-soft);border-radius:var(--tc-radius-card);background:var(--tc-surface);max-width:min(100%,580px);color:var(--SmartThemeBodyColor,inherit);font-size:calc(var(--mainFontSize,1rem) * .9);grid-template-columns:minmax(0,1fr);display:grid;overflow:visible;box-shadow:0 4px 16px #00000024}._frame_1yfkl_46{border-radius:calc(var(--tc-radius-card) - 1px) calc(var(--tc-radius-card) - 1px) 0 0;background:var(--tc-sunken);position:relative;overflow:hidden}._image_1yfkl_53{cursor:zoom-in;width:100%;height:auto;transition:transform .24s cubic-bezier(.22,1,.36,1);display:block}._frame_1yfkl_46:hover ._image_1yfkl_53{transform:scale(1.012)}._zoom_hint_1yfkl_65{border-radius:var(--tc-radius-badge);color:#f5f3ee;pointer-events:none;opacity:0;transition:opacity var(--tc-motion-fast) ease;background:#101016b8;padding:3px 8px;font-size:.78em;position:absolute;bottom:10px;right:10px}._frame_1yfkl_46:hover ._zoom_hint_1yfkl_65{opacity:1}._state_stage_1yfkl_84{aspect-ratio:16/9;text-align:center;background:var(--tc-sunken);flex-direction:column;justify-content:center;align-items:center;gap:10px;min-height:176px;padding:20px 18px;display:flex}._state_stage_error_1yfkl_97{background:radial-gradient(ellipse 68% 58% at 50% 25%, #e06c7524, transparent 72%), var(--tc-sunken)}._orbital_1yfkl_103{border:2.5px solid #80808047;border-top-color:var(--tc-accent);border-radius:999px;flex-shrink:0;width:30px;height:30px;animation:.9s linear infinite _tc-spin_1yfkl_1}@keyframes _tc-spin_1yfkl_1{to{transform:rotate(360deg)}}._error_icon_1yfkl_119{width:34px;height:34px;color:var(--tc-danger);background:#e06c7529;border-radius:10px;flex-shrink:0;place-items:center;display:grid}._state_title_1yfkl_130{max-width:44ch;font-size:.95em;font-weight:600;line-height:1.4}._state_actions_1yfkl_137{justify-content:center;align-items:center;gap:var(--tc-space-1-5);flex-wrap:wrap;margin-top:2px;display:inline-flex}._error_banner_1yfkl_146{justify-content:space-between;align-items:center;gap:var(--tc-space-2);color:var(--tc-danger);background:#e06c751a;border-top:1px solid #e06c753d;padding:6px 10px;font-size:.82em;display:flex}._error_text_1yfkl_158{color:var(--tc-danger)}._toolbar_1yfkl_162{align-items:center;gap:var(--tc-space-1);border-top:1px solid var(--tc-border-soft);border-radius:0 0 calc(var(--tc-radius-card) - 1px) calc(var(--tc-radius-card) - 1px);min-width:0;padding:7px 10px;display:flex}._pager_1yfkl_172{align-items:center;gap:var(--tc-space-0-5);flex-shrink:0;display:inline-flex}._counter_1yfkl_179{font-variant-numeric:tabular-nums;text-align:center;opacity:.78;min-width:3.1em;font-size:.82em}._scene_1yfkl_187{white-space:nowrap;text-overflow:ellipsis;opacity:.82;flex:8em;min-width:0;padding:0 4px;font-size:.85em;overflow:hidden}._status_badge_1yfkl_198{border-radius:var(--tc-radius-badge);color:var(--tc-accent);white-space:nowrap;background:#d49b3529;flex-shrink:0;align-items:center;gap:5px;padding:2px 7px;font-size:.78em;font-weight:500;display:inline-flex}._status_dot_1yfkl_212{background:currentColor;border-radius:999px;width:6px;height:6px;animation:1.5s ease-in-out infinite _tc-pulse_1yfkl_1}@keyframes _tc-pulse_1yfkl_1{0%,to{opacity:1}50%{opacity:.35}}._actions_1yfkl_230{align-items:center;gap:var(--tc-space-0-5);flex-shrink:0;margin-left:auto;display:inline-flex}._more_1yfkl_238{position:relative}._menu_1yfkl_242{right:0;bottom:calc(100% + var(--tc-space-1-5));z-index:30;border:1px solid var(--tc-border-soft);border-radius:var(--tc-radius-popover);background:var(--SmartThemeChatTintColor,Canvas);-webkit-backdrop-filter:blur(18px);flex-direction:column;gap:2px;min-width:11.5em;padding:5px;display:flex;position:absolute;box-shadow:0 10px 28px #00000047}._menu_item_1yfkl_260{border-radius:var(--tc-radius-control);min-height:32px;color:inherit;font:inherit;text-align:start;white-space:nowrap;cursor:pointer;transition:background-color var(--tc-motion-fast) ease;background:0 0;border:0;align-items:center;gap:8px;padding:0 10px;font-size:.92em;display:flex}._menu_item_1yfkl_260:hover:not(:disabled),._menu_item_1yfkl_260:focus-visible{background:#8080802e;outline:none}._menu_item_1yfkl_260:disabled{cursor:default;opacity:.45}._button_1yfkl_289{justify-content:center;align-items:center;gap:var(--tc-control-gap);min-width:var(--tc-control-height-sm);height:var(--tc-control-height-sm);padding:0 var(--tc-control-padding-x-sm);border-radius:var(--tc-radius-control);color:inherit;font:inherit;white-space:nowrap;cursor:pointer;transition:background-color var(--tc-motion-fast) ease, border-color var(--tc-motion-fast) ease, color var(--tc-motion-fast) ease;background:0 0;border:1px solid #0000;font-size:.9em;display:inline-flex}._button_1yfkl_289:hover:not(:disabled){background:var(--tc-sunken);border-color:var(--tc-border-soft)}._button_primary_1yfkl_316{background:var(--tc-accent);color:var(--tc-on-accent);font-weight:500}._button_primary_1yfkl_316:hover:not(:disabled){background:var(--tc-accent);filter:brightness(1.06);border-color:#0000}._button_subtle_1yfkl_328{border-color:var(--tc-border-soft);background:#8080801f}._button_danger_1yfkl_333:hover:not(:disabled){color:var(--tc-danger);background:#e06c7529;border-color:#e06c7547}._icon_button_1yfkl_339{width:var(--tc-control-height-sm);padding:0}._button_1yfkl_289:focus-visible{outline:2px solid var(--tc-accent);outline-offset:1px}._button_1yfkl_289:disabled{cursor:default;opacity:.45}._notice_1yfkl_7{margin:var(--tc-space-2) 0;border:1px solid var(--tc-border-soft);border-inline-start:3px solid var(--tc-accent);border-radius:var(--tc-radius-card);background:var(--tc-surface);font-size:calc(var(--mainFontSize,1rem) * .86);flex-direction:column;gap:6px;padding:10px 14px;display:flex}._excerpt_1yfkl_367{border-radius:var(--tc-radius-control);background:var(--tc-sunken);white-space:pre-wrap;opacity:.88;max-height:8em;margin:2px 0 0;padding:8px 10px;font-family:monospace;font-size:.88em;overflow:auto}._notice_actions_1yfkl_380{gap:var(--tc-space-1);flex-wrap:wrap;margin-top:2px;display:flex}._lightbox_1yfkl_8{z-index:9999;-webkit-backdrop-filter:blur(18px);color:#f5f3ee;background:#08090ee0;flex-direction:column;padding:16px;display:flex;position:fixed;inset:0}._lightbox_bar_1yfkl_400{flex-shrink:0;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;display:flex}._lightbox_title_1yfkl_409{text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:500;overflow:hidden}._lightbox_stage_1yfkl_417{cursor:zoom-out;flex:1;place-items:center;min-height:0;display:grid}._lightbox_image_1yfkl_425{border-radius:var(--tc-radius-card);object-fit:contain;max-width:94vw;max-height:84dvh;box-shadow:0 20px 60px #0000008c}@media (width<=600px){._toolbar_1yfkl_162{flex-wrap:wrap;row-gap:6px}._scene_1yfkl_187{flex-basis:100%;order:-1;padding:0 2px}._button_label_1yfkl_446{clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;position:absolute;overflow:hidden}._actions_1yfkl_230 ._button_1yfkl_289{width:var(--tc-control-height-sm);padding:0}}._paragraph_bar_1yfkl_9{z-index:60;color:#f5f3ee;-webkit-backdrop-filter:blur(16px);font-size:calc(var(--mainFontSize,1rem) * .84);background:#14141aeb;border:1px solid #ffffff24;border-radius:10px;align-items:center;gap:4px;padding:4px;display:inline-flex;position:fixed;box-shadow:0 8px 24px #00000052}._paragraph_bar_1yfkl_9[data-kind=hover]{transform:translate(-100%)}._paragraph_bar_1yfkl_9[data-kind=selection]{transform:translate(-50%, calc(-100% - var(--tc-space-2)))}._para_btn_1yfkl_491{height:28px;color:inherit;font:inherit;white-space:nowrap;cursor:pointer;transition:background-color var(--tc-motion-fast) ease;background:0 0;border:0;border-radius:7px;justify-content:center;align-items:center;gap:5px;padding:0 9px;font-weight:500;display:inline-flex}._para_btn_1yfkl_491:hover{background:#ffffff1f}._para_btn_1yfkl_491:focus-visible{outline:2px solid var(--tc-accent);outline-offset:1px}._para_btn_primary_1yfkl_518{color:#14120d;background:#d49b35}._para_btn_primary_1yfkl_518:hover{background:#e0aa46}._paragraph_status_1yfkl_10{z-index:60;color:#f5f3ee;height:30px;font-size:calc(var(--mainFontSize,1rem) * .84);cursor:default;background:#14141aeb;border:1px solid #ffffff24;border-radius:10px;align-items:center;gap:6px;padding:0 11px;display:inline-flex;position:fixed;transform:translate(-100%);box-shadow:0 6px 20px #00000047}._paragraph_highlight_1yfkl_545{background:#d49b3521;border-radius:6px;box-shadow:0 0 0 3px #d49b3521}@media (prefers-reduced-motion:reduce){._orbital_1yfkl_103,._status_dot_1yfkl_212{animation:none}._image_1yfkl_53,._zoom_hint_1yfkl_65,._button_1yfkl_289,._menu_item_1yfkl_260,._para_btn_1yfkl_491{transition:none}}", la = "tavern-canvas-chat-style";
+function ua(e) {
+	e.getElementById(la)?.remove();
 	let t = e.createElement("style");
-	return t.id = $i, t.textContent = Qi, e.head.append(t), () => {
+	return t.id = la, t.textContent = ca, e.head.append(t), () => {
 		t.remove();
 	};
 }
 //#endregion
 //#region src/ui/styles/main.css?inline
-var ta = "/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-translate-x:0;--tw-translate-y:0;--tw-translate-z:0;--tw-rotate-x:initial;--tw-rotate-y:initial;--tw-rotate-z:initial;--tw-skew-x:initial;--tw-skew-y:initial;--tw-divide-y-reverse:0;--tw-border-style:solid;--tw-leading:initial;--tw-font-weight:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-outline-style:solid;--tw-blur:initial;--tw-brightness:initial;--tw-contrast:initial;--tw-grayscale:initial;--tw-hue-rotate:initial;--tw-invert:initial;--tw-opacity:initial;--tw-saturate:initial;--tw-sepia:initial;--tw-drop-shadow:initial;--tw-drop-shadow-color:initial;--tw-drop-shadow-alpha:100%;--tw-drop-shadow-size:initial;--tw-backdrop-blur:initial;--tw-backdrop-brightness:initial;--tw-backdrop-contrast:initial;--tw-backdrop-grayscale:initial;--tw-backdrop-hue-rotate:initial;--tw-backdrop-invert:initial;--tw-backdrop-opacity:initial;--tw-backdrop-saturate:initial;--tw-backdrop-sepia:initial;--tw-duration:initial}}}@layer theme{:root,:host{--font-sans:var(--iw-font-sans);--font-mono:var(--iw-font-mono);--color-white:#fff;--spacing:4px;--text-xs:11.5px;--text-xs--line-height:calc(1 / .75);--text-sm:12.5px;--text-sm--line-height:calc(1.25 / .875);--font-weight-medium:500;--font-weight-semibold:600;--leading-tight:1.25;--leading-snug:1.375;--leading-relaxed:1.625;--radius-lg:14px;--radius-xl:16px;--animate-spin:spin 1s linear infinite;--animate-pulse:pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;--blur-xs:4px;--blur-md:12px;--blur-xl:24px;--default-transition-duration:.15s;--default-transition-timing-function:cubic-bezier(.4, 0, .2, 1);--default-font-family:var(--font-sans);--default-mono-font-family:var(--font-mono);--color-iw-sunken:var(--iw-sunken);--color-iw-text:var(--iw-text);--color-iw-text-muted:var(--iw-text-muted);--color-iw-accent:var(--iw-accent);--color-iw-success:var(--iw-success);--color-iw-error:var(--iw-error)}}@layer base{*,:after,:before,::backdrop{box-sizing:border-box;border:0 solid;margin:0;padding:0}::file-selector-button{box-sizing:border-box;border:0 solid;margin:0;padding:0}html,:host{-webkit-text-size-adjust:100%;tab-size:4;line-height:1.5;font-family:var(--default-font-family,-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings,normal);font-variation-settings:var(--default-font-variation-settings,normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings,normal);font-variation-settings:var(--default-mono-font-variation-settings,normal);font-size:1em}small{font-size:80%}sub,sup{vertical-align:baseline;font-size:75%;line-height:0;position:relative}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{vertical-align:middle;display:block}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor}@supports (color:color-mix(in lab, red, red)){::placeholder{color:color-mix(in oklab, currentcolor 50%, transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit{padding-block:0}::-webkit-datetime-edit-year-field{padding-block:0}::-webkit-datetime-edit-month-field{padding-block:0}::-webkit-datetime-edit-day-field{padding-block:0}::-webkit-datetime-edit-hour-field{padding-block:0}::-webkit-datetime-edit-minute-field{padding-block:0}::-webkit-datetime-edit-second-field{padding-block:0}::-webkit-datetime-edit-millisecond-field{padding-block:0}::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]){appearance:button}::file-selector-button{appearance:button}::-webkit-inner-spin-button{height:auto}::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}*,:before,:after{box-sizing:border-box}[data-shadow-role=app],[data-shadow-role=portal]{font-family:var(--iw-font-sans);font-size:var(--iw-fs-base);line-height:var(--iw-lh-base);color:var(--iw-text)}[data-shadow-role=app]{width:100%;height:100%}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:0 0;border:none;padding:0}button:disabled{cursor:not-allowed}a{color:var(--iw-accent-text);text-decoration:none}a:hover{text-underline-offset:3px;text-decoration:underline}:focus-visible{outline:2px solid var(--iw-accent);outline-offset:2px}::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-track{background:0 0}::-webkit-scrollbar-thumb{background:var(--iw-border-soft);border-radius:999px}::-webkit-scrollbar-thumb:hover{background:var(--iw-border-hover)}}@layer components{.iw-mono{font-family:var(--iw-font-mono);font-variant-numeric:tabular-nums}.iw-num,.tc-tabular-nums{font-variant-numeric:tabular-nums}.iw-muted{color:var(--iw-text-muted)}.iw-secondary{color:var(--iw-text-secondary)}.iw-accent-text{color:var(--iw-accent-text)}.iw-sr-only,.tc-visually-hidden{clip-path:inset(50%);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.iw-icon{vertical-align:middle;flex-shrink:0;width:16px;height:16px;display:inline-block}.iw-window{isolation:isolate;border-radius:var(--iw-r-window);background:var(--iw-window-bg);-webkit-backdrop-filter:blur(28px)saturate(140%);border:1px solid var(--iw-border-soft);width:100%;height:100%;box-shadow:var(--iw-shadow-window);color:var(--iw-text);transition:border-radius var(--iw-dur) var(--iw-ease), background-color var(--iw-dur) var(--iw-ease);flex-direction:column;display:flex;position:relative;overflow:hidden}.iw-window:before{content:\"\";pointer-events:none;background:radial-gradient(ellipse 80% 45% at 50% -10%, var(--iw-ambient-glow), transparent 70%);border-radius:inherit;z-index:-1;position:absolute;inset:0}.iw-floating-window{width:var(--iw-window-w,min(1360px, calc(100vw - 40px)));height:var(--iw-window-h,min(860px, calc(100dvh - 48px)));min-width:640px;min-height:480px;transform:translate3d(var(--iw-window-x,20px), var(--iw-window-y,24px), 0);pointer-events:auto;z-index:var(--iw-z-shell-sticky);position:fixed;top:0;left:0}.iw-floating-window[data-positioned=false]{visibility:hidden}.iw-floating-window[data-dragging=true]{-webkit-user-select:none;user-select:none}.iw-floating-window--maximized{width:100vw;min-width:0;height:100dvh;min-height:0;inset:0;transform:none}.iw-floating-window--maximized .iw-window{border-color:#0000;border-radius:0}.iw-floating-window-resize{cursor:nwse-resize;z-index:30;touch-action:none;width:18px;height:18px;position:absolute;bottom:0;right:0}.iw-floating-entry{background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(20px)saturate(150%);border:1px solid var(--iw-border-hover);width:54px;height:54px;box-shadow:var(--iw-shadow-float);color:var(--iw-accent-text);cursor:grab;touch-action:none;z-index:var(--iw-z-shell-sticky);transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), transform var(--iw-dur-fast) var(--iw-ease);border-radius:50%;justify-content:center;align-items:center;padding:0;display:inline-flex;position:fixed;top:0;left:0}.iw-floating-entry:hover:not(:disabled){background:var(--iw-raised);border-color:var(--iw-accent)}.iw-floating-entry--dragging{cursor:grabbing}.iw-floating-entry-media{object-fit:cover;pointer-events:none;border-radius:50%;width:100%;height:100%}.iw-state-screen{width:min(560px,100vw - 40px);max-height:calc(100dvh - 40px);color:var(--iw-text);background:var(--iw-surface);border:1px solid var(--iw-border-soft);border-radius:var(--iw-r-window);box-shadow:var(--iw-shadow-window);flex-direction:column;align-items:flex-start;gap:12px;padding:28px;display:flex;position:fixed;top:20px;right:20px;overflow:auto}.iw-topbar{height:var(--iw-topbar-h);background:var(--iw-glass-bg);-webkit-backdrop-filter:blur(20px)saturate(140%);border-bottom:1px solid var(--iw-hairline);flex-shrink:0;justify-content:space-between;align-items:center;gap:14px;padding:0 18px 0 20px;display:flex}.iw-brand{min-width:0;color:var(--iw-text);letter-spacing:-.015em;flex-shrink:0;align-items:center;gap:10px;font-size:14.5px;font-weight:600;display:flex}.iw-brand-mark{background:var(--iw-accent-soft);width:30px;height:30px;color:var(--iw-accent-text);box-shadow:inset 0 1px 0 var(--iw-specular);border-radius:9px;flex-shrink:0;place-items:center;display:grid}.iw-nav{scrollbar-width:none;align-items:center;gap:4px;min-width:0;display:flex;overflow-x:auto}.iw-nav::-webkit-scrollbar{display:none}.iw-nav-tab{border-radius:var(--iw-r-control);height:36px;color:var(--iw-text-muted);white-space:nowrap;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease), transform var(--iw-dur-fast) var(--iw-ease);background:0 0;border:1px solid #0000;align-items:center;gap:7px;padding:0 13px;font-size:13.5px;font-weight:500;text-decoration:none;display:inline-flex}.iw-nav-tab:hover{background:var(--iw-hover);color:var(--iw-text);text-decoration:none}.iw-nav-tab.is-active,.iw-nav-tab[aria-selected=true],.iw-nav-tab[aria-current=page]{background:var(--iw-nav-active-bg);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-nav-tab.is-active,.iw-nav-tab[aria-selected=true],.iw-nav-tab[aria-current=page]{border-color:color-mix(in srgb, var(--iw-accent) 18%, transparent)}}.iw-nav-tab.is-active,.iw-nav-tab[aria-selected=true],.iw-nav-tab[aria-current=page]{box-shadow:var(--iw-shadow-control)}.iw-topbar-actions{flex-shrink:0;align-items:center;gap:6px;display:flex}.iw-mood-btn{border-radius:var(--iw-r-control);border:1px solid var(--iw-border-soft);background:var(--iw-hover);height:34px;color:var(--iw-text-secondary);transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease);align-items:center;gap:7px;padding:0 11px;font-size:12.5px;font-weight:500;display:inline-flex}.iw-mood-btn:hover{background:var(--iw-raised);border-color:var(--iw-border-hover);color:var(--iw-text)}.iw-mood-dot{background:var(--iw-accent);width:9px;height:9px;box-shadow:0 0 0 2px var(--iw-accent-ring);border-radius:999px;flex-shrink:0}.iw-icon-btn{border-radius:var(--iw-r-control);width:34px;height:34px;color:var(--iw-text-secondary);transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), transform var(--iw-dur-fast) var(--iw-ease);background:0 0;border:1px solid #0000;flex-shrink:0;place-items:center;padding:0;display:inline-grid}.iw-icon-btn--sm{width:var(--iw-ctrl-h-sm);height:var(--iw-ctrl-h-sm)}.iw-icon-btn--md{width:var(--iw-ctrl-h);height:var(--iw-ctrl-h)}.iw-icon-btn--lg{width:44px;height:44px}.iw-icon-btn:hover:not(:disabled){background:var(--iw-hover);color:var(--iw-text)}.iw-icon-btn:active:not(:disabled){transform:scale(.96)}.iw-icon-btn:disabled{opacity:.45}.iw-icon-btn.is-active,.iw-icon-btn[aria-pressed=true]{background:var(--iw-accent-soft);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-icon-btn.is-active,.iw-icon-btn[aria-pressed=true]{border-color:color-mix(in srgb, var(--iw-accent) 22%, transparent)}}.iw-icon-btn--danger:hover:not(:disabled){background:var(--iw-error-soft);color:var(--iw-error)}.iw-workspace{background:var(--iw-canvas);flex-direction:column;flex:1;min-height:0;display:flex;overflow:hidden}.iw-split{grid-template-columns:var(--iw-rail-w) minmax(0, 1fr);flex:1;min-height:0;display:grid;position:relative;overflow:hidden}.iw-split--compact-rail{--iw-rail-w:228px}.iw-split--wide-rail{--iw-rail-w:292px}.iw-split-detail{flex-direction:column;flex:auto;min-width:0;min-height:0;display:flex;overflow:hidden}.iw-rail{border-radius:var(--iw-r-panel);background:var(--iw-surface);border:1px solid var(--iw-border-soft);min-width:0;min-height:0;box-shadow:var(--iw-shadow-card);transition:background-color var(--iw-dur) var(--iw-ease), border-radius var(--iw-dur) var(--iw-ease);flex-direction:column;margin:14px 0 14px 14px;display:flex;position:relative;overflow:hidden}:host([data-rail=flush]) .iw-rail{border:none;border-right:1px solid var(--iw-hairline);background:var(--iw-surface);border-radius:0;margin:0}@supports (color:color-mix(in lab, red, red)){:host([data-rail=flush]) .iw-rail{background:color-mix(in srgb, var(--iw-surface) 72%, var(--iw-canvas))}}:host([data-rail=flush]) .iw-rail{box-shadow:none}.iw-rail-head{flex-direction:column;flex-shrink:0;gap:10px;padding:16px 14px 10px;display:flex}.iw-rail-title-row{justify-content:space-between;align-items:center;gap:8px;padding:0 4px;display:flex}.iw-rail-label{color:var(--iw-text-muted);letter-spacing:.01em;font-size:12px;font-weight:600}.iw-rail-body{flex-direction:column;flex:1;gap:4px;min-height:0;padding:4px 10px 14px;display:flex;position:relative;overflow-y:auto}.iw-rail-foot{border-top:1px solid var(--iw-hairline);color:var(--iw-text-muted);flex-direction:column;flex-shrink:0;gap:6px;padding:12px 14px;font-size:12px;display:flex}.iw-rail-group-title{color:var(--iw-text-muted);padding:10px 10px 4px;font-size:11.5px;font-weight:500}.iw-rail-item{border-radius:var(--iw-r-control);width:100%;min-height:44px;color:var(--iw-text-secondary);text-align:left;min-width:0;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);background:0 0;border:1px solid #0000;flex-shrink:0;align-items:center;gap:10px;padding:8px 10px;font-size:13.5px;font-weight:500;display:flex}.iw-rail-item:hover{background:var(--iw-hover);color:var(--iw-text)}.iw-rail-item.is-active,.iw-rail-item[aria-selected=true],.iw-rail-item[aria-current=true]{background:var(--iw-nav-active-bg);color:var(--iw-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-rail-item.is-active,.iw-rail-item[aria-selected=true],.iw-rail-item[aria-current=true]{border-color:color-mix(in srgb, var(--iw-accent) 20%, transparent)}}.iw-rail-item.is-active,.iw-rail-item[aria-selected=true],.iw-rail-item[aria-current=true]{box-shadow:var(--iw-shadow-control)}.iw-rail-item-main{flex-direction:column;flex:1;gap:2px;min-width:0;display:flex}.iw-rail-item-title{text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:500;overflow:hidden}.iw-rail-item-sub{text-overflow:ellipsis;white-space:nowrap;color:var(--iw-text-muted);font-size:11.5px;overflow:hidden}.iw-rail-thumb{background:var(--iw-sunken);border-radius:10px;flex:0 0 40px;place-items:center;width:40px;height:40px;display:grid;overflow:hidden}.iw-rail-thumb img{object-fit:cover;width:100%;height:100%;display:block}.iw-main{min-width:0;min-height:0;padding:var(--iw-pad-main-y) var(--iw-pad-main-x);gap:var(--iw-gap-section);flex-direction:column;flex:1;display:flex;position:relative;overflow:clip auto}.iw-main--flush{gap:0;padding:0}.iw-main-inner{gap:var(--iw-gap-section);flex-direction:column;width:100%;max-width:1080px;margin:0 auto;display:flex}.iw-drawer-bar{background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--iw-hairline);z-index:var(--iw-z-shell-sticky);justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;display:none;position:sticky;top:0}.iw-page-head{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px;display:flex}.iw-page-head-main{flex-direction:column;flex:280px;gap:5px;min-width:0;display:flex}.iw-page-title-row{flex-wrap:wrap;align-items:center;gap:10px;display:flex}.iw-page-title{font-size:var(--iw-fs-xl);font-weight:600;line-height:var(--iw-lh-tight);letter-spacing:-.02em;color:var(--iw-text);margin:0}.iw-page-desc{color:var(--iw-text-muted);max-width:66ch;margin:0;font-size:13.5px}.iw-page-actions{flex-wrap:wrap;align-items:center;gap:8px;display:flex}.iw-stack{gap:var(--iw-gap-section);flex-direction:column;min-width:0;display:flex}.iw-stack--sm{gap:12px}.iw-stack--xs{gap:8px}.iw-row{flex-wrap:wrap;align-items:center;gap:10px;min-width:0;display:flex}.iw-row--between{justify-content:space-between}.iw-grid-2{gap:var(--iw-gap-grid);grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;display:grid}.iw-grid-3{gap:var(--iw-gap-grid);grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;display:grid}.iw-grid-4{gap:var(--iw-gap-grid);grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;display:grid}.iw-grid-asymmetric{gap:var(--iw-gap-grid);grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);align-items:stretch;display:grid}.iw-grid-auto{gap:var(--iw-gap-grid);grid-template-columns:repeat(auto-fill,minmax(240px,1fr));align-items:stretch;display:grid}.iw-card{background:var(--iw-surface);border:1px solid var(--iw-border-soft);border-radius:var(--iw-r-card);padding:var(--iw-pad-card-y) var(--iw-pad-card-x);box-shadow:var(--iw-shadow-card);min-width:0;transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease), transform var(--iw-dur) var(--iw-ease);flex-direction:column;display:flex}.iw-card--tinted{background:var(--iw-raised);box-shadow:none;border-color:var(--iw-hairline)}.iw-card--sunken{background:var(--iw-sunken);box-shadow:none;border-color:var(--iw-hairline)}.iw-card--glass{background:var(--iw-glass-bg);-webkit-backdrop-filter:blur(22px)saturate(140%)}.iw-card--flush{padding:0;overflow:hidden}.iw-card--interactive{cursor:pointer}.iw-card--interactive:hover{border-color:var(--iw-border-hover);box-shadow:var(--iw-shadow-card-hover);transform:translateY(-1.5px)}.iw-card--selected{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-card--selected{border-color:color-mix(in srgb, var(--iw-accent) 42%, transparent)}}.iw-card--selected{background:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-card--selected{background:color-mix(in srgb, var(--iw-accent) 6%, var(--iw-surface))}}.iw-card-head{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;display:flex}.iw-card-heading{overflow-wrap:anywhere;flex:14rem;min-width:0}.iw-card-actions{min-width:0;max-width:100%}.iw-card-title{font-size:var(--iw-fs-md);letter-spacing:-.01em;color:var(--iw-text);margin:0;font-weight:600;line-height:1.35}.iw-card-sub{font-size:var(--iw-fs-sm);color:var(--iw-text-muted);margin:4px 0 0;line-height:1.5}.iw-card-body{flex-direction:column;flex:auto;gap:16px;min-width:0;display:flex}.iw-card-foot{border-top:1px solid var(--iw-hairline);flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;padding-top:14px;display:flex}.iw-sticky-dock{z-index:var(--iw-z-shell-sticky);background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(20px)saturate(140%);border-top:1px solid var(--iw-hairline);flex-wrap:wrap;flex-shrink:0;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;display:flex;position:sticky;bottom:0}.iw-divider{background:var(--iw-hairline);border:0;height:1px;margin:6px 0}.iw-collapsible{background:var(--iw-surface);border:1px solid var(--iw-border-soft);border-radius:var(--iw-r-card);box-shadow:var(--iw-shadow-card);overflow:hidden}.iw-collapsible-trigger{width:100%;color:var(--iw-text);text-align:left;transition:background-color var(--iw-dur) var(--iw-ease);background:0 0;border:0;justify-content:space-between;align-items:center;gap:14px;padding:18px 22px;display:flex}.iw-collapsible-trigger:hover{background:var(--iw-hover)}.iw-collapsible-chevron{color:var(--iw-text-muted);transition:transform var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease);flex-shrink:0;display:inline-flex}.iw-collapsible[data-state=open] .iw-collapsible-chevron,.iw-collapsible-trigger[data-state=open] .iw-collapsible-chevron,.iw-collapsible-trigger[aria-expanded=true] .iw-collapsible-chevron{color:var(--iw-accent-text);transform:rotate(180deg)}.iw-collapsible-panel{transition:grid-template-rows var(--iw-dur-slow) var(--iw-ease);grid-template-rows:0fr;display:grid}.iw-collapsible-panel[data-state=open],.iw-collapsible[data-state=open] .iw-collapsible-panel{grid-template-rows:1fr}.iw-collapsible-inner{min-height:0;overflow:hidden}.iw-collapsible-content{flex-direction:column;gap:16px;padding:4px 22px 22px;display:flex}.iw-toolbar{flex-wrap:wrap;align-items:center;gap:10px;min-width:0;display:flex}.iw-toolbar--card{border-radius:var(--iw-r-card);background:var(--iw-surface);border:1px solid var(--iw-border-soft);box-shadow:var(--iw-shadow-card);padding:12px 16px}.iw-toolbar-spacer{flex:auto}.iw-btn{height:var(--iw-ctrl-h);border-radius:var(--iw-r-control);border:1px solid var(--iw-border-soft);background:var(--iw-raised);color:var(--iw-text);white-space:nowrap;box-shadow:var(--iw-shadow-control);transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease), transform var(--iw-dur-fast) var(--iw-ease);flex-shrink:0;justify-content:center;align-items:center;gap:7px;padding:0 15px;font-size:13.5px;font-weight:500;line-height:1;display:inline-flex;position:relative}.iw-btn:hover:not(:disabled){background:var(--iw-raised)}@supports (color:color-mix(in lab, red, red)){.iw-btn:hover:not(:disabled){background:color-mix(in srgb, var(--iw-raised) 80%, var(--iw-text) 6%)}}.iw-btn:hover:not(:disabled){border-color:var(--iw-border-hover)}.iw-btn:active:not(:disabled){transform:scale(.985)}.iw-btn:disabled{opacity:.45}.iw-btn--primary{background:var(--iw-accent);color:var(--iw-on-accent);box-shadow:var(--iw-shadow-accent), inset 0 1px 0 #ffffff38;border-color:#0000}.iw-btn--primary:hover:not(:disabled){background:var(--iw-accent-hover);border-color:#0000}.iw-btn--soft{background:var(--iw-accent-soft);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-btn--soft{border-color:color-mix(in srgb, var(--iw-accent) 18%, transparent)}}.iw-btn--soft{box-shadow:none}.iw-btn--soft:hover:not(:disabled){background:var(--iw-accent-soft-hover);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-btn--soft:hover:not(:disabled){border-color:color-mix(in srgb, var(--iw-accent) 28%, transparent)}}.iw-btn--ghost{color:var(--iw-text-secondary);box-shadow:none;background:0 0;border-color:#0000}.iw-btn--ghost:hover:not(:disabled){background:var(--iw-hover);color:var(--iw-text);border-color:#0000}.iw-btn--danger{background:var(--iw-error-soft);color:var(--iw-error);border-color:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){.iw-btn--danger{border-color:color-mix(in srgb, var(--iw-error) 22%, transparent)}}.iw-btn--danger{box-shadow:none}.iw-btn--danger:hover:not(:disabled){background:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){.iw-btn--danger:hover:not(:disabled){background:color-mix(in srgb, var(--iw-error) 22%, transparent)}}.iw-btn--sm{height:var(--iw-ctrl-h-sm);border-radius:calc(var(--iw-r-control) - 1px);padding:0 11px;font-size:12.5px}.iw-btn--xs{height:var(--iw-ctrl-h-xs);border-radius:calc(var(--iw-r-control) - 2px);padding:0 9px;font-size:12px}.iw-btn--icon{width:var(--iw-ctrl-h);padding:0}.iw-btn--icon.iw-btn--sm{width:var(--iw-ctrl-h-sm)}.iw-btn--icon.iw-btn--xs{width:var(--iw-ctrl-h-xs)}.iw-btn-content{align-items:center;gap:7px;min-width:0;display:inline-flex}.iw-btn-content--pending{visibility:hidden}.iw-btn-label{text-overflow:ellipsis;overflow:hidden}.iw-btn-spinner{place-items:center;animation:.9s linear infinite iw-spin;display:grid;position:absolute;inset:0}@keyframes iw-spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}.iw-field{flex-direction:column;gap:7px;min-width:0;display:flex}.iw-field-row{justify-content:space-between;align-items:center;gap:16px;min-width:0;padding:6px 0;display:flex}.iw-field-meta{flex-direction:column;gap:2px;min-width:0;display:flex}.iw-label{color:var(--iw-text);font-size:13.5px;font-weight:500;line-height:1.4}.iw-required{color:var(--iw-error);margin-left:3px}.iw-hint{color:var(--iw-text-muted);font-size:12.5px;line-height:1.5}.iw-field-error{color:var(--iw-error);font-size:12.5px;line-height:1.45}.iw-input,.iw-select-trigger,.iw-textarea{width:100%;min-width:0;max-width:100%;height:var(--iw-ctrl-h);border-radius:var(--iw-r-control);border:1px solid var(--iw-border-soft);background:var(--iw-sunken);color:var(--iw-text);transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);padding:0 13px;font-size:13.5px}.iw-input--sm,.iw-select-trigger--sm{height:var(--iw-ctrl-h-sm);padding:0 11px;font-size:12.5px}.iw-input::placeholder,.iw-textarea::placeholder{color:var(--iw-text-muted);opacity:.78}.iw-input:hover:not(:disabled),.iw-select-trigger:hover:not(:disabled),.iw-textarea:hover:not(:disabled){border-color:var(--iw-border-hover)}.iw-input:focus,.iw-select-trigger:focus-visible,.iw-select-trigger[data-state=open],.iw-textarea:focus{background:var(--iw-surface);border-color:var(--iw-accent);box-shadow:0 0 0 3px var(--iw-accent-ring);outline:none}.iw-input[aria-invalid=true],.iw-textarea[aria-invalid=true]{border-color:var(--iw-error)}.iw-input:disabled,.iw-select-trigger:disabled,.iw-textarea:disabled{opacity:.45;cursor:not-allowed}.iw-textarea{resize:vertical;height:auto;min-height:92px;padding:11px 13px;line-height:1.55}.iw-input-group{align-items:center;width:100%;min-width:0;display:flex;position:relative}.iw-input-lead{color:var(--iw-text-muted);pointer-events:none;display:inline-flex;position:absolute;left:12px}.iw-input-group--lead .iw-input{padding-left:36px}.iw-input-group--tail .iw-input{padding-right:40px}.iw-input-tail{align-items:center;display:inline-flex;position:absolute;right:6px}.iw-select-trigger{text-align:left;justify-content:space-between;align-items:center;gap:8px;display:inline-flex}.iw-select-value{text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;overflow:hidden}.iw-select-value[data-placeholder-shown]{color:var(--iw-text-muted)}.iw-select-indicator{color:var(--iw-text-muted);transition:transform var(--iw-dur-fast) var(--iw-ease);flex-shrink:0;display:inline-flex}.iw-select-trigger[data-state=open] .iw-select-indicator{transform:rotate(180deg)}.iw-select-positioner{z-index:var(--iw-z-popover)}.iw-select-content{min-width:var(--reference-width,180px);background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(22px)saturate(150%);border:1px solid var(--iw-border-hover);max-width:min(420px,100vw - 24px);max-height:280px;box-shadow:var(--iw-shadow-float);border-radius:14px;outline:none;flex-direction:column;gap:2px;padding:6px;display:flex;overflow-y:auto}.iw-select-content[data-state=closed]{display:none}.iw-select-item{color:var(--iw-text-secondary);cursor:pointer;-webkit-user-select:none;user-select:none;transition:background-color var(--iw-dur-fast) var(--iw-ease), color var(--iw-dur-fast) var(--iw-ease);border-radius:9px;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;font-size:13.5px;display:flex}.iw-select-item[data-highlighted],.iw-select-item:hover{background:var(--iw-hover);color:var(--iw-text)}.iw-select-item[data-state=checked]{background:var(--iw-accent-soft);color:var(--iw-accent-text);font-weight:500}.iw-select-item[data-disabled]{opacity:.45;cursor:not-allowed}.iw-select-item-text{overflow-wrap:anywhere;flex:1;min-width:0}.iw-select-item-indicator{color:var(--iw-accent);flex-shrink:0;display:inline-flex}.iw-stepper{height:var(--iw-ctrl-h);border-radius:var(--iw-r-control);background:var(--iw-sunken);border:1px solid var(--iw-border-soft);flex-shrink:0;align-items:center;gap:2px;padding:3px;display:inline-flex}.iw-stepper:focus-within{border-color:var(--iw-accent);box-shadow:0 0 0 3px var(--iw-accent-ring)}.iw-stepper-btn{border-radius:calc(var(--iw-r-control) - 3px);width:30px;height:100%;color:var(--iw-text-secondary);transition:background-color var(--iw-dur-fast) var(--iw-ease), color var(--iw-dur-fast) var(--iw-ease);background:0 0;border:0;flex-shrink:0;place-items:center;display:inline-grid}.iw-stepper-btn:hover:not(:disabled){background:var(--iw-raised);color:var(--iw-text)}.iw-stepper-btn:disabled{opacity:.35}.iw-stepper-input{text-align:center;font-variant-numeric:tabular-nums;width:56px;min-width:44px;height:100%;color:var(--iw-text);background:0 0;border:0;outline:none;padding:0 4px;font-size:13.5px;font-weight:600}.iw-switch-row{cursor:pointer;justify-content:space-between;align-items:center;gap:14px;min-width:0;display:flex;position:relative}.iw-switch-row[data-disabled]{opacity:.5;cursor:not-allowed}.iw-switch-track{border:1px solid var(--iw-border-soft);background:var(--iw-sunken);width:44px;height:24px;transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);border-radius:999px;flex-shrink:0;align-items:center;padding:2px;display:inline-flex;position:relative}.iw-switch-track[data-state=checked]{background:var(--iw-accent);border-color:#0000}.iw-switch-track[data-focus-visible]{outline:2px solid var(--iw-accent);outline-offset:2px}.iw-switch-thumb{background:var(--iw-text-muted);width:18px;height:18px;transition:transform var(--iw-dur) var(--iw-ease), background-color var(--iw-dur) var(--iw-ease);border-radius:999px;box-shadow:0 1px 3px #00000047}.iw-switch-thumb[data-state=checked]{background:var(--iw-on-accent);transform:translate(20px)}.iw-check-row{cursor:pointer;align-items:center;gap:9px;min-width:0;display:inline-flex;position:relative}.iw-check-row[data-disabled]{opacity:.5;cursor:not-allowed}.iw-check-box{border:1.5px solid var(--iw-border-hover);background:var(--iw-sunken);width:18px;height:18px;color:var(--iw-on-accent);transition:background-color var(--iw-dur-fast) var(--iw-ease), border-color var(--iw-dur-fast) var(--iw-ease);border-radius:6px;flex-shrink:0;place-items:center;display:inline-grid}.iw-check-box[data-state=checked],.iw-check-box[data-state=indeterminate]{background:var(--iw-accent);border-color:var(--iw-accent)}.iw-check-box[data-focus-visible]{outline:2px solid var(--iw-accent);outline-offset:2px}.iw-check-indicator{justify-content:center;align-items:center;display:inline-flex}.iw-check-label{color:var(--iw-text);overflow-wrap:anywhere;font-size:13.5px;line-height:1.4}.iw-slider-wrap{flex-direction:column;gap:8px;min-width:0;display:flex}.iw-slider-head{justify-content:space-between;align-items:center;gap:10px;display:flex}.iw-slider-val{font-family:var(--iw-font-mono);font-variant-numeric:tabular-nums;color:var(--iw-accent-text);background:var(--iw-accent-soft);border-radius:7px;flex-shrink:0;padding:2px 8px;font-size:12.5px;font-weight:600}.iw-slider-control{touch-action:none;-webkit-user-select:none;user-select:none;align-items:center;width:100%;height:22px;display:flex;position:relative}.iw-slider-track{background:var(--iw-raised);border-radius:999px;flex:1;height:6px;position:relative;overflow:hidden}.iw-slider-range{background:var(--iw-accent);border-radius:999px;height:100%;position:absolute}.iw-slider-thumb{background:var(--iw-surface);border:2.5px solid var(--iw-accent);cursor:pointer;width:18px;height:18px;transition:transform var(--iw-dur-fast) var(--iw-ease), box-shadow var(--iw-dur-fast) var(--iw-ease);border-radius:999px;box-shadow:0 2px 8px #00000040}.iw-slider-thumb:hover,.iw-slider-thumb[data-dragging]{box-shadow:0 0 0 5px var(--iw-accent-ring);transform:scale(1.12)}.iw-badge{border-radius:var(--iw-r-badge);white-space:nowrap;background:var(--iw-raised);color:var(--iw-text-secondary);align-items:center;gap:5px;padding:3px 9px;font-size:11.5px;font-weight:500;line-height:1.35;display:inline-flex}.iw-badge--pill{border-radius:999px}.iw-badge--accent{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-badge--success{background:var(--iw-success-soft);color:var(--iw-success)}.iw-badge--warning{background:var(--iw-warning-soft);color:var(--iw-warning)}.iw-badge--error{background:var(--iw-error-soft);color:var(--iw-error)}.iw-dot{background:currentColor;border-radius:999px;flex-shrink:0;width:7px;height:7px}.iw-dot--pulse{animation:1.6s ease-in-out infinite iw-pulse}@keyframes iw-pulse{0%,to{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.84)}}.iw-chip{border:1px solid var(--iw-border-soft);background:var(--iw-surface);height:31px;color:var(--iw-text-secondary);white-space:nowrap;transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease);border-radius:999px;align-items:center;gap:6px;padding:0 12px;font-size:12.5px;font-weight:500;display:inline-flex}.iw-chip:hover{background:var(--iw-raised);color:var(--iw-text)}.iw-chip.is-active,.iw-chip[aria-pressed=true],.iw-chip[data-enabled]{background:var(--iw-accent-soft);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-chip.is-active,.iw-chip[aria-pressed=true],.iw-chip[data-enabled]{border-color:color-mix(in srgb, var(--iw-accent) 28%, transparent)}}.iw-chip--tag{border-radius:8px;height:28px;padding:0 9px}.iw-prompt-tag-chip{border-radius:var(--iw-r-control);border:1px solid var(--iw-border-soft);background:var(--iw-sunken);align-items:stretch;font-size:12.5px;display:inline-flex;overflow:hidden}.iw-prompt-tag-chip[data-enabled]{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-prompt-tag-chip[data-enabled]{border-color:color-mix(in srgb, var(--iw-accent) 28%, transparent)}}.iw-prompt-tag-chip[data-enabled]{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-prompt-tag-trigger{color:inherit;align-items:center;gap:5px;padding:5px 10px;font-size:12.5px;font-weight:500;display:inline-flex}.iw-prompt-tag-trigger:hover{background:var(--iw-hover)}.iw-prompt-tag-toggle{border-left:1px solid var(--iw-hairline);color:var(--iw-text-muted);place-items:center;padding:0 8px;display:inline-grid}.iw-prompt-tag-toggle[aria-pressed=true]{color:var(--iw-accent-text)}.iw-seg{border-radius:calc(var(--iw-r-control) + 2px);background:var(--iw-sunken);border:1px solid var(--iw-hairline);flex-wrap:wrap;align-items:center;gap:2px;max-width:100%;padding:3px;display:inline-flex;position:relative}.iw-seg[data-disabled]{opacity:.5}.iw-seg-btn{min-height:calc(var(--iw-ctrl-h-sm) - 2px);border-radius:calc(var(--iw-r-control) - 1px);color:var(--iw-text-muted);cursor:pointer;-webkit-user-select:none;user-select:none;max-width:100%;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);background:0 0;border:0;justify-content:center;align-items:center;gap:6px;padding:4px 12px;font-size:12.5px;font-weight:500;display:inline-flex;position:relative}.iw-seg-btn:hover{color:var(--iw-text)}.iw-seg-btn[data-state=checked],.iw-seg-btn.is-active,.iw-seg-btn[aria-pressed=true],.iw-seg-btn[aria-selected=true]{background:var(--iw-surface);color:var(--iw-text);box-shadow:var(--iw-shadow-control)}.iw-seg-btn-label{overflow-wrap:anywhere}.iw-subtabs-wrap{--iw-fade-bg:var(--iw-canvas);align-items:center;width:100%;min-width:0;display:flex;position:relative}.iw-subtabs-wrap--bar{background:var(--iw-canvas);flex-shrink:0;padding:10px 18px 2px}.iw-subtabs-wrap:after{content:\"\";pointer-events:none;background:linear-gradient(to right, transparent, var(--iw-fade-bg) 88%);width:38px;transition:opacity var(--iw-dur) var(--iw-ease);position:absolute;top:0;bottom:0;right:0}.iw-subtabs-wrap.is-end:after{opacity:0}.iw-subtabs{scrollbar-width:none;-webkit-overflow-scrolling:touch;align-items:center;gap:6px;width:100%;padding-right:28px;display:flex;overflow-x:auto}.iw-subtabs::-webkit-scrollbar{display:none}.iw-tab{border-radius:var(--iw-r-control);height:36px;color:var(--iw-text-muted);white-space:nowrap;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);background:0 0;border:1px solid #0000;flex-shrink:0;align-items:center;gap:7px;padding:0 13px;font-size:13.5px;font-weight:500;display:inline-flex}.iw-tab:hover{background:var(--iw-hover);color:var(--iw-text)}.iw-tab.is-active,.iw-tab[data-selected],.iw-tab[aria-selected=true]{background:var(--iw-surface);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-tab.is-active,.iw-tab[data-selected],.iw-tab[aria-selected=true]{border-color:color-mix(in srgb, var(--iw-accent) 22%, transparent)}}.iw-tab.is-active,.iw-tab[data-selected],.iw-tab[aria-selected=true]{box-shadow:var(--iw-shadow-control)}.iw-tab-count{font-variant-numeric:tabular-nums;background:var(--iw-hover);color:var(--iw-text-muted);border-radius:999px;padding:1px 6px;font-size:11px}.iw-tab.is-active .iw-tab-count,.iw-tab[data-selected] .iw-tab-count,.iw-tab[aria-selected=true] .iw-tab-count{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-table-wrap{-webkit-overflow-scrolling:touch;border-radius:var(--iw-r-card);width:100%;overflow-x:auto}.iw-table{border-collapse:collapse;text-align:left;width:100%;font-size:13.5px}.iw-table th{color:var(--iw-text-muted);border-bottom:1px solid var(--iw-hairline);white-space:nowrap;padding:11px 14px;font-size:12px;font-weight:600}.iw-table td{color:var(--iw-text-secondary);vertical-align:middle;border-bottom:1px solid var(--iw-hairline);padding:12px 14px}.iw-table tbody tr:last-child td{border-bottom:0}.iw-table tbody tr:hover td{background:var(--iw-hover)}.iw-cm{border-radius:calc(var(--iw-r-control) + 2px);background:var(--iw-sunken);border:1px solid var(--iw-border-soft);min-width:0;transition:border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease), background-color var(--iw-dur) var(--iw-ease);flex-direction:column;display:flex;position:relative}.iw-cm:focus-within{border-color:var(--iw-accent);box-shadow:0 0 0 3px var(--iw-accent-ring)}.iw-cm-bar{border-bottom:1px solid var(--iw-hairline);background:var(--iw-surface);flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px 8px 12px;display:flex}@supports (color:color-mix(in lab, red, red)){.iw-cm-bar{background:color-mix(in srgb, var(--iw-surface) 45%, transparent)}}.iw-cm-bar{border-radius:calc(var(--iw-r-control) + 1px) calc(var(--iw-r-control) + 1px) 0 0}.iw-cm-bar-left,.iw-cm-bar-right{flex-wrap:wrap;align-items:center;gap:6px;display:flex}.iw-cm-title{color:var(--iw-text-secondary);font-size:12px;font-weight:600}.iw-cm-host{width:100%;min-width:0;min-height:92px}.iw-cm--compact .iw-cm-host{min-height:44px}.iw-cm--tall .iw-cm-host{min-height:220px}.iw-cm .cm-editor{color:var(--iw-text);font-family:var(--iw-font-mono);min-height:inherit;background:0 0;max-height:360px;font-size:13px;line-height:1.65}.iw-cm .cm-editor.cm-focused{outline:none}.iw-cm .cm-scroller{font-family:inherit;overflow:auto}.iw-cm .cm-content{caret-color:var(--iw-accent);padding:10px 12px}.iw-cm .cm-gutters{background:var(--iw-surface)}@supports (color:color-mix(in lab, red, red)){.iw-cm .cm-gutters{background:color-mix(in srgb, var(--iw-surface) 40%, transparent)}}.iw-cm .cm-gutters{color:var(--iw-text-muted);border-right:1px solid var(--iw-hairline);padding-right:4px}.iw-cm .cm-activeLine,.iw-cm .cm-activeLineGutter{background:var(--iw-hover)}.iw-cm .cm-selectionBackground{background:var(--iw-accent-ring)}.iw-cm .cm-content ::selection{background:var(--iw-accent-ring)}.iw-cm .cm-cursor{border-left-color:var(--iw-accent)}.iw-cm .cm-placeholder{color:var(--iw-text-muted);opacity:.72}.iw-cm .cm-tooltip{background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(22px)saturate(150%);border:1px solid var(--iw-border-hover);box-shadow:var(--iw-shadow-float);color:var(--iw-text);z-index:var(--iw-z-popover);border-radius:12px;overflow:hidden}.iw-cm .cm-tooltip-autocomplete>ul{font-family:var(--iw-font-sans);max-height:240px;padding:5px}.iw-cm .cm-tooltip-autocomplete>ul>li{color:var(--iw-text);border-radius:8px;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;font-size:12.5px;display:flex}.iw-cm .cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-syn-weight-hi{color:var(--iw-syn-weight-hi);background:var(--iw-syn-weight-hi-bg);border-radius:4px}.iw-syn-weight-lo{color:var(--iw-syn-weight-lo);background:var(--iw-syn-weight-lo-bg);border-radius:4px}.iw-syn-lora{color:var(--iw-syn-lora);background:var(--iw-syn-lora-bg);border-radius:4px}.iw-syn-var{color:var(--iw-syn-var);background:var(--iw-syn-var-bg);border-radius:4px}.iw-syn-zh{color:var(--iw-syn-zh);-webkit-text-decoration:underline wavy var(--iw-syn-zh);-webkit-text-decoration:underline wavy var(--iw-syn-zh);-webkit-text-decoration:underline wavy var(--iw-syn-zh);text-decoration:underline wavy var(--iw-syn-zh);text-underline-offset:3px}.iw-syn-punct{color:var(--iw-syn-punct);opacity:.72}.iw-syn-rx-group{color:var(--iw-syn-rx-group)}.iw-syn-rx-class{color:var(--iw-syn-rx-class)}.iw-syn-rx-quant{color:var(--iw-syn-rx-quant)}.iw-syn-rx-escape{color:var(--iw-syn-rx-escape)}.iw-cm-chips-shell{flex-wrap:wrap;align-items:center;gap:7px;min-height:76px;padding:10px 12px;display:flex}.iw-cm--compact .iw-cm-chips-shell{min-height:44px}.iw-cm-tag-chip{background:var(--iw-surface);border:1px solid var(--iw-border-soft);box-shadow:var(--iw-shadow-control);color:var(--iw-text);border-radius:8px;align-items:center;gap:5px;max-width:100%;padding:3px 6px 3px 9px;font-size:12.5px;display:inline-flex}.iw-cm-tag-chip--hi{border-color:var(--iw-syn-weight-hi)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--hi{border-color:color-mix(in srgb, var(--iw-syn-weight-hi) 38%, transparent)}}.iw-cm-tag-chip--hi{background:var(--iw-syn-weight-hi)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--hi{background:color-mix(in srgb, var(--iw-syn-weight-hi) 9%, var(--iw-surface))}}.iw-cm-tag-chip--lo{border-color:var(--iw-syn-weight-lo)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--lo{border-color:color-mix(in srgb, var(--iw-syn-weight-lo) 36%, transparent)}}.iw-cm-tag-chip--lo{background:var(--iw-syn-weight-lo)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--lo{background:color-mix(in srgb, var(--iw-syn-weight-lo) 8%, var(--iw-surface))}}.iw-cm-tag-chip--lora{border-color:var(--iw-syn-lora)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--lora{border-color:color-mix(in srgb, var(--iw-syn-lora) 38%, transparent)}}.iw-cm-tag-chip--lora{background:var(--iw-syn-lora)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--lora{background:color-mix(in srgb, var(--iw-syn-lora) 9%, var(--iw-surface))}}.iw-cm-tag-act{width:18px;height:18px;color:var(--iw-text-muted);border-radius:5px;place-items:center;display:inline-grid}.iw-cm-tag-act:hover{background:var(--iw-hover);color:var(--iw-text)}.iw-cm-chip-input{min-width:100px;height:28px;color:var(--iw-text);background:0 0;border:0;outline:none;flex:120px;padding:0 4px;font-size:13px}.iw-cm-chip-input::placeholder{color:var(--iw-text-muted)}.iw-cm-ac-list{flex-direction:column;gap:2px;max-height:240px;margin:0;padding:0;list-style:none;display:flex;overflow-y:auto}.iw-cm-ac-item{color:var(--iw-text);cursor:pointer;border-radius:8px;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;font-size:12.5px;display:flex}.iw-cm-ac-item[aria-selected=true],.iw-cm-ac-item:hover{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-cm-check-drawer{border-top:1px solid var(--iw-hairline);background:var(--iw-surface);padding:10px 12px}@supports (color:color-mix(in lab, red, red)){.iw-cm-check-drawer{background:color-mix(in srgb, var(--iw-surface) 55%, transparent)}}.iw-cm-check-drawer{color:var(--iw-text-secondary);font-size:12.5px;line-height:1.55}.iw-cm-foot{color:var(--iw-text-muted);border-top:1px solid var(--iw-hairline);justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;font-size:11.5px;display:flex}.iw-art-plate{border-radius:var(--iw-r-art);background:var(--iw-sunken);width:100%;display:block;position:relative;overflow:hidden}.iw-art-tile{border-radius:var(--iw-r-art);background:var(--iw-sunken);cursor:pointer;box-shadow:var(--iw-shadow-card);transition:transform var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);position:relative;overflow:hidden}.iw-art-tile:hover{box-shadow:var(--iw-shadow-card-hover);transform:translateY(-2px)}.iw-art-tile.is-selected{box-shadow:0 0 0 2.5px var(--iw-accent), var(--iw-shadow-card-hover)}.iw-art-scrim{color:var(--iw-media-ink);opacity:0;transition:opacity var(--iw-dur) var(--iw-ease);background:linear-gradient(#0000,#0c0c103d 40%,#0c0c10c7);justify-content:space-between;align-items:flex-end;gap:8px;padding:28px 12px 11px;display:flex;position:absolute;inset:auto 0 0}.iw-art-tile:hover .iw-art-scrim,.iw-art-tile.is-selected .iw-art-scrim,.iw-art-scrim--always{opacity:1}.iw-art-overlay-top{z-index:2;justify-content:space-between;align-items:center;gap:6px;display:flex;position:absolute;top:10px;left:10px;right:10px}.iw-art-pill{background:var(--iw-media-scrim);-webkit-backdrop-filter:blur(12px);color:var(--iw-media-ink);border:1px solid #ffffff1f;border-radius:999px;align-items:center;gap:5px;padding:4px 9px;font-size:11.5px;font-weight:500;display:inline-flex}.iw-gallery-shell{flex:1;min-height:0;display:flex;position:relative;overflow:hidden}.iw-gallery-canvas{flex-direction:column;flex:1;gap:18px;min-width:0;min-height:0;padding:22px 26px 88px;display:flex;position:relative;overflow-y:auto}.iw-masonry{columns:4 220px;column-gap:16px}.iw-masonry>*{break-inside:avoid;margin-bottom:16px}.iw-inspector{opacity:0;pointer-events:none;border-radius:var(--iw-r-panel);background:var(--iw-glass-bg);-webkit-backdrop-filter:blur(24px)saturate(140%);width:0;box-shadow:var(--iw-shadow-float);transition:width var(--iw-dur-slow) var(--iw-ease), margin var(--iw-dur-slow) var(--iw-ease), opacity var(--iw-dur) var(--iw-ease);border:1px solid #0000;flex-direction:column;flex-shrink:0;margin:0;display:flex;overflow:hidden}.iw-inspector.is-open{width:var(--iw-inspector-w,364px);opacity:1;pointer-events:auto;border-color:var(--iw-border-soft);margin:12px 12px 12px 0}.iw-inspector-head{flex-shrink:0;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 12px;display:flex}.iw-inspector-body{flex-direction:column;flex:1;gap:16px;min-height:0;padding:0 18px 18px;display:flex;position:relative;overflow-y:auto}.iw-inspector-foot{border-top:1px solid var(--iw-hairline);flex-wrap:wrap;flex-shrink:0;gap:8px;padding:12px 18px;display:flex}.iw-sheet-handle{background:var(--iw-border-hover);border-radius:999px;flex-shrink:0;width:38px;height:4px;margin:10px auto 4px;display:none}.iw-sheet-backdrop{z-index:calc(var(--iw-z-inspector-sheet) - 1);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);background:#08090d7a;display:none;position:fixed;inset:0}.iw-sheet-backdrop.is-open{display:block}.iw-bulk-bar{opacity:0;pointer-events:none;z-index:var(--iw-z-bulk-bar);background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(24px)saturate(150%);border:1px solid var(--iw-border-hover);box-shadow:var(--iw-shadow-float);max-width:calc(100vw - 24px);transition:transform var(--iw-dur) var(--iw-ease), opacity var(--iw-dur) var(--iw-ease);border-radius:16px;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 14px;display:flex;position:fixed;bottom:24px;left:50%;transform:translate(-50%,24px)}.iw-bulk-bar.is-visible{opacity:1;pointer-events:auto;transform:translate(-50%)}.iw-dialog-backdrop{z-index:var(--iw-z-overlay);-webkit-backdrop-filter:blur(10px);background:#08090d8f;position:fixed;inset:0}.iw-dialog-backdrop[data-state=closed]{display:none}.iw-dialog-positioner{z-index:var(--iw-z-overlay);pointer-events:none;justify-content:center;align-items:center;padding:20px;display:flex;position:fixed;inset:0}.iw-dialog-positioner[data-state=closed]{display:none}.iw-dialog{pointer-events:auto;border-radius:var(--iw-r-dialog);background:var(--iw-surface);border:1px solid var(--iw-border-soft);width:min(680px,100%);max-height:min(88dvh,840px);box-shadow:var(--iw-shadow-float);color:var(--iw-text);outline:none;flex-direction:column;display:flex;overflow:hidden}.iw-dialog--lg{width:min(940px,100%)}.iw-dialog--sm{width:min(460px,100%)}.iw-dialog-head{flex-shrink:0;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px 12px;display:flex}.iw-dialog-title{font-size:var(--iw-fs-lg);color:var(--iw-text);overflow-wrap:anywhere;margin:0;font-weight:600;line-height:1.3}.iw-dialog-desc{color:var(--iw-text-muted);overflow-wrap:anywhere;margin:0;padding:0 24px 12px;font-size:13.5px;line-height:1.5}.iw-dialog-body{flex-direction:column;flex:1;gap:18px;min-height:0;padding:4px 24px 20px;display:flex;position:relative;overflow-y:auto}.iw-dialog-foot{border-top:1px solid var(--iw-hairline);background:var(--iw-glass-bg);flex-wrap:wrap;flex-shrink:0;justify-content:flex-end;align-items:center;gap:10px;padding:14px 24px 18px;display:flex}.iw-popover-positioner,.iw-tooltip-positioner{z-index:var(--iw-z-popover)}.iw-popover-content{background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(22px)saturate(150%);border:1px solid var(--iw-border-hover);min-width:200px;max-width:min(400px,100vw - 24px);max-height:60dvh;box-shadow:var(--iw-shadow-float);color:var(--iw-text);border-radius:14px;outline:none;padding:12px;position:relative;overflow-y:auto}.iw-popover-content[data-state=closed],.iw-tooltip-content[data-state=closed]{display:none}.iw-tooltip-content{background:var(--iw-glass-strong);border:1px solid var(--iw-border-hover);max-width:min(320px,100vw - 24px);box-shadow:var(--iw-shadow-card);color:var(--iw-text);overflow-wrap:anywhere;border-radius:9px;padding:6px 10px;font-size:12px;line-height:1.4}.iw-zoom-trigger{border-radius:var(--iw-r-art);cursor:zoom-in;background:0 0;border:0;padding:0;display:block;overflow:hidden}.iw-zoom-content{pointer-events:auto;outline:none;place-items:center;max-width:min(94vw,1280px);max-height:92dvh;display:grid;position:relative}.iw-zoom-image{border-radius:var(--iw-r-art);max-width:100%;max-height:90dvh;box-shadow:var(--iw-shadow-window);object-fit:contain}.iw-zoom-close{background:var(--iw-media-scrim);width:40px;height:40px;color:var(--iw-media-ink);border-radius:999px;place-items:center;display:inline-grid;position:fixed;top:18px;right:18px}.iw-toast-stack{z-index:var(--iw-z-toast);pointer-events:none;flex-direction:column;gap:10px;width:min(390px,100vw - 24px);display:flex;position:fixed;bottom:22px;right:22px}.iw-toast{pointer-events:auto;background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(24px)saturate(150%);border:1px solid var(--iw-border-hover);box-shadow:var(--iw-shadow-float);color:var(--iw-text);border-radius:14px;align-items:center;gap:11px;padding:12px 14px;font-size:13.5px;display:flex}.iw-toast-dot{background:var(--iw-accent);border-radius:999px;flex-shrink:0;width:8px;height:8px}.iw-toast--success .iw-toast-dot{background:var(--iw-success)}.iw-toast--warning .iw-toast-dot{background:var(--iw-warning)}.iw-toast--error .iw-toast-dot{background:var(--iw-error)}.iw-toast-body{flex-direction:column;flex:1;gap:2px;min-width:0;display:flex}.iw-toast-title{overflow-wrap:anywhere;font-weight:500;line-height:1.4}.iw-toast-desc{color:var(--iw-text-muted);overflow-wrap:anywhere;font-size:12px;line-height:1.4}.iw-meter{flex-direction:column;gap:6px;min-width:140px;display:flex}.iw-meter-track{background:var(--iw-raised);border-radius:999px;height:6px;overflow:hidden}.iw-meter-fill{background:var(--iw-accent);height:100%;transition:width var(--iw-dur-slow) var(--iw-ease);border-radius:999px}.iw-meter-fill--success{background:var(--iw-success)}.iw-meter-fill--warning{background:var(--iw-warning)}.iw-meter-fill--error{background:var(--iw-error)}.iw-empty,.iw-state-surface{border-radius:var(--iw-r-card);background:var(--iw-sunken);border:1px solid var(--iw-hairline);text-align:center;color:var(--iw-text-muted);flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:32px 24px;display:flex}.iw-skeleton-block{background:var(--iw-raised);border-radius:8px;height:14px}.iw-virtual-list{width:100%;position:relative;overflow-y:auto}.iw-virtual-sizer{width:100%;position:relative}.iw-virtual-item{width:100%;position:absolute;top:0;left:0}.iw-mobile-nav{height:calc(var(--iw-mobile-nav-h) + env(safe-area-inset-bottom,0px));padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(24px)saturate(150%);border-top:1px solid var(--iw-hairline);z-index:var(--iw-z-inspector-sheet);flex-shrink:0;justify-content:space-around;align-items:center;gap:4px;display:none}.iw-mobile-nav-item{min-width:0;min-height:44px;color:var(--iw-text-muted);transition:color var(--iw-dur) var(--iw-ease);background:0 0;border:0;border-radius:10px;flex-direction:column;flex:1;justify-content:center;align-items:center;gap:3px;padding:2px 4px;font-size:10.5px;font-weight:500;display:flex}.iw-mobile-nav-pill{width:44px;height:26px;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease);border-radius:999px;place-items:center;display:grid}.iw-mobile-nav-item.is-active,.iw-mobile-nav-item[aria-current=page],.iw-mobile-nav-item[data-selected=true]{color:var(--iw-accent-text)}.iw-mobile-nav-item.is-active .iw-mobile-nav-pill,.iw-mobile-nav-item[aria-current=page] .iw-mobile-nav-pill,.iw-mobile-nav-item[data-selected=true] .iw-mobile-nav-pill{background:var(--iw-accent-soft);color:var(--iw-accent)}@media (width<=1080px){.iw-split--wide-rail{--iw-rail-w:244px}.iw-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.iw-masonry{columns:3 190px}.iw-main{padding:22px 20px}}@media (width<=820px){.iw-window{--iw-ctrl-h:44px;--iw-ctrl-h-sm:38px;--iw-ctrl-h-xs:36px;--iw-topbar-h:52px;--iw-pad-main-y:16px;--iw-pad-main-x:14px;--iw-pad-card-y:18px;--iw-pad-card-x:16px;--iw-gap-section:16px;--iw-gap-grid:14px}.iw-main:not(.iw-main--flush){padding:var(--iw-pad-main-y) var(--iw-pad-main-x)}.iw-card-head{gap:10px}.iw-card-heading{flex-basis:100%}.iw-split--drawer .iw-rail{overflow-y:auto}.iw-split--drawer .iw-rail-body{min-height:132px}.iw-floating-window{width:100vw;min-width:0;height:100dvh;min-height:0;inset:0;transform:none}.iw-floating-window-resize{display:none}.iw-window{box-shadow:none;background:var(--iw-canvas);-webkit-backdrop-filter:none;border:0;border-radius:0}.iw-topbar{gap:8px;padding:0 10px 0 12px}.iw-brand{gap:8px}.iw-topbar-actions{gap:4px}.iw-nav{display:none}.iw-mobile-nav{display:flex}.iw-page-head{flex-direction:column;align-items:stretch}.iw-page-head-main{flex:none}.iw-page-actions{width:100%}.iw-split{flex-direction:column;display:flex}.iw-split--nav-tabs .iw-rail{display:none}.iw-split--drawer .iw-rail{flex:1;margin:12px}.iw-split--drawer:not(.is-detail-open) .iw-split-detail,.iw-split--drawer.is-detail-open .iw-rail{display:none}.iw-split--drawer.is-detail-open .iw-split-detail{flex:auto;min-height:0;display:flex}.iw-split--drawer.is-detail-open .iw-main{flex:1;padding-top:0;display:flex}.iw-split--drawer.is-detail-open .iw-drawer-bar{margin:0 calc(var(--iw-pad-main-x) * -1) 14px;display:flex}.iw-grid-2,.iw-grid-3,.iw-grid-4,.iw-grid-asymmetric,.iw-grid-auto{grid-template-columns:minmax(0,1fr)}.iw-masonry{columns:2 140px;column-gap:10px}.iw-masonry>*{margin-bottom:10px}.iw-inspector{width:100%;max-height:85dvh;z-index:var(--iw-z-inspector-sheet);opacity:1;pointer-events:none;transition:transform var(--iw-dur-slow) var(--iw-ease);border-radius:22px 22px 0 0;margin:0;position:fixed;bottom:0;left:0;right:0;transform:translateY(105%)}.iw-inspector.is-open{pointer-events:auto;border-color:var(--iw-border-hover);width:100%;margin:0;transform:translateY(0)}.iw-inspector .iw-sheet-handle,.iw-dialog .iw-sheet-handle{display:block}.iw-dialog-positioner{align-items:flex-end;padding:0}.iw-dialog,.iw-dialog--lg,.iw-dialog--sm{border-bottom:0;border-radius:22px 22px 0 0;width:100%;max-height:92dvh}.iw-dialog-head{padding:14px 16px 10px}.iw-dialog-desc{padding:0 16px 10px}.iw-dialog-body{padding:4px 16px 16px}.iw-dialog-foot{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}.iw-bulk-bar{bottom:calc(var(--iw-mobile-nav-h) + 12px);padding:8px 10px}.iw-toast-stack{left:12px;right:12px;bottom:calc(var(--iw-mobile-nav-h) + 12px);width:auto}.iw-field-row{flex-wrap:wrap;gap:10px}.iw-art-scrim{opacity:1;padding:20px 10px 9px}}@media (width<=440px){.iw-topbar{gap:6px;padding:0 8px 0 10px}.iw-brand{gap:6px;font-size:13.5px}.iw-brand-mark{width:26px;height:26px}.iw-topbar .iw-icon-btn{width:32px;height:32px}.iw-topbar .iw-mood-btn{height:32px;padding:0 8px}.iw-topbar .iw-btn--sm{gap:4px;height:32px;padding:0 8px}}}@layer utilities{.pointer-events-auto{pointer-events:auto}.pointer-events-none{pointer-events:none}.collapse{visibility:collapse}.invisible{visibility:hidden}.visible{visibility:visible}.absolute{position:absolute}.fixed{position:fixed}.relative{position:relative}.static{position:static}.sticky{position:sticky}.inset-0{inset:0}.inset-x-0{inset-inline:0}.inset-y-0{inset-block:0}.top-1\\/2{top:50%}.top-2{top:calc(var(--spacing) * 2)}.top-50{top:calc(var(--spacing) * 50)}.right-2{right:calc(var(--spacing) * 2)}.right-2\\.5{right:calc(var(--spacing) * 2.5)}.right-3{right:calc(var(--spacing) * 3)}.bottom-2\\.5{bottom:calc(var(--spacing) * 2.5)}.left-0{left:0}.left-2{left:calc(var(--spacing) * 2)}.left-3{left:calc(var(--spacing) * 3)}.z-10{z-index:10}.z-20{z-index:20}.col-span-2{grid-column:span 2/span 2}.container{width:100%}@media (width>=40rem){.container{max-width:40rem}}@media (width>=48rem){.container{max-width:48rem}}@media (width>=64rem){.container{max-width:64rem}}@media (width>=80rem){.container{max-width:80rem}}@media (width>=96rem){.container{max-width:96rem}}.m-0{margin:0}.m-2{margin:calc(var(--spacing) * 2)}.mx-4{margin-inline:calc(var(--spacing) * 4)}.-mt-1\\.5{margin-top:calc(var(--spacing) * -1.5)}.mt-0\\.5{margin-top:calc(var(--spacing) * .5)}.mt-1{margin-top:var(--spacing)}.mt-2{margin-top:calc(var(--spacing) * 2)}.mt-3{margin-top:calc(var(--spacing) * 3)}.mt-auto{margin-top:auto}.line-clamp-2{-webkit-line-clamp:2;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.line-clamp-3{-webkit-line-clamp:3;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.inline{display:inline}.inline-block{display:inline-block}.inline-flex{display:inline-flex}.inline-grid{display:inline-grid}.table{display:table}.aspect-\\[3\\/4\\]{aspect-ratio:3/4}.h-1{height:var(--spacing)}.h-2{height:calc(var(--spacing) * 2)}.h-4{height:calc(var(--spacing) * 4)}.h-5{height:calc(var(--spacing) * 5)}.h-6{height:calc(var(--spacing) * 6)}.h-7{height:calc(var(--spacing) * 7)}.h-8{height:calc(var(--spacing) * 8)}.h-9{height:calc(var(--spacing) * 9)}.h-10{height:calc(var(--spacing) * 10)}.h-11{height:calc(var(--spacing) * 11)}.h-36{height:calc(var(--spacing) * 36)}.h-40{height:calc(var(--spacing) * 40)}.h-64{height:calc(var(--spacing) * 64)}.h-\\[26px\\]{height:26px}.h-\\[100dvh\\]{height:100dvh}.h-full{height:100%}.max-h-\\[82dvh\\]{max-height:82dvh}.max-h-\\[180px\\]{max-height:180px}.max-h-\\[190px\\]{max-height:190px}.max-h-\\[240px\\]{max-height:240px}.max-h-\\[260px\\]{max-height:260px}.max-h-\\[290px\\]{max-height:290px}.max-h-\\[360px\\]{max-height:360px}.max-h-\\[380px\\]{max-height:380px}.max-h-full{max-height:100%}.\\!min-h-\\[62px\\]{min-height:62px!important}.\\!min-h-\\[68px\\]{min-height:68px!important}.\\!min-h-\\[120px\\]{min-height:120px!important}.\\!min-h-\\[140px\\]{min-height:140px!important}.\\!min-h-\\[190px\\]{min-height:190px!important}.min-h-0{min-height:0}.min-h-\\[32px\\]{min-height:32px}.min-h-\\[36px\\]{min-height:36px}.min-h-\\[48px\\]{min-height:48px}.min-h-\\[92px\\]{min-height:92px}.min-h-\\[200px\\]{min-height:200px}.min-h-\\[var\\(--iw-ctrl-h\\)\\]{min-height:var(--iw-ctrl-h)}.min-h-\\[var\\(--iw-ctrl-h-sm\\)\\]{min-height:var(--iw-ctrl-h-sm)}.w-1\\/3{width:33.3333%}.w-2{width:calc(var(--spacing) * 2)}.w-2\\.5{width:calc(var(--spacing) * 2.5)}.w-2\\/3{width:66.6667%}.w-3\\/5{width:60%}.w-4{width:calc(var(--spacing) * 4)}.w-4\\/5{width:80%}.w-5{width:calc(var(--spacing) * 5)}.w-6{width:calc(var(--spacing) * 6)}.w-7{width:calc(var(--spacing) * 7)}.w-8{width:calc(var(--spacing) * 8)}.w-9{width:calc(var(--spacing) * 9)}.w-10{width:calc(var(--spacing) * 10)}.w-11{width:calc(var(--spacing) * 11)}.w-24{width:calc(var(--spacing) * 24)}.w-64{width:calc(var(--spacing) * 64)}.w-\\[26px\\]{width:26px}.w-\\[30\\%\\]{width:30%}.w-\\[64px\\]{width:64px}.w-\\[68px\\]{width:68px}.w-\\[88px\\]{width:88px}.w-\\[144px\\]{width:144px}.w-\\[148px\\]{width:148px}.w-\\[152px\\]{width:152px}.w-\\[156px\\]{width:156px}.w-\\[164px\\]{width:164px}.w-\\[360px\\]{width:360px}.w-fit{width:fit-content}.w-full{width:100%}.max-w-\\[30\\%\\]{max-width:30%}.max-w-\\[120px\\]{max-width:120px}.max-w-\\[220px\\]{max-width:220px}.max-w-\\[260px\\]{max-width:260px}.max-w-\\[340px\\]{max-width:340px}.max-w-\\[420px\\]{max-width:420px}.max-w-\\[min\\(86vw\\,1080px\\)\\]{max-width:min(86vw,1080px)}.max-w-full{max-width:100%}.min-w-0{min-width:0}.min-w-\\[24px\\]{min-width:24px}.min-w-\\[40px\\]{min-width:40px}.min-w-\\[110px\\]{min-width:110px}.min-w-\\[120px\\]{min-width:120px}.min-w-\\[124px\\]{min-width:124px}.min-w-\\[126px\\]{min-width:126px}.min-w-\\[130px\\]{min-width:130px}.min-w-\\[144px\\]{min-width:144px}.min-w-\\[150px\\]{min-width:150px}.min-w-\\[152px\\]{min-width:152px}.min-w-\\[160px\\]{min-width:160px}.min-w-\\[180px\\]{min-width:180px}.min-w-\\[200px\\]{min-width:200px}.min-w-\\[260px\\]{min-width:260px}.flex-1{flex:1}.flex-auto{flex:auto}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.basis-\\[200px\\]{flex-basis:200px}.basis-\\[220px\\]{flex-basis:220px}.origin-center{transform-origin:50%}.-translate-y-1\\/2{--tw-translate-y:calc(calc(1 / 2 * 100%) * -1);translate:var(--tw-translate-x) var(--tw-translate-y)}.transform{transform:var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, )}.animate-pulse{animation:var(--animate-pulse)}.animate-spin{animation:var(--animate-spin)}.cursor-col-resize{cursor:col-resize}.cursor-crosshair{cursor:crosshair}.cursor-grab{cursor:grab}.cursor-grabbing{cursor:grabbing}.cursor-pointer{cursor:pointer}.cursor-zoom-in{cursor:zoom-in}.touch-none{touch-action:none}.resize{resize:both}.list-none{list-style-type:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-\\[minmax\\(68px\\,0\\.75fr\\)_minmax\\(140px\\,2fr\\)_minmax\\(90px\\,1fr\\)_minmax\\(110px\\,1\\.2fr\\)\\]{grid-template-columns:minmax(68px,.75fr) minmax(140px,2fr) minmax(90px,1fr) minmax(110px,1.2fr)}.grid-cols-\\[repeat\\(auto-fill\\,minmax\\(144px\\,1fr\\)\\)\\]{grid-template-columns:repeat(auto-fill,minmax(144px,1fr))}.grid-cols-\\[repeat\\(auto-fill\\,minmax\\(180px\\,1fr\\)\\)\\]{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.\\!flex-row{flex-direction:row!important}.flex-col{flex-direction:column}.flex-row{flex-direction:row}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.items-center{align-items:center}.items-end{align-items:flex-end}.items-start{align-items:flex-start}.items-stretch{align-items:stretch}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}.\\!gap-3{gap:calc(var(--spacing) * 3)!important}.gap-0\\.5{gap:calc(var(--spacing) * .5)}.gap-1{gap:var(--spacing)}.gap-1\\.5{gap:calc(var(--spacing) * 1.5)}.gap-2{gap:calc(var(--spacing) * 2)}.gap-2\\.5{gap:calc(var(--spacing) * 2.5)}.gap-3{gap:calc(var(--spacing) * 3)}.gap-3\\.5{gap:calc(var(--spacing) * 3.5)}.gap-4{gap:calc(var(--spacing) * 4)}.gap-5{gap:calc(var(--spacing) * 5)}:where(.divide-y>:not(:last-child)){--tw-divide-y-reverse:0;border-bottom-style:var(--tw-border-style);border-top-style:var(--tw-border-style);border-top-width:calc(1px * var(--tw-divide-y-reverse));border-bottom-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)))}:where(.divide-\\[var\\(--iw-hairline\\)\\]>:not(:last-child)){border-color:var(--iw-hairline)}.self-start{align-self:flex-start}.truncate{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.rounded-\\[4px\\]{border-radius:4px}.rounded-\\[6px\\]{border-radius:6px}.rounded-\\[8px\\]{border-radius:8px}.rounded-\\[9px\\]{border-radius:9px}.rounded-\\[10px\\]{border-radius:10px}.rounded-\\[11px\\]{border-radius:11px}.rounded-\\[12px\\]{border-radius:12px}.rounded-\\[13px\\]{border-radius:13px}.rounded-\\[14px\\]{border-radius:14px}.rounded-\\[var\\(--iw-r-art\\)\\]{border-radius:var(--iw-r-art)}.rounded-\\[var\\(--iw-r-card\\)\\]{border-radius:var(--iw-r-card)}.rounded-\\[var\\(--iw-r-control\\)\\]{border-radius:var(--iw-r-control)}.rounded-full{border-radius:2147483647px}.rounded-lg{border-radius:var(--radius-lg)}.rounded-xl{border-radius:var(--radius-xl)}.rounded-r-\\[10px\\]{border-top-right-radius:10px;border-bottom-right-radius:10px}.border{border-style:var(--tw-border-style);border-width:1px}.border-0{border-style:var(--tw-border-style);border-width:0}.border-\\[1\\.5px\\]{border-style:var(--tw-border-style);border-width:1.5px}.border-t{border-top-style:var(--tw-border-style);border-top-width:1px}.border-b{border-bottom-style:var(--tw-border-style);border-bottom-width:1px}.border-l{border-left-style:var(--tw-border-style);border-left-width:1px}.border-l-\\[2\\.5px\\]{border-left-style:var(--tw-border-style);border-left-width:2.5px}.border-l-\\[3px\\]{border-left-style:var(--tw-border-style);border-left-width:3px}.border-dashed{--tw-border-style:dashed;border-style:dashed}.\\!border-transparent{border-color:#0000!important}.border-\\[var\\(--iw-accent\\)\\],.border-\\[var\\(--iw-accent\\)\\]\\/25{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-accent\\)\\]\\/25{border-color:color-mix(in oklab, var(--iw-accent) 25%, transparent)}}.border-\\[var\\(--iw-accent\\)\\]\\/35{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-accent\\)\\]\\/35{border-color:color-mix(in oklab, var(--iw-accent) 35%, transparent)}}.border-\\[var\\(--iw-accent\\)\\]\\/45{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-accent\\)\\]\\/45{border-color:color-mix(in oklab, var(--iw-accent) 45%, transparent)}}.border-\\[var\\(--iw-accent\\)\\]\\/50{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-accent\\)\\]\\/50{border-color:color-mix(in oklab, var(--iw-accent) 50%, transparent)}}.border-\\[var\\(--iw-border-hover\\)\\]{border-color:var(--iw-border-hover)}.border-\\[var\\(--iw-border-soft\\)\\]{border-color:var(--iw-border-soft)}.border-\\[var\\(--iw-error\\)\\]\\/30{border-color:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-error\\)\\]\\/30{border-color:color-mix(in oklab, var(--iw-error) 30%, transparent)}}.border-\\[var\\(--iw-error\\)\\]\\/35{border-color:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-error\\)\\]\\/35{border-color:color-mix(in oklab, var(--iw-error) 35%, transparent)}}.border-\\[var\\(--iw-hairline\\)\\]{border-color:var(--iw-hairline)}.border-\\[var\\(--iw-text-muted\\)\\]{border-color:var(--iw-text-muted)}.border-\\[var\\(--iw-warning\\)\\]\\/35{border-color:var(--iw-warning)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-warning\\)\\]\\/35{border-color:color-mix(in oklab, var(--iw-warning) 35%, transparent)}}.border-transparent{border-color:#0000}.border-white\\/10{border-color:#ffffff1a}@supports (color:color-mix(in lab, red, red)){.border-white\\/10{border-color:color-mix(in oklab, var(--color-white) 10%, transparent)}}.border-white\\/15{border-color:#ffffff26}@supports (color:color-mix(in lab, red, red)){.border-white\\/15{border-color:color-mix(in oklab, var(--color-white) 15%, transparent)}}.border-white\\/20{border-color:#fff3}@supports (color:color-mix(in lab, red, red)){.border-white\\/20{border-color:color-mix(in oklab, var(--color-white) 20%, transparent)}}.border-white\\/25{border-color:#ffffff40}@supports (color:color-mix(in lab, red, red)){.border-white\\/25{border-color:color-mix(in oklab, var(--color-white) 25%, transparent)}}.border-white\\/30{border-color:#ffffff4d}@supports (color:color-mix(in lab, red, red)){.border-white\\/30{border-color:color-mix(in oklab, var(--color-white) 30%, transparent)}}.border-l-\\[var\\(--iw-accent\\)\\]{border-left-color:var(--iw-accent)}.\\!bg-\\[rgba\\(8\\,9\\,14\\,0\\.88\\)\\]{background-color:#08090ee0!important}.\\!bg-\\[rgba\\(182\\,46\\,42\\,0\\.86\\)\\]{background-color:#b62e2adb!important}.\\!bg-\\[var\\(--iw-accent\\)\\]{background-color:var(--iw-accent)!important}.\\!bg-white\\/12{background-color:#ffffff1f!important}@supports (color:color-mix(in lab, red, red)){.\\!bg-white\\/12{background-color:color-mix(in oklab, var(--color-white) 12%, transparent)!important}}.bg-\\[rgba\\(10\\,11\\,16\\,0\\.94\\)\\]{background-color:#0a0b10f0}.bg-\\[rgba\\(14\\,14\\,20\\,0\\.56\\)\\]{background-color:#0e0e148f}.bg-\\[rgba\\(14\\,14\\,20\\,0\\.68\\)\\]{background-color:#0e0e14ad}.bg-\\[rgba\\(14\\,14\\,20\\,0\\.76\\)\\]{background-color:#0e0e14c2}.bg-\\[rgba\\(18\\,12\\,14\\,0\\.68\\)\\]{background-color:#120c0ead}.bg-\\[rgba\\(18\\,18\\,24\\,0\\.72\\)\\]{background-color:#121218b8}.bg-\\[var\\(--iw-accent\\)\\]{background-color:var(--iw-accent)}.bg-\\[var\\(--iw-accent-soft\\)\\]{background-color:var(--iw-accent-soft)}.bg-\\[var\\(--iw-border-hover\\)\\]{background-color:var(--iw-border-hover)}.bg-\\[var\\(--iw-error-soft\\)\\]{background-color:var(--iw-error-soft)}.bg-\\[var\\(--iw-hover\\)\\]{background-color:var(--iw-hover)}.bg-\\[var\\(--iw-nav-active-bg\\)\\]{background-color:var(--iw-nav-active-bg)}.bg-\\[var\\(--iw-raised\\)\\]{background-color:var(--iw-raised)}.bg-\\[var\\(--iw-success\\)\\]{background-color:var(--iw-success)}.bg-\\[var\\(--iw-success-soft\\)\\]{background-color:var(--iw-success-soft)}.bg-\\[var\\(--iw-sunken\\)\\]{background-color:var(--iw-sunken)}.bg-\\[var\\(--iw-surface\\)\\]{background-color:var(--iw-surface)}.bg-\\[var\\(--iw-warning\\)\\]{background-color:var(--iw-warning)}.bg-\\[var\\(--iw-warning-soft\\)\\]{background-color:var(--iw-warning-soft)}.bg-iw-accent{background-color:var(--color-iw-accent)}.bg-iw-error{background-color:var(--color-iw-error)}.bg-iw-success{background-color:var(--color-iw-success)}.bg-iw-sunken{background-color:var(--color-iw-sunken)}.bg-transparent{background-color:#0000}.bg-white\\/5{background-color:#ffffff0d}@supports (color:color-mix(in lab, red, red)){.bg-white\\/5{background-color:color-mix(in oklab, var(--color-white) 5%, transparent)}}.bg-white\\/8{background-color:#ffffff14}@supports (color:color-mix(in lab, red, red)){.bg-white\\/8{background-color:color-mix(in oklab, var(--color-white) 8%, transparent)}}.bg-white\\/20{background-color:#fff3}@supports (color:color-mix(in lab, red, red)){.bg-white\\/20{background-color:color-mix(in oklab, var(--color-white) 20%, transparent)}}.object-contain{object-fit:contain}.object-cover{object-fit:cover}.\\!p-0{padding:0!important}.\\!p-3{padding:calc(var(--spacing) * 3)!important}.\\!p-3\\.5{padding:calc(var(--spacing) * 3.5)!important}.\\!p-4{padding:calc(var(--spacing) * 4)!important}.p-0{padding:0}.p-1{padding:var(--spacing)}.p-1\\.5{padding:calc(var(--spacing) * 1.5)}.p-2{padding:calc(var(--spacing) * 2)}.p-2\\.5{padding:calc(var(--spacing) * 2.5)}.p-3{padding:calc(var(--spacing) * 3)}.p-3\\.5{padding:calc(var(--spacing) * 3.5)}.p-4{padding:calc(var(--spacing) * 4)}.p-5{padding:calc(var(--spacing) * 5)}.p-6{padding:calc(var(--spacing) * 6)}.p-8{padding:calc(var(--spacing) * 8)}.px-1\\.5{padding-inline:calc(var(--spacing) * 1.5)}.px-2{padding-inline:calc(var(--spacing) * 2)}.px-2\\.5{padding-inline:calc(var(--spacing) * 2.5)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-3\\.5{padding-inline:calc(var(--spacing) * 3.5)}.px-4{padding-inline:calc(var(--spacing) * 4)}.py-1{padding-block:var(--spacing)}.py-1\\.5{padding-block:calc(var(--spacing) * 1.5)}.py-2{padding-block:calc(var(--spacing) * 2)}.py-2\\.5{padding-block:calc(var(--spacing) * 2.5)}.py-3{padding-block:calc(var(--spacing) * 3)}.py-3\\.5{padding-block:calc(var(--spacing) * 3.5)}.py-4{padding-block:calc(var(--spacing) * 4)}.py-5{padding-block:calc(var(--spacing) * 5)}.py-6{padding-block:calc(var(--spacing) * 6)}.pt-0\\.5{padding-top:calc(var(--spacing) * .5)}.pt-1{padding-top:var(--spacing)}.pt-2{padding-top:calc(var(--spacing) * 2)}.pt-2\\.5{padding-top:calc(var(--spacing) * 2.5)}.\\!pr-1\\.5{padding-right:calc(var(--spacing) * 1.5)!important}.pr-4{padding-right:calc(var(--spacing) * 4)}.pb-1{padding-bottom:var(--spacing)}.text-center{text-align:center}.text-left{text-align:left}.text-right{text-align:right}.text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}.text-xs{font-size:var(--text-xs);line-height:var(--tw-leading,var(--text-xs--line-height))}.text-\\[11\\.5px\\]{font-size:11.5px}.text-\\[11px\\]{font-size:11px}.text-\\[12\\.5px\\]{font-size:12.5px}.text-\\[12px\\]{font-size:12px}.text-\\[13\\.5px\\]{font-size:13.5px}.text-\\[13px\\]{font-size:13px}.text-\\[14px\\]{font-size:14px}.text-\\[15px\\]{font-size:15px}.leading-4{--tw-leading:calc(var(--spacing) * 4);line-height:calc(var(--spacing) * 4)}.leading-relaxed{--tw-leading:var(--leading-relaxed);line-height:var(--leading-relaxed)}.leading-snug{--tw-leading:var(--leading-snug);line-height:var(--leading-snug)}.leading-tight{--tw-leading:var(--leading-tight);line-height:var(--leading-tight)}.font-medium{--tw-font-weight:var(--font-weight-medium);font-weight:var(--font-weight-medium)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.break-words{overflow-wrap:break-word}.wrap-anywhere{overflow-wrap:anywhere}.whitespace-nowrap{white-space:nowrap}.whitespace-pre{white-space:pre}.whitespace-pre-wrap{white-space:pre-wrap}.\\!text-\\[\\#f4f2ec\\]{color:#f4f2ec!important}.\\!text-\\[\\#fff6f5\\]{color:#fff6f5!important}.\\!text-\\[var\\(--iw-on-accent\\)\\]{color:var(--iw-on-accent)!important}.text-\\[\\#f5f3ee\\]{color:#f5f3ee}.text-\\[\\#f6f4ee\\]{color:#f6f4ee}.text-\\[\\#f7ecea\\]{color:#f7ecea}.text-\\[\\#ff9b92\\]{color:#ff9b92}.text-\\[var\\(--iw-accent\\)\\]{color:var(--iw-accent)}.text-\\[var\\(--iw-accent-text\\)\\]{color:var(--iw-accent-text)}.text-\\[var\\(--iw-error\\)\\]{color:var(--iw-error)}.text-\\[var\\(--iw-on-accent\\)\\]{color:var(--iw-on-accent)}.text-\\[var\\(--iw-success\\)\\]{color:var(--iw-success)}.text-\\[var\\(--iw-text\\)\\]{color:var(--iw-text)}.text-\\[var\\(--iw-text-muted\\)\\]{color:var(--iw-text-muted)}.text-\\[var\\(--iw-text-secondary\\)\\]{color:var(--iw-text-secondary)}.text-\\[var\\(--iw-warning\\)\\]{color:var(--iw-warning)}.text-inherit{color:inherit}.text-iw-text{color:var(--color-iw-text)}.text-iw-text-muted{color:var(--color-iw-text-muted)}.text-transparent{color:#0000}.text-white{color:var(--color-white)}.text-white\\/75{color:#ffffffbf}@supports (color:color-mix(in lab, red, red)){.text-white\\/75{color:color-mix(in oklab, var(--color-white) 75%, transparent)}}.lowercase{text-transform:lowercase}.no-underline{text-decoration-line:none}.underline{text-decoration-line:underline}.opacity-0{opacity:0}.opacity-55{opacity:.55}.opacity-60{opacity:.6}.opacity-65{opacity:.65}.opacity-80{opacity:.8}.opacity-90{opacity:.9}.opacity-100{opacity:1}.shadow{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px var(--tw-shadow-color,#00000040);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-\\[var\\(--iw-shadow-control\\)\\]{--tw-shadow:var(--iw-shadow-control);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 var(--tw-shadow-color,#0000000d);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-2{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-\\[var\\(--iw-accent\\)\\]{--tw-ring-color:var(--iw-accent)}.outline{outline-style:var(--tw-outline-style);outline-width:1px}.blur{--tw-blur:blur(8px);filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.filter{filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.\\!backdrop-blur-xl{--tw-backdrop-blur:blur(var(--blur-xl))!important;-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )!important;backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )!important}.backdrop-blur-md{--tw-backdrop-blur:blur(var(--blur-md));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.backdrop-blur-xs{--tw-backdrop-blur:blur(var(--blur-xs));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.transition{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to,opacity,box-shadow,transform,translate,scale,rotate,filter,-webkit-backdrop-filter,backdrop-filter,display,content-visibility,overlay,pointer-events;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-all{transition-property:all;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-colors{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-opacity{transition-property:opacity;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-transform{transition-property:transform,translate,scale,rotate;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.duration-150{--tw-duration:.15s;transition-duration:.15s}.duration-200{--tw-duration:.2s;transition-duration:.2s}.outline-none{--tw-outline-style:none;outline-style:none}.select-all{-webkit-user-select:all;user-select:all}.select-none{-webkit-user-select:none;user-select:none}:is(:where(.group):focus-within .group-focus-within\\:opacity-100){opacity:1}@media (hover:hover){:is(:where(.group):hover .group-hover\\:opacity-100){opacity:1}}.first\\:pt-1:first-child{padding-top:var(--spacing)}.last\\:pb-0:last-child{padding-bottom:0}@media (hover:hover){.hover\\:border-\\[var\\(--iw-accent\\)\\]:hover{border-color:var(--iw-accent)}.hover\\:border-\\[var\\(--iw-border-hover\\)\\]:hover{border-color:var(--iw-border-hover)}.hover\\:bg-\\[rgba\\(14\\,14\\,20\\,0\\.82\\)\\]:hover{background-color:#0e0e14d1}.hover\\:bg-\\[rgba\\(34\\,34\\,46\\,0\\.92\\)\\]:hover{background-color:#22222eeb}.hover\\:bg-\\[var\\(--iw-hover\\)\\]:hover{background-color:var(--iw-hover)}.hover\\:bg-\\[var\\(--iw-raised\\)\\]:hover{background-color:var(--iw-raised)}.hover\\:bg-\\[var\\(--iw-surface\\)\\]:hover{background-color:var(--iw-surface)}.hover\\:bg-white\\/16:hover{background-color:#ffffff29}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-white\\/16:hover{background-color:color-mix(in oklab, var(--color-white) 16%, transparent)}}.hover\\:text-\\[var\\(--iw-text\\)\\]:hover{color:var(--iw-text)}.hover\\:underline:hover{text-decoration-line:underline}}@media not all and (width>=820px){.max-\\[820px\\]\\:hidden{display:none}.max-\\[820px\\]\\:grid-cols-\\[62px_minmax\\(0\\,1fr\\)_auto\\]{grid-template-columns:62px minmax(0,1fr) auto}.max-\\[820px\\]\\:gap-2{gap:calc(var(--spacing) * 2)}}@media not all and (width>=48rem){.max-md\\:hidden{display:none}.max-md\\:h-9{height:calc(var(--spacing) * 9)}.max-md\\:w-9{width:calc(var(--spacing) * 9)}.max-md\\:w-full{width:100%}.max-md\\:flex-1{flex:1}.max-md\\:basis-\\[calc\\(50\\%-5px\\)\\]{flex-basis:calc(50% - 5px)}.max-md\\:basis-full{flex-basis:100%}.max-md\\:justify-between{justify-content:space-between}.max-md\\:opacity-100{opacity:1}}@media not all and (width>=40rem){.max-sm\\:max-w-\\[220px\\]{max-width:220px}}@media (width>=821px){.min-\\[821px\\]\\:hidden{display:none}}@media (width>=40rem){.sm\\:flex{display:flex}.sm\\:hidden{display:none}.sm\\:inline{display:inline}.sm\\:inline-flex{display:inline-flex}.sm\\:table-cell{display:table-cell}.sm\\:max-w-\\[50\\%\\]{max-width:50%}.sm\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.sm\\:grid-cols-\\[152px_minmax\\(0\\,1fr\\)\\]{grid-template-columns:152px minmax(0,1fr)}.sm\\:flex-row{flex-direction:row}}@media (width>=48rem){.md\\:flex{display:flex}.md\\:table-cell{display:table-cell}.md\\:max-w-none{max-width:none}.md\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\\:grid-cols-\\[32px_minmax\\(0\\,1fr\\)_216px\\]{grid-template-columns:32px minmax(0,1fr) 216px}.md\\:grid-cols-\\[196px_minmax\\(0\\,1fr\\)\\]{grid-template-columns:196px minmax(0,1fr)}}@media (width>=64rem){.lg\\:flex{display:flex}.lg\\:hidden{display:none}.lg\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\\:grid-cols-\\[312px_minmax\\(0\\,1fr\\)\\]{grid-template-columns:312px minmax(0,1fr)}.lg\\:grid-cols-\\[minmax\\(0\\,1fr\\)_276px\\]{grid-template-columns:minmax(0,1fr) 276px}}}@font-face{font-family:Geist;src:url(__TAVERN_CANVAS_ASSET_URL__geist_variable.woff2__)format(\"woff2\");font-weight:100 900;font-style:normal;font-display:swap}:host{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;z-index:var(--iw-z-host);pointer-events:none;--iw-font-sans:\"Geist\", \"PingFang SC\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", \"Microsoft YaHei\", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;--iw-font-mono:\"Geist Mono\", \"JetBrains Mono\", \"SFMono-Regular\", ui-monospace, Menlo, Consolas, monospace;--iw-fs-xs:11.5px;--iw-fs-sm:12.5px;--iw-fs-base:14px;--iw-fs-md:15.5px;--iw-fs-lg:18px;--iw-fs-xl:22px;--iw-fs-2xl:26px;--iw-lh-tight:1.25;--iw-lh-base:1.6;--iw-ease:cubic-bezier(.22, 1, .36, 1);--iw-dur-fast:.15s;--iw-dur:.22s;--iw-dur-slow:.32s;--iw-r-window:24px;--iw-r-dialog:22px;--iw-r-panel:18px;--iw-r-card:16px;--iw-r-art:14px;--iw-r-control:10px;--iw-r-badge:7px;--iw-r-pill:999px;--iw-ctrl-h:38px;--iw-ctrl-h-sm:32px;--iw-ctrl-h-xs:28px;--iw-pad-main-y:28px;--iw-pad-main-x:32px;--iw-pad-card-y:22px;--iw-pad-card-x:24px;--iw-gap-section:22px;--iw-gap-grid:18px;--iw-topbar-h:56px;--iw-rail-w:256px;--iw-mobile-nav-h:58px;--iw-z-shell-sticky:20;--iw-z-inspector-sheet:60;--iw-z-bulk-bar:80;--iw-z-overlay:120;--iw-z-popover:160;--iw-z-lightbox:180;--iw-z-toast:220;--iw-z-host:2147480000;--iw-stage-bg:#0c0c10;--iw-canvas:#121216;--iw-window-bg:#141419e0;--iw-surface:#1a1a20;--iw-raised:#24242d;--iw-sunken:#141419;--iw-hover:#fffcf40e;--iw-glass-bg:#1a1a21d1;--iw-glass-strong:#16161cf0;--iw-text:#f5f3ee;--iw-text-secondary:#cdc8be;--iw-text-muted:#9e9990;--iw-accent-base:#e2a94b;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#ebb762;--iw-on-accent:#19140c;--iw-accent-text:#ecc06e;--iw-success:#52c991;--iw-warning:#e5b254;--iw-error:#f27c72;--iw-accent-soft:var(--iw-accent);background:0 0;position:fixed;inset:0}@supports (color:color-mix(in lab, red, red)){:host{--iw-accent-soft:color-mix(in srgb, var(--iw-accent) 14%, transparent)}}:host{--iw-accent-soft-hover:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-accent-soft-hover:color-mix(in srgb, var(--iw-accent) 21%, transparent)}}:host{--iw-accent-ring:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-accent-ring:color-mix(in srgb, var(--iw-accent) 26%, transparent)}}:host{--iw-ambient-glow:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-ambient-glow:color-mix(in srgb, var(--iw-accent) 11%, transparent)}}:host{--iw-nav-active-bg:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-nav-active-bg:color-mix(in srgb, var(--iw-accent) 13%, var(--iw-raised))}}:host{--iw-success-soft:var(--iw-success)}@supports (color:color-mix(in lab, red, red)){:host{--iw-success-soft:color-mix(in srgb, var(--iw-success) 14%, transparent)}}:host{--iw-warning-soft:var(--iw-warning)}@supports (color:color-mix(in lab, red, red)){:host{--iw-warning-soft:color-mix(in srgb, var(--iw-warning) 15%, transparent)}}:host{--iw-error-soft:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){:host{--iw-error-soft:color-mix(in srgb, var(--iw-error) 15%, transparent)}}:host{--iw-hairline:#fffcf511;--iw-border-soft:#fffcf516;--iw-border-hover:#fffcf529;--iw-specular:#fff1;--iw-media-scrim:#0c0c10ad;--iw-media-ink:#f6f4ef;--iw-shadow-window:0 28px 80px #0000008f, 0 6px 20px #00000057, inset 0 1px 0 var(--iw-specular);--iw-shadow-card:0 8px 28px #0000003d, inset 0 1px 0 var(--iw-specular);--iw-shadow-card-hover:0 12px 34px #00000052, inset 0 1px 0 #ffffff17;--iw-shadow-float:0 18px 48px #00000075, 0 4px 12px #00000047, inset 0 1px 0 var(--iw-specular);--iw-shadow-control:0 1px 2px #00000047, inset 0 1px 0 #ffffff0d;--iw-shadow-accent:0 4px 16px var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-shadow-accent:0 4px 16px color-mix(in srgb, var(--iw-accent) 28%, transparent)}}:host{--iw-syn-weight-hi:#f0be67;--iw-syn-weight-hi-bg:#e2a94b24;--iw-syn-weight-lo:#98b4e6;--iw-syn-weight-lo-bg:#98b4e61f;--iw-syn-lora:#66d1a4;--iw-syn-lora-bg:#52c99124;--iw-syn-var:#bfa4fa;--iw-syn-var-bg:#bfa4fa24;--iw-syn-zh:#f59b8b;--iw-syn-punct:#9e9990;--iw-syn-json-key:#94b5f8;--iw-syn-json-str:#78d6a8;--iw-syn-json-num:#f0be67;--iw-syn-json-bool:#d1a5f8;--iw-syn-rx-group:#f0be67;--iw-syn-rx-class:#78d6a8;--iw-syn-rx-quant:#f59b8b;--iw-syn-rx-escape:#94b5f8;--iw-cat-general:#94b5f8;--iw-cat-character:#66d1a4;--iw-cat-copyright:#c8a2f8;--iw-cat-artist:#f28f85;--iw-cat-meta:#e8ba62;color:var(--iw-text);font-family:var(--iw-font-sans);font-size:var(--iw-fs-base);line-height:var(--iw-lh-base);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizelegibility}:host([data-color-mode=light]){--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;--iw-stage-bg:#ebe8e0;--iw-canvas:#f9f8f4;--iw-window-bg:#faf9f5eb;--iw-surface:#fff;--iw-raised:#f0ede6;--iw-sunken:#f3f1eb;--iw-hover:#1d1c1a0b;--iw-glass-bg:#ffffffdb;--iw-glass-strong:#fffffff5;--iw-text:#1d1c1a;--iw-text-secondary:#433f39;--iw-text-muted:#635e55;--iw-accent-base:#9c5612;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#83470d;--iw-on-accent:#fff;--iw-accent-text:#8a4a0c;--iw-success:#157048;--iw-warning:#8c5508;--iw-error:#bf332b;--iw-accent-soft:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-accent-soft:color-mix(in srgb, var(--iw-accent) 10%, transparent)}}:host([data-color-mode=light]){--iw-accent-soft-hover:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-accent-soft-hover:color-mix(in srgb, var(--iw-accent) 16%, transparent)}}:host([data-color-mode=light]){--iw-accent-ring:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-accent-ring:color-mix(in srgb, var(--iw-accent) 22%, transparent)}}:host([data-color-mode=light]){--iw-ambient-glow:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-ambient-glow:color-mix(in srgb, var(--iw-accent) 7%, transparent)}}:host([data-color-mode=light]){--iw-nav-active-bg:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-nav-active-bg:color-mix(in srgb, var(--iw-accent) 10%, #fff)}}:host([data-color-mode=light]){--iw-success-soft:var(--iw-success)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-success-soft:color-mix(in srgb, var(--iw-success) 10%, transparent)}}:host([data-color-mode=light]){--iw-warning-soft:var(--iw-warning)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-warning-soft:color-mix(in srgb, var(--iw-warning) 11%, transparent)}}:host([data-color-mode=light]){--iw-error-soft:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-error-soft:color-mix(in srgb, var(--iw-error) 10%, transparent)}}:host([data-color-mode=light]){--iw-hairline:#1d1c1a11;--iw-border-soft:#1d1c1a16;--iw-border-hover:#1d1c1a29;--iw-specular:#ffffffe6;--iw-shadow-window:0 24px 68px #221c121f, 0 4px 16px #221c120f, inset 0 1px 0 var(--iw-specular);--iw-shadow-card:0 2px 14px #1c19140b, 0 1px 2px #1c191408;--iw-shadow-card-hover:0 8px 24px #1c191414, 0 1px 3px #1c19140a;--iw-shadow-float:0 16px 42px #1c191424, 0 3px 10px #1c19140f;--iw-shadow-control:0 1px 2px #1c19140f;--iw-shadow-accent:0 4px 14px var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-shadow-accent:0 4px 14px color-mix(in srgb, var(--iw-accent) 26%, transparent)}}:host([data-color-mode=light]){--iw-syn-weight-hi:#8a4a0c;--iw-syn-weight-hi-bg:#9c56121c;--iw-syn-weight-lo:#2e54a8;--iw-syn-weight-lo-bg:#2e54a81a;--iw-syn-lora:#136b46;--iw-syn-lora-bg:#136b461a;--iw-syn-var:#6638b5;--iw-syn-var-bg:#6638b51a;--iw-syn-zh:#b63228;--iw-syn-punct:#635e55;--iw-syn-json-key:#274da3;--iw-syn-json-str:#136b46;--iw-syn-json-num:#8a4a0c;--iw-syn-json-bool:#6d35a8;--iw-syn-rx-group:#8a4a0c;--iw-syn-rx-class:#136b46;--iw-syn-rx-quant:#b63228;--iw-syn-rx-escape:#274da3;--iw-cat-general:#2c55b0;--iw-cat-character:#157048;--iw-cat-copyright:#6e3ab0;--iw-cat-artist:#bd332b;--iw-cat-meta:#8c5508}:host([data-mood=mist]){--iw-stage-bg:#0a0c12;--iw-canvas:#101218;--iw-window-bg:#12151de0;--iw-surface:#171a23;--iw-raised:#212533;--iw-sunken:#12151d;--iw-hover:#ebf0ff0e;--iw-glass-bg:#171a24d6;--iw-glass-strong:#13161ff0;--iw-text:#f2f4fa;--iw-text-secondary:#c4cadb;--iw-text-muted:#949bb0;--iw-accent-base:#6e8efb;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#85a1fc;--iw-on-accent:#0c1020;--iw-accent-text:#8fa9ff;--iw-success:#4ec995;--iw-warning:#e5b454;--iw-error:#f27b7b;--iw-hairline:#e8eeff11;--iw-border-soft:#e8eeff16;--iw-border-hover:#e8eeff29}:host([data-color-mode=light][data-mood=mist]){--iw-stage-bg:#e4e9f2;--iw-canvas:#f6f8fb;--iw-window-bg:#f7f9fdeb;--iw-surface:#fff;--iw-raised:#eaeef5;--iw-sunken:#eef2f8;--iw-hover:#1519260b;--iw-glass-bg:#ffffffdb;--iw-glass-strong:#fffffff5;--iw-text:#151926;--iw-text-secondary:#384054;--iw-text-muted:#565e73;--iw-accent-base:#3656d6;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#2946be;--iw-on-accent:#fff;--iw-accent-text:#2d4bc2;--iw-success:#14704b;--iw-warning:#8a5607;--iw-error:#c23035;--iw-hairline:#15192611;--iw-border-soft:#15192616;--iw-border-hover:#15192629;--iw-shadow-window:0 24px 68px #121c341f, 0 4px 16px #121c340f, inset 0 1px 0 var(--iw-specular);--iw-shadow-card:0 2px 14px #121c340b, 0 1px 2px #121c3408}:host([data-mood=sage]){--iw-stage-bg:#0b0e0d;--iw-canvas:#111514;--iw-window-bg:#131816e0;--iw-surface:#181e1c;--iw-raised:#222a27;--iw-sunken:#131816;--iw-hover:#ebf8f20e;--iw-glass-bg:#181e1cd6;--iw-glass-strong:#141a18f0;--iw-text:#f0f4f2;--iw-text-secondary:#c1ceca;--iw-text-muted:#93a09a;--iw-accent-base:#58b895;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#6dc7a6;--iw-on-accent:#0d1713;--iw-accent-text:#73cca9;--iw-success:#58b895;--iw-warning:#dfb156;--iw-error:#ed7c72;--iw-hairline:#e8f6f011;--iw-border-soft:#e8f6f016;--iw-border-hover:#e8f6f029}:host([data-color-mode=light][data-mood=sage]){--iw-stage-bg:#e5ece8;--iw-canvas:#f6f8f6;--iw-window-bg:#f6f9f7eb;--iw-surface:#fff;--iw-raised:#eaefec;--iw-sunken:#eef3f0;--iw-hover:#171f1c0b;--iw-glass-bg:#ffffffdb;--iw-glass-strong:#fffffff5;--iw-text:#171f1c;--iw-text-secondary:#394741;--iw-text-muted:#56635d;--iw-accent-base:#1c7356;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#155d45;--iw-on-accent:#fff;--iw-accent-text:#17634a;--iw-success:#1c7356;--iw-warning:#8a5607;--iw-error:#bd332b;--iw-hairline:#171f1c11;--iw-border-soft:#171f1c16;--iw-border-hover:#171f1c29;--iw-shadow-window:0 24px 68px #12241c1c, 0 4px 16px #12241c0d, inset 0 1px 0 var(--iw-specular);--iw-shadow-card:0 2px 14px #12241c0b, 0 1px 2px #12241c08}:host([data-radius=plush]){--iw-r-window:26px;--iw-r-dialog:24px;--iw-r-panel:20px;--iw-r-card:18px;--iw-r-art:16px;--iw-r-control:12px;--iw-r-badge:999px}:host([data-radius=crisp]){--iw-r-window:20px;--iw-r-dialog:18px;--iw-r-panel:14px;--iw-r-card:13px;--iw-r-art:11px;--iw-r-control:8px;--iw-r-badge:6px}:host([data-density=compact]){--iw-ctrl-h:34px;--iw-ctrl-h-sm:29px;--iw-pad-main-y:20px;--iw-pad-main-x:24px;--iw-pad-card-y:16px;--iw-pad-card-x:18px;--iw-gap-section:16px;--iw-gap-grid:14px}:host([data-density=spacious]){--iw-ctrl-h:42px;--iw-ctrl-h-sm:35px;--iw-pad-main-y:34px;--iw-pad-main-x:38px;--iw-pad-card-y:26px;--iw-pad-card-x:28px;--iw-gap-section:28px;--iw-gap-grid:22px}@media (pointer:coarse){:host{--iw-ctrl-h:44px;--iw-ctrl-h-sm:38px;--iw-ctrl-h-xs:36px}}:host [data-window-role=studio],:host [data-startup-state],:host [data-shadow-role=entry],:host [data-shadow-role=portal]>*{pointer-events:auto}@media (prefers-reduced-motion:reduce){:host{--iw-dur-fast:1ms;--iw-dur:1ms;--iw-dur-slow:1ms}*,:before,:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}@property --tw-translate-x{syntax:\"*\";inherits:false;initial-value:0}@property --tw-translate-y{syntax:\"*\";inherits:false;initial-value:0}@property --tw-translate-z{syntax:\"*\";inherits:false;initial-value:0}@property --tw-rotate-x{syntax:\"*\";inherits:false}@property --tw-rotate-y{syntax:\"*\";inherits:false}@property --tw-rotate-z{syntax:\"*\";inherits:false}@property --tw-skew-x{syntax:\"*\";inherits:false}@property --tw-skew-y{syntax:\"*\";inherits:false}@property --tw-divide-y-reverse{syntax:\"*\";inherits:false;initial-value:0}@property --tw-border-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-leading{syntax:\"*\";inherits:false}@property --tw-font-weight{syntax:\"*\";inherits:false}@property --tw-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:\"*\";inherits:false}@property --tw-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:\"*\";inherits:false}@property --tw-inset-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:\"*\";inherits:false}@property --tw-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:\"*\";inherits:false}@property --tw-inset-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:\"*\";inherits:false}@property --tw-ring-offset-width{syntax:\"<length>\";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:\"*\";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-outline-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-blur{syntax:\"*\";inherits:false}@property --tw-brightness{syntax:\"*\";inherits:false}@property --tw-contrast{syntax:\"*\";inherits:false}@property --tw-grayscale{syntax:\"*\";inherits:false}@property --tw-hue-rotate{syntax:\"*\";inherits:false}@property --tw-invert{syntax:\"*\";inherits:false}@property --tw-opacity{syntax:\"*\";inherits:false}@property --tw-saturate{syntax:\"*\";inherits:false}@property --tw-sepia{syntax:\"*\";inherits:false}@property --tw-drop-shadow{syntax:\"*\";inherits:false}@property --tw-drop-shadow-color{syntax:\"*\";inherits:false}@property --tw-drop-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-drop-shadow-size{syntax:\"*\";inherits:false}@property --tw-backdrop-blur{syntax:\"*\";inherits:false}@property --tw-backdrop-brightness{syntax:\"*\";inherits:false}@property --tw-backdrop-contrast{syntax:\"*\";inherits:false}@property --tw-backdrop-grayscale{syntax:\"*\";inherits:false}@property --tw-backdrop-hue-rotate{syntax:\"*\";inherits:false}@property --tw-backdrop-invert{syntax:\"*\";inherits:false}@property --tw-backdrop-opacity{syntax:\"*\";inherits:false}@property --tw-backdrop-saturate{syntax:\"*\";inherits:false}@property --tw-backdrop-sepia{syntax:\"*\";inherits:false}@property --tw-duration{syntax:\"*\";inherits:false}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.5}}", na = /__TAVERN_CANVAS_ASSET_URL__(.*?)__/gu, ra = /(?<![\w-]):root(?![\w-])/gu, ia = /:host\s*,\s*:host(?![(\w-])/gu;
-function aa(e) {
-	return e.replaceAll(na, (e, t) => new URL(t, import.meta.url).href);
+var da = "/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-translate-x:0;--tw-translate-y:0;--tw-translate-z:0;--tw-rotate-x:initial;--tw-rotate-y:initial;--tw-rotate-z:initial;--tw-skew-x:initial;--tw-skew-y:initial;--tw-divide-y-reverse:0;--tw-border-style:solid;--tw-leading:initial;--tw-font-weight:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-outline-style:solid;--tw-blur:initial;--tw-brightness:initial;--tw-contrast:initial;--tw-grayscale:initial;--tw-hue-rotate:initial;--tw-invert:initial;--tw-opacity:initial;--tw-saturate:initial;--tw-sepia:initial;--tw-drop-shadow:initial;--tw-drop-shadow-color:initial;--tw-drop-shadow-alpha:100%;--tw-drop-shadow-size:initial;--tw-backdrop-blur:initial;--tw-backdrop-brightness:initial;--tw-backdrop-contrast:initial;--tw-backdrop-grayscale:initial;--tw-backdrop-hue-rotate:initial;--tw-backdrop-invert:initial;--tw-backdrop-opacity:initial;--tw-backdrop-saturate:initial;--tw-backdrop-sepia:initial;--tw-duration:initial}}}@layer theme{:root,:host{--font-sans:var(--iw-font-sans);--font-mono:var(--iw-font-mono);--color-white:#fff;--spacing:4px;--text-xs:11.5px;--text-xs--line-height:calc(1 / .75);--text-sm:12.5px;--text-sm--line-height:calc(1.25 / .875);--font-weight-medium:500;--font-weight-semibold:600;--leading-tight:1.25;--leading-snug:1.375;--leading-relaxed:1.625;--radius-lg:14px;--radius-xl:16px;--animate-spin:spin 1s linear infinite;--animate-pulse:pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;--blur-xs:4px;--blur-md:12px;--blur-xl:24px;--default-transition-duration:.15s;--default-transition-timing-function:cubic-bezier(.4, 0, .2, 1);--default-font-family:var(--font-sans);--default-mono-font-family:var(--font-mono);--color-iw-sunken:var(--iw-sunken);--color-iw-text:var(--iw-text);--color-iw-text-muted:var(--iw-text-muted);--color-iw-accent:var(--iw-accent);--color-iw-success:var(--iw-success);--color-iw-error:var(--iw-error)}}@layer base{*,:after,:before,::backdrop{box-sizing:border-box;border:0 solid;margin:0;padding:0}::file-selector-button{box-sizing:border-box;border:0 solid;margin:0;padding:0}html,:host{-webkit-text-size-adjust:100%;tab-size:4;line-height:1.5;font-family:var(--default-font-family,-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings,normal);font-variation-settings:var(--default-font-variation-settings,normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings,normal);font-variation-settings:var(--default-mono-font-variation-settings,normal);font-size:1em}small{font-size:80%}sub,sup{vertical-align:baseline;font-size:75%;line-height:0;position:relative}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{vertical-align:middle;display:block}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor}@supports (color:color-mix(in lab, red, red)){::placeholder{color:color-mix(in oklab, currentcolor 50%, transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit{padding-block:0}::-webkit-datetime-edit-year-field{padding-block:0}::-webkit-datetime-edit-month-field{padding-block:0}::-webkit-datetime-edit-day-field{padding-block:0}::-webkit-datetime-edit-hour-field{padding-block:0}::-webkit-datetime-edit-minute-field{padding-block:0}::-webkit-datetime-edit-second-field{padding-block:0}::-webkit-datetime-edit-millisecond-field{padding-block:0}::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]){appearance:button}::file-selector-button{appearance:button}::-webkit-inner-spin-button{height:auto}::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}*,:before,:after{box-sizing:border-box}[data-shadow-role=app],[data-shadow-role=portal]{font-family:var(--iw-font-sans);font-size:var(--iw-fs-base);line-height:var(--iw-lh-base);color:var(--iw-text)}[data-shadow-role=app]{width:100%;height:100%}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:0 0;border:none;padding:0}button:disabled{cursor:not-allowed}a{color:var(--iw-accent-text);text-decoration:none}a:hover{text-underline-offset:3px;text-decoration:underline}:focus-visible{outline:2px solid var(--iw-accent);outline-offset:2px}::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-track{background:0 0}::-webkit-scrollbar-thumb{background:var(--iw-border-soft);border-radius:999px}::-webkit-scrollbar-thumb:hover{background:var(--iw-border-hover)}}@layer components{.iw-mono{font-family:var(--iw-font-mono);font-variant-numeric:tabular-nums}.iw-num,.tc-tabular-nums{font-variant-numeric:tabular-nums}.iw-muted{color:var(--iw-text-muted)}.iw-secondary{color:var(--iw-text-secondary)}.iw-accent-text{color:var(--iw-accent-text)}.iw-sr-only,.tc-visually-hidden{clip-path:inset(50%);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.iw-icon{vertical-align:middle;flex-shrink:0;width:16px;height:16px;display:inline-block}.iw-window{isolation:isolate;border-radius:var(--iw-r-window);background:var(--iw-window-bg);-webkit-backdrop-filter:blur(28px)saturate(140%);border:1px solid var(--iw-border-soft);width:100%;height:100%;box-shadow:var(--iw-shadow-window);color:var(--iw-text);transition:border-radius var(--iw-dur) var(--iw-ease), background-color var(--iw-dur) var(--iw-ease);flex-direction:column;display:flex;position:relative;overflow:hidden}.iw-window:before{content:\"\";pointer-events:none;background:radial-gradient(ellipse 80% 45% at 50% -10%, var(--iw-ambient-glow), transparent 70%);border-radius:inherit;z-index:-1;position:absolute;inset:0}.iw-floating-window{width:var(--iw-window-w,min(1360px, calc(100vw - 40px)));height:var(--iw-window-h,min(860px, calc(100dvh - 48px)));min-width:640px;min-height:min(480px,100dvh - 40px);transform:translate3d(var(--iw-window-x,20px), var(--iw-window-y,24px), 0);pointer-events:auto;z-index:var(--iw-z-shell-sticky);position:fixed;top:0;left:0}.iw-floating-window[data-positioned=false]{visibility:hidden}.iw-floating-window[data-dragging=true]{-webkit-user-select:none;user-select:none}.iw-floating-window--maximized{width:100vw;min-width:0;height:100dvh;min-height:0;inset:0;transform:none}.iw-floating-window--maximized .iw-window{border-color:#0000;border-radius:0}.iw-floating-window-resize{cursor:nwse-resize;z-index:30;touch-action:none;width:18px;height:18px;position:absolute;bottom:0;right:0}.iw-floating-entry{background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(20px)saturate(150%);border:1px solid var(--iw-border-hover);width:54px;height:54px;box-shadow:var(--iw-shadow-float);color:var(--iw-accent-text);cursor:grab;touch-action:none;z-index:var(--iw-z-shell-sticky);transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), transform var(--iw-dur-fast) var(--iw-ease);border-radius:50%;justify-content:center;align-items:center;padding:0;display:inline-flex;position:fixed;top:0;left:0}.iw-floating-entry:hover:not(:disabled){background:var(--iw-raised);border-color:var(--iw-accent)}.iw-floating-entry--dragging{cursor:grabbing}.iw-floating-entry-media{object-fit:cover;pointer-events:none;border-radius:50%;width:100%;height:100%}.iw-state-screen{width:min(560px,100vw - 40px);max-height:calc(100dvh - 40px);color:var(--iw-text);background:var(--iw-surface);border:1px solid var(--iw-border-soft);border-radius:var(--iw-r-window);box-shadow:var(--iw-shadow-window);flex-direction:column;align-items:flex-start;gap:12px;padding:28px;display:flex;position:fixed;top:20px;right:20px;overflow:auto}.iw-topbar{height:var(--iw-topbar-h);background:var(--iw-glass-bg);-webkit-backdrop-filter:blur(20px)saturate(140%);border-bottom:1px solid var(--iw-hairline);flex-shrink:0;justify-content:space-between;align-items:center;gap:14px;padding:0 18px 0 20px;display:flex}.iw-brand{min-width:0;color:var(--iw-text);letter-spacing:-.015em;flex-shrink:0;align-items:center;gap:10px;font-size:14.5px;font-weight:600;display:flex}.iw-brand-mark{background:var(--iw-accent-soft);width:30px;height:30px;color:var(--iw-accent-text);box-shadow:inset 0 1px 0 var(--iw-specular);border-radius:9px;flex-shrink:0;place-items:center;display:grid}.iw-nav{scrollbar-width:none;align-items:center;gap:4px;min-width:0;display:flex;overflow-x:auto}.iw-nav::-webkit-scrollbar{display:none}.iw-nav-tab{border-radius:var(--iw-r-control);height:36px;color:var(--iw-text-muted);white-space:nowrap;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease), transform var(--iw-dur-fast) var(--iw-ease);background:0 0;border:1px solid #0000;align-items:center;gap:7px;padding:0 13px;font-size:13.5px;font-weight:500;text-decoration:none;display:inline-flex}.iw-nav-tab:hover{background:var(--iw-hover);color:var(--iw-text);text-decoration:none}.iw-nav-tab.is-active,.iw-nav-tab[aria-selected=true],.iw-nav-tab[aria-current=page]{background:var(--iw-nav-active-bg);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-nav-tab.is-active,.iw-nav-tab[aria-selected=true],.iw-nav-tab[aria-current=page]{border-color:color-mix(in srgb, var(--iw-accent) 18%, transparent)}}.iw-nav-tab.is-active,.iw-nav-tab[aria-selected=true],.iw-nav-tab[aria-current=page]{box-shadow:var(--iw-shadow-control)}.iw-topbar-actions{flex-shrink:0;align-items:center;gap:6px;display:flex}.iw-mood-btn{border-radius:var(--iw-r-control);border:1px solid var(--iw-border-soft);background:var(--iw-hover);height:34px;color:var(--iw-text-secondary);transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease);align-items:center;gap:7px;padding:0 11px;font-size:12.5px;font-weight:500;display:inline-flex}.iw-mood-btn:hover{background:var(--iw-raised);border-color:var(--iw-border-hover);color:var(--iw-text)}.iw-mood-dot{background:var(--iw-accent);width:9px;height:9px;box-shadow:0 0 0 2px var(--iw-accent-ring);border-radius:999px;flex-shrink:0}.iw-icon-btn{border-radius:var(--iw-r-control);width:34px;height:34px;color:var(--iw-text-secondary);transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), transform var(--iw-dur-fast) var(--iw-ease);background:0 0;border:1px solid #0000;flex-shrink:0;place-items:center;padding:0;display:inline-grid}.iw-icon-btn--sm{width:var(--iw-ctrl-h-sm);height:var(--iw-ctrl-h-sm)}.iw-icon-btn--md{width:var(--iw-ctrl-h);height:var(--iw-ctrl-h)}.iw-icon-btn--lg{width:44px;height:44px}.iw-icon-btn:hover:not(:disabled){background:var(--iw-hover);color:var(--iw-text)}.iw-icon-btn:active:not(:disabled){transform:scale(.96)}.iw-icon-btn:disabled{opacity:.45}.iw-icon-btn.is-active,.iw-icon-btn[aria-pressed=true]{background:var(--iw-accent-soft);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-icon-btn.is-active,.iw-icon-btn[aria-pressed=true]{border-color:color-mix(in srgb, var(--iw-accent) 22%, transparent)}}.iw-art-toolbar .iw-icon-btn{color:#f5f3ee}.iw-art-toolbar .iw-icon-btn:hover:not(:disabled),.iw-art-toolbar .iw-icon-btn[aria-pressed=true]{color:#fff;background:#f5f3ee33;border-color:#0000}.iw-icon-btn--danger:hover:not(:disabled){background:var(--iw-error-soft);color:var(--iw-error)}.iw-workspace{background:var(--iw-canvas);flex-direction:column;flex:1;min-height:0;display:flex;overflow:hidden}.iw-split{grid-template-columns:var(--iw-rail-w) minmax(0, 1fr);flex:1;min-height:0;display:grid;position:relative;overflow:hidden}.iw-split--compact-rail{--iw-rail-w:228px}.iw-split--wide-rail{--iw-rail-w:292px}.iw-split-detail{flex-direction:column;flex:auto;min-width:0;min-height:0;display:flex;overflow:hidden}.iw-rail{border-radius:var(--iw-r-panel);background:var(--iw-surface);border:1px solid var(--iw-border-soft);min-width:0;min-height:0;box-shadow:var(--iw-shadow-card);transition:background-color var(--iw-dur) var(--iw-ease), border-radius var(--iw-dur) var(--iw-ease);flex-direction:column;margin:14px 0 14px 14px;display:flex;position:relative;overflow:hidden}:host([data-rail=flush]) .iw-rail{border:none;border-right:1px solid var(--iw-hairline);background:var(--iw-surface);border-radius:0;margin:0}@supports (color:color-mix(in lab, red, red)){:host([data-rail=flush]) .iw-rail{background:color-mix(in srgb, var(--iw-surface) 72%, var(--iw-canvas))}}:host([data-rail=flush]) .iw-rail{box-shadow:none}.iw-rail-head{flex-direction:column;flex-shrink:0;gap:10px;padding:16px 14px 10px;display:flex}.iw-rail-title-row{justify-content:space-between;align-items:center;gap:8px;padding:0 4px;display:flex}.iw-rail-label{color:var(--iw-text-muted);letter-spacing:.01em;font-size:12px;font-weight:600}.iw-rail-body{flex-direction:column;flex:1;gap:4px;min-height:0;padding:4px 10px 14px;display:flex;position:relative;overflow-y:auto}.iw-rail-foot{border-top:1px solid var(--iw-hairline);color:var(--iw-text-muted);flex-direction:column;flex-shrink:0;gap:6px;padding:12px 14px;font-size:12px;display:flex}.iw-rail-group-title{color:var(--iw-text-muted);padding:10px 10px 4px;font-size:11.5px;font-weight:500}.iw-rail-item{border-radius:var(--iw-r-control);width:100%;min-height:44px;color:var(--iw-text-secondary);text-align:left;min-width:0;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);background:0 0;border:1px solid #0000;flex-shrink:0;align-items:center;gap:10px;padding:8px 10px;font-size:13.5px;font-weight:500;display:flex}.iw-rail-item:hover{background:var(--iw-hover);color:var(--iw-text)}.iw-rail-item.is-active,.iw-rail-item[aria-selected=true],.iw-rail-item[aria-current=true]{background:var(--iw-nav-active-bg);color:var(--iw-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-rail-item.is-active,.iw-rail-item[aria-selected=true],.iw-rail-item[aria-current=true]{border-color:color-mix(in srgb, var(--iw-accent) 20%, transparent)}}.iw-rail-item.is-active,.iw-rail-item[aria-selected=true],.iw-rail-item[aria-current=true]{box-shadow:var(--iw-shadow-control)}.iw-rail-item-main{flex-direction:column;flex:1;gap:2px;min-width:0;display:flex}.iw-rail-item-title{text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:500;overflow:hidden}.iw-rail-item-sub{text-overflow:ellipsis;white-space:nowrap;color:var(--iw-text-muted);font-size:11.5px;overflow:hidden}.iw-rail-thumb{background:var(--iw-sunken);border-radius:10px;flex:0 0 40px;place-items:center;width:40px;height:40px;display:grid;overflow:hidden}.iw-rail-thumb img{object-fit:cover;width:100%;height:100%;display:block}.iw-main{min-width:0;min-height:0;padding:var(--iw-pad-main-y) var(--iw-pad-main-x);gap:var(--iw-gap-section);flex-direction:column;flex:1;display:flex;position:relative;overflow:clip auto}.iw-main--flush{gap:0;padding:0}.iw-main-inner{gap:var(--iw-gap-section);flex-direction:column;width:100%;max-width:1080px;margin:0 auto;display:flex}.iw-drawer-bar{background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--iw-hairline);z-index:var(--iw-z-shell-sticky);justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;display:none;position:sticky;top:0}.iw-page-head{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px;display:flex}.iw-page-head-main{flex-direction:column;flex:280px;gap:5px;min-width:0;display:flex}.iw-page-title-row{flex-wrap:wrap;align-items:center;gap:10px;display:flex}.iw-page-title{font-size:var(--iw-fs-xl);font-weight:600;line-height:var(--iw-lh-tight);letter-spacing:-.02em;color:var(--iw-text);margin:0}.iw-page-desc{color:var(--iw-text-muted);max-width:66ch;margin:0;font-size:13.5px}.iw-page-actions{flex-wrap:wrap;align-items:center;gap:8px;display:flex}.iw-stack{gap:var(--iw-gap-section);flex-direction:column;min-width:0;display:flex}.iw-stack--sm{gap:12px}.iw-stack--xs{gap:8px}.iw-row{flex-wrap:wrap;align-items:center;gap:10px;min-width:0;display:flex}.iw-row--between{justify-content:space-between}.iw-grid-2{gap:var(--iw-gap-grid);grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;display:grid}.iw-grid-3{gap:var(--iw-gap-grid);grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;display:grid}.iw-grid-4{gap:var(--iw-gap-grid);grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;display:grid}.iw-grid-asymmetric{gap:var(--iw-gap-grid);grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);align-items:stretch;display:grid}.iw-grid-auto{gap:var(--iw-gap-grid);grid-template-columns:repeat(auto-fill,minmax(240px,1fr));align-items:stretch;display:grid}.iw-card{background:var(--iw-surface);border:1px solid var(--iw-border-soft);border-radius:var(--iw-r-card);padding:var(--iw-pad-card-y) var(--iw-pad-card-x);box-shadow:var(--iw-shadow-card);min-width:0;transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease), transform var(--iw-dur) var(--iw-ease);flex-direction:column;display:flex}.iw-card--tinted{background:var(--iw-raised);box-shadow:none;border-color:var(--iw-hairline)}.iw-card--sunken{background:var(--iw-sunken);box-shadow:none;border-color:var(--iw-hairline)}.iw-card--glass{background:var(--iw-glass-bg);-webkit-backdrop-filter:blur(22px)saturate(140%)}.iw-card--flush{padding:0;overflow:hidden}.iw-card--interactive{cursor:pointer}.iw-card--interactive:hover{border-color:var(--iw-border-hover);box-shadow:var(--iw-shadow-card-hover);transform:translateY(-1.5px)}.iw-card--selected{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-card--selected{border-color:color-mix(in srgb, var(--iw-accent) 42%, transparent)}}.iw-card--selected{background:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-card--selected{background:color-mix(in srgb, var(--iw-accent) 6%, var(--iw-surface))}}.iw-card-head{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;display:flex}.iw-card-heading{overflow-wrap:anywhere;flex:14rem;min-width:0}.iw-card-actions{min-width:0;max-width:100%}.iw-card-title{font-size:var(--iw-fs-md);letter-spacing:-.01em;color:var(--iw-text);margin:0;font-weight:600;line-height:1.35}.iw-card-sub{font-size:var(--iw-fs-sm);color:var(--iw-text-muted);margin:4px 0 0;line-height:1.5}.iw-card-body{flex-direction:column;flex:auto;gap:16px;min-width:0;display:flex}.iw-card-foot{border-top:1px solid var(--iw-hairline);flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;padding-top:14px;display:flex}.iw-sticky-dock{z-index:var(--iw-z-shell-sticky);background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(20px)saturate(140%);border-top:1px solid var(--iw-hairline);flex-wrap:wrap;flex-shrink:0;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;display:flex;position:sticky;bottom:0}.iw-divider{background:var(--iw-hairline);border:0;height:1px;margin:6px 0}.iw-collapsible{background:var(--iw-surface);border:1px solid var(--iw-border-soft);border-radius:var(--iw-r-card);box-shadow:var(--iw-shadow-card);overflow:hidden}.iw-collapsible-trigger{width:100%;color:var(--iw-text);text-align:left;transition:background-color var(--iw-dur) var(--iw-ease);background:0 0;border:0;justify-content:space-between;align-items:center;gap:14px;padding:18px 22px;display:flex}.iw-collapsible-trigger:hover{background:var(--iw-hover)}.iw-collapsible-chevron{color:var(--iw-text-muted);transition:transform var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease);flex-shrink:0;display:inline-flex}.iw-collapsible[data-state=open] .iw-collapsible-chevron,.iw-collapsible-trigger[data-state=open] .iw-collapsible-chevron,.iw-collapsible-trigger[aria-expanded=true] .iw-collapsible-chevron{color:var(--iw-accent-text);transform:rotate(180deg)}.iw-collapsible-panel{transition:grid-template-rows var(--iw-dur-slow) var(--iw-ease);grid-template-rows:0fr;display:grid}.iw-collapsible-panel[data-state=open],.iw-collapsible[data-state=open] .iw-collapsible-panel{grid-template-rows:1fr}.iw-collapsible-inner{min-height:0;overflow:hidden}.iw-collapsible-content{flex-direction:column;gap:16px;padding:4px 22px 22px;display:flex}.iw-toolbar{flex-wrap:wrap;align-items:center;gap:10px;min-width:0;display:flex}.iw-toolbar--card{border-radius:var(--iw-r-card);background:var(--iw-surface);border:1px solid var(--iw-border-soft);box-shadow:var(--iw-shadow-card);padding:12px 16px}.iw-toolbar-spacer{flex:auto}.iw-btn{height:var(--iw-ctrl-h);border-radius:var(--iw-r-control);border:1px solid var(--iw-border-soft);background:var(--iw-raised);color:var(--iw-text);white-space:nowrap;box-shadow:var(--iw-shadow-control);transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease), transform var(--iw-dur-fast) var(--iw-ease);flex-shrink:0;justify-content:center;align-items:center;gap:7px;padding:0 15px;font-size:13.5px;font-weight:500;line-height:1;display:inline-flex;position:relative}.iw-btn:hover:not(:disabled){background:var(--iw-raised)}@supports (color:color-mix(in lab, red, red)){.iw-btn:hover:not(:disabled){background:color-mix(in srgb, var(--iw-raised) 80%, var(--iw-text) 6%)}}.iw-btn:hover:not(:disabled){border-color:var(--iw-border-hover)}.iw-btn:active:not(:disabled){transform:scale(.985)}.iw-btn:disabled{opacity:.45}.iw-btn--primary{background:var(--iw-accent);color:var(--iw-on-accent);box-shadow:var(--iw-shadow-accent), inset 0 1px 0 #ffffff38;border-color:#0000}.iw-btn--primary:hover:not(:disabled){background:var(--iw-accent-hover);border-color:#0000}.iw-btn--soft{background:var(--iw-accent-soft);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-btn--soft{border-color:color-mix(in srgb, var(--iw-accent) 18%, transparent)}}.iw-btn--soft{box-shadow:none}.iw-btn--soft:hover:not(:disabled){background:var(--iw-accent-soft-hover);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-btn--soft:hover:not(:disabled){border-color:color-mix(in srgb, var(--iw-accent) 28%, transparent)}}.iw-btn--ghost{color:var(--iw-text-secondary);box-shadow:none;background:0 0;border-color:#0000}.iw-btn--ghost:hover:not(:disabled){background:var(--iw-hover);color:var(--iw-text);border-color:#0000}.iw-btn--danger{background:var(--iw-error-soft);color:var(--iw-error);border-color:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){.iw-btn--danger{border-color:color-mix(in srgb, var(--iw-error) 22%, transparent)}}.iw-btn--danger{box-shadow:none}.iw-btn--danger:hover:not(:disabled){background:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){.iw-btn--danger:hover:not(:disabled){background:color-mix(in srgb, var(--iw-error) 22%, transparent)}}.iw-btn--sm{height:var(--iw-ctrl-h-sm);border-radius:calc(var(--iw-r-control) - 1px);padding:0 11px;font-size:12.5px}.iw-btn--xs{height:var(--iw-ctrl-h-xs);border-radius:calc(var(--iw-r-control) - 2px);padding:0 9px;font-size:12px}.iw-btn--icon{width:var(--iw-ctrl-h);padding:0}.iw-btn--icon.iw-btn--sm{width:var(--iw-ctrl-h-sm)}.iw-btn--icon.iw-btn--xs{width:var(--iw-ctrl-h-xs)}.iw-btn-content{align-items:center;gap:7px;min-width:0;display:inline-flex}.iw-btn-content--pending{visibility:hidden}.iw-btn-label{text-overflow:ellipsis;overflow:hidden}.iw-btn-spinner{place-items:center;animation:.9s linear infinite iw-spin;display:grid;position:absolute;inset:0}@keyframes iw-spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}.iw-field{flex-direction:column;gap:7px;min-width:0;display:flex}.iw-field-row{justify-content:space-between;align-items:center;gap:16px;min-width:0;padding:6px 0;display:flex}.iw-field-meta{flex-direction:column;gap:2px;min-width:0;display:flex}.iw-label{color:var(--iw-text);font-size:13.5px;font-weight:500;line-height:1.4}.iw-required{color:var(--iw-error);margin-left:3px}.iw-hint{color:var(--iw-text-muted);font-size:12.5px;line-height:1.5}.iw-field-error{color:var(--iw-error);font-size:12.5px;line-height:1.45}.iw-input,.iw-select-trigger,.iw-textarea{width:100%;min-width:0;max-width:100%;height:var(--iw-ctrl-h);border-radius:var(--iw-r-control);border:1px solid var(--iw-border-soft);background:var(--iw-sunken);color:var(--iw-text);transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);padding:0 13px;font-size:13.5px}.iw-input--sm,.iw-select-trigger--sm{height:var(--iw-ctrl-h-sm);padding:0 11px;font-size:12.5px}.iw-input::placeholder,.iw-textarea::placeholder{color:var(--iw-text-muted);opacity:.78}.iw-input:hover:not(:disabled),.iw-select-trigger:hover:not(:disabled),.iw-textarea:hover:not(:disabled){border-color:var(--iw-border-hover)}.iw-input:focus,.iw-select-trigger:focus-visible,.iw-select-trigger[data-state=open],.iw-textarea:focus{background:var(--iw-surface);border-color:var(--iw-accent);box-shadow:0 0 0 3px var(--iw-accent-ring);outline:none}.iw-input[aria-invalid=true],.iw-textarea[aria-invalid=true]{border-color:var(--iw-error)}.iw-input:disabled,.iw-select-trigger:disabled,.iw-textarea:disabled{opacity:.45;cursor:not-allowed}.iw-textarea{resize:vertical;height:auto;min-height:92px;padding:11px 13px;line-height:1.55}.iw-input-group{align-items:center;width:100%;min-width:0;display:flex;position:relative}.iw-input-lead{color:var(--iw-text-muted);pointer-events:none;display:inline-flex;position:absolute;left:12px}.iw-input-group--lead .iw-input{padding-left:36px}.iw-input-group--tail .iw-input{padding-right:40px}.iw-input-tail{align-items:center;display:inline-flex;position:absolute;right:6px}.iw-select-trigger{text-align:left;justify-content:space-between;align-items:center;gap:8px;display:inline-flex}.iw-select-value{text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;overflow:hidden}.iw-select-value[data-placeholder-shown]{color:var(--iw-text-muted)}.iw-select-indicator{color:var(--iw-text-muted);transition:transform var(--iw-dur-fast) var(--iw-ease);flex-shrink:0;display:inline-flex}.iw-select-trigger[data-state=open] .iw-select-indicator{transform:rotate(180deg)}.iw-select-positioner{z-index:var(--iw-z-popover)}.iw-select-content{min-width:var(--reference-width,180px);background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(22px)saturate(150%);border:1px solid var(--iw-border-hover);max-width:min(420px,100vw - 24px);max-height:280px;box-shadow:var(--iw-shadow-float);border-radius:14px;outline:none;flex-direction:column;gap:2px;padding:6px;display:flex;overflow-y:auto}.iw-select-content[data-state=closed]{display:none}.iw-select-item{color:var(--iw-text-secondary);cursor:pointer;-webkit-user-select:none;user-select:none;transition:background-color var(--iw-dur-fast) var(--iw-ease), color var(--iw-dur-fast) var(--iw-ease);border-radius:9px;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;font-size:13.5px;display:flex}.iw-select-item[data-highlighted],.iw-select-item:hover{background:var(--iw-hover);color:var(--iw-text)}.iw-select-item[data-state=checked]{background:var(--iw-accent-soft);color:var(--iw-accent-text);font-weight:500}.iw-select-item[data-disabled]{opacity:.45;cursor:not-allowed}.iw-select-item-text{overflow-wrap:anywhere;flex:1;min-width:0}.iw-select-item-indicator{color:var(--iw-accent);flex-shrink:0;display:inline-flex}.iw-stepper{height:var(--iw-ctrl-h);border-radius:var(--iw-r-control);background:var(--iw-sunken);border:1px solid var(--iw-border-soft);flex-shrink:0;align-items:center;gap:2px;padding:3px;display:inline-flex}.iw-stepper:focus-within{border-color:var(--iw-accent);box-shadow:0 0 0 3px var(--iw-accent-ring)}.iw-stepper-btn{border-radius:calc(var(--iw-r-control) - 3px);width:30px;height:100%;color:var(--iw-text-secondary);transition:background-color var(--iw-dur-fast) var(--iw-ease), color var(--iw-dur-fast) var(--iw-ease);background:0 0;border:0;flex-shrink:0;place-items:center;display:inline-grid}.iw-stepper-btn:hover:not(:disabled){background:var(--iw-raised);color:var(--iw-text)}.iw-stepper-btn:disabled{opacity:.35}.iw-stepper-input{text-align:center;font-variant-numeric:tabular-nums;width:56px;min-width:44px;height:100%;color:var(--iw-text);background:0 0;border:0;outline:none;padding:0 4px;font-size:13.5px;font-weight:600}.iw-switch-row{cursor:pointer;justify-content:space-between;align-items:center;gap:14px;min-width:0;display:flex;position:relative}.iw-switch-row[data-disabled]{opacity:.5;cursor:not-allowed}.iw-switch-track{border:1px solid var(--iw-border-soft);background:var(--iw-sunken);width:44px;height:24px;transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);border-radius:999px;flex-shrink:0;align-items:center;padding:2px;display:inline-flex;position:relative}.iw-switch-track[data-state=checked]{background:var(--iw-accent);border-color:#0000}.iw-switch-track[data-focus-visible]{outline:2px solid var(--iw-accent);outline-offset:2px}.iw-switch-thumb{background:var(--iw-text-muted);width:18px;height:18px;transition:transform var(--iw-dur) var(--iw-ease), background-color var(--iw-dur) var(--iw-ease);border-radius:999px;box-shadow:0 1px 3px #00000047}.iw-switch-thumb[data-state=checked]{background:var(--iw-on-accent);transform:translate(20px)}.iw-check-row{cursor:pointer;align-items:center;gap:9px;min-width:0;display:inline-flex;position:relative}.iw-check-row[data-disabled]{opacity:.5;cursor:not-allowed}.iw-check-box{border:1.5px solid var(--iw-border-hover);background:var(--iw-sunken);width:18px;height:18px;color:var(--iw-on-accent);transition:background-color var(--iw-dur-fast) var(--iw-ease), border-color var(--iw-dur-fast) var(--iw-ease);border-radius:6px;flex-shrink:0;place-items:center;display:inline-grid}.iw-check-box[data-state=checked],.iw-check-box[data-state=indeterminate]{background:var(--iw-accent);border-color:var(--iw-accent)}.iw-check-box[data-focus-visible]{outline:2px solid var(--iw-accent);outline-offset:2px}.iw-check-indicator{justify-content:center;align-items:center;display:inline-flex}.iw-check-label{color:var(--iw-text);overflow-wrap:anywhere;font-size:13.5px;line-height:1.4}.iw-slider-wrap{flex-direction:column;gap:8px;min-width:0;display:flex}.iw-slider-head{justify-content:space-between;align-items:center;gap:10px;display:flex}.iw-slider-val{font-family:var(--iw-font-mono);font-variant-numeric:tabular-nums;color:var(--iw-accent-text);background:var(--iw-accent-soft);border-radius:7px;flex-shrink:0;padding:2px 8px;font-size:12.5px;font-weight:600}.iw-slider-control{touch-action:none;-webkit-user-select:none;user-select:none;align-items:center;width:100%;height:22px;display:flex;position:relative}.iw-slider-track{background:var(--iw-raised);border-radius:999px;flex:1;height:6px;position:relative;overflow:hidden}.iw-slider-range{background:var(--iw-accent);border-radius:999px;height:100%;position:absolute}.iw-slider-thumb{background:var(--iw-surface);border:2.5px solid var(--iw-accent);cursor:pointer;width:18px;height:18px;transition:transform var(--iw-dur-fast) var(--iw-ease), box-shadow var(--iw-dur-fast) var(--iw-ease);border-radius:999px;box-shadow:0 2px 8px #00000040}.iw-slider-thumb:hover,.iw-slider-thumb[data-dragging]{box-shadow:0 0 0 5px var(--iw-accent-ring);transform:scale(1.12)}.iw-badge{border-radius:var(--iw-r-badge);white-space:nowrap;background:var(--iw-raised);color:var(--iw-text-secondary);align-items:center;gap:5px;padding:3px 9px;font-size:11.5px;font-weight:500;line-height:1.35;display:inline-flex}.iw-badge--pill{border-radius:999px}.iw-badge--accent{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-badge--success{background:var(--iw-success-soft);color:var(--iw-success)}.iw-badge--warning{background:var(--iw-warning-soft);color:var(--iw-warning)}.iw-badge--error{background:var(--iw-error-soft);color:var(--iw-error)}.iw-dot{background:currentColor;border-radius:999px;flex-shrink:0;width:7px;height:7px}.iw-dot--pulse{animation:1.6s ease-in-out infinite iw-pulse}@keyframes iw-pulse{0%,to{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.84)}}.iw-chip{border:1px solid var(--iw-border-soft);background:var(--iw-surface);height:31px;color:var(--iw-text-secondary);white-space:nowrap;transition:background-color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease);border-radius:999px;align-items:center;gap:6px;padding:0 12px;font-size:12.5px;font-weight:500;display:inline-flex}.iw-chip:hover{background:var(--iw-raised);color:var(--iw-text)}.iw-chip.is-active,.iw-chip[aria-pressed=true],.iw-chip[data-enabled]{background:var(--iw-accent-soft);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-chip.is-active,.iw-chip[aria-pressed=true],.iw-chip[data-enabled]{border-color:color-mix(in srgb, var(--iw-accent) 28%, transparent)}}.iw-chip--tag{border-radius:8px;height:28px;padding:0 9px}.iw-prompt-tag-chip{border-radius:var(--iw-r-control);border:1px solid var(--iw-border-soft);background:var(--iw-sunken);align-items:stretch;font-size:12.5px;display:inline-flex;overflow:hidden}.iw-prompt-tag-chip[data-enabled]{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-prompt-tag-chip[data-enabled]{border-color:color-mix(in srgb, var(--iw-accent) 28%, transparent)}}.iw-prompt-tag-chip[data-enabled]{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-prompt-tag-trigger{color:inherit;align-items:center;gap:5px;padding:5px 10px;font-size:12.5px;font-weight:500;display:inline-flex}.iw-prompt-tag-trigger:hover{background:var(--iw-hover)}.iw-prompt-tag-toggle{border-left:1px solid var(--iw-hairline);color:var(--iw-text-muted);place-items:center;padding:0 8px;display:inline-grid}.iw-prompt-tag-toggle[aria-pressed=true]{color:var(--iw-accent-text)}.iw-seg{border-radius:calc(var(--iw-r-control) + 2px);background:var(--iw-sunken);border:1px solid var(--iw-hairline);flex-wrap:wrap;align-items:center;gap:2px;max-width:100%;padding:3px;display:inline-flex;position:relative}.iw-seg[data-disabled]{opacity:.5}.iw-seg-btn{min-height:calc(var(--iw-ctrl-h-sm) - 2px);border-radius:calc(var(--iw-r-control) - 1px);color:var(--iw-text-muted);cursor:pointer;-webkit-user-select:none;user-select:none;max-width:100%;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);background:0 0;border:0;justify-content:center;align-items:center;gap:6px;padding:4px 12px;font-size:12.5px;font-weight:500;display:inline-flex;position:relative}.iw-seg-btn:hover{color:var(--iw-text)}.iw-seg-btn[data-state=checked],.iw-seg-btn.is-active,.iw-seg-btn[aria-pressed=true],.iw-seg-btn[aria-selected=true]{background:var(--iw-surface);color:var(--iw-text);box-shadow:var(--iw-shadow-control)}.iw-seg-btn-label{overflow-wrap:anywhere}.iw-subtabs-wrap{--iw-fade-bg:var(--iw-canvas);align-items:center;width:100%;min-width:0;display:flex;position:relative}.iw-subtabs-wrap--bar{background:var(--iw-canvas);flex-shrink:0;padding:10px 18px 2px}.iw-subtabs-wrap:after{content:\"\";pointer-events:none;background:linear-gradient(to right, transparent, var(--iw-fade-bg) 88%);width:38px;transition:opacity var(--iw-dur) var(--iw-ease);position:absolute;top:0;bottom:0;right:0}.iw-subtabs-wrap.is-end:after{opacity:0}.iw-subtabs{scrollbar-width:none;-webkit-overflow-scrolling:touch;align-items:center;gap:6px;width:100%;padding-right:28px;display:flex;overflow-x:auto}.iw-subtabs::-webkit-scrollbar{display:none}.iw-tab{border-radius:var(--iw-r-control);height:36px;color:var(--iw-text-muted);white-space:nowrap;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease), border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);background:0 0;border:1px solid #0000;flex-shrink:0;align-items:center;gap:7px;padding:0 13px;font-size:13.5px;font-weight:500;display:inline-flex}.iw-tab:hover{background:var(--iw-hover);color:var(--iw-text)}.iw-tab.is-active,.iw-tab[data-selected],.iw-tab[aria-selected=true]{background:var(--iw-surface);color:var(--iw-accent-text);border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.iw-tab.is-active,.iw-tab[data-selected],.iw-tab[aria-selected=true]{border-color:color-mix(in srgb, var(--iw-accent) 22%, transparent)}}.iw-tab.is-active,.iw-tab[data-selected],.iw-tab[aria-selected=true]{box-shadow:var(--iw-shadow-control)}.iw-tab-count{font-variant-numeric:tabular-nums;background:var(--iw-hover);color:var(--iw-text-muted);border-radius:999px;padding:1px 6px;font-size:11px}.iw-tab.is-active .iw-tab-count,.iw-tab[data-selected] .iw-tab-count,.iw-tab[aria-selected=true] .iw-tab-count{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-table-wrap{-webkit-overflow-scrolling:touch;border-radius:var(--iw-r-card);width:100%;overflow-x:auto}.iw-table{border-collapse:collapse;text-align:left;width:100%;font-size:13.5px}.iw-table th{color:var(--iw-text-muted);border-bottom:1px solid var(--iw-hairline);white-space:nowrap;padding:11px 14px;font-size:12px;font-weight:600}.iw-table td{color:var(--iw-text-secondary);vertical-align:middle;border-bottom:1px solid var(--iw-hairline);padding:12px 14px}.iw-table tbody tr:last-child td{border-bottom:0}.iw-table tbody tr:hover td{background:var(--iw-hover)}.iw-cm{border-radius:calc(var(--iw-r-control) + 2px);background:var(--iw-sunken);border:1px solid var(--iw-border-soft);min-width:0;transition:border-color var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease), background-color var(--iw-dur) var(--iw-ease);flex-direction:column;display:flex;position:relative}.iw-cm:focus-within{border-color:var(--iw-accent);box-shadow:0 0 0 3px var(--iw-accent-ring)}.iw-cm-bar{border-bottom:1px solid var(--iw-hairline);background:var(--iw-surface);flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px 8px 12px;display:flex}@supports (color:color-mix(in lab, red, red)){.iw-cm-bar{background:color-mix(in srgb, var(--iw-surface) 45%, transparent)}}.iw-cm-bar{border-radius:calc(var(--iw-r-control) + 1px) calc(var(--iw-r-control) + 1px) 0 0}.iw-cm-bar-left,.iw-cm-bar-right{flex-wrap:wrap;align-items:center;gap:6px;display:flex}.iw-cm-title{color:var(--iw-text-secondary);font-size:12px;font-weight:600}.iw-cm-host{width:100%;min-width:0;min-height:92px}.iw-cm--compact .iw-cm-host{min-height:44px}.iw-cm--tall .iw-cm-host{min-height:220px}.iw-cm .cm-editor{color:var(--iw-text);font-family:var(--iw-font-mono);min-height:inherit;background:0 0;max-height:360px;font-size:13px;line-height:1.65}.iw-cm .cm-editor.cm-focused{outline:none}.iw-cm .cm-scroller{font-family:inherit;overflow:auto}.iw-cm .cm-content{caret-color:var(--iw-accent);padding:10px 12px}.iw-cm .cm-gutters{background:var(--iw-surface)}@supports (color:color-mix(in lab, red, red)){.iw-cm .cm-gutters{background:color-mix(in srgb, var(--iw-surface) 40%, transparent)}}.iw-cm .cm-gutters{color:var(--iw-text-muted);border-right:1px solid var(--iw-hairline);padding-right:4px}.iw-cm .cm-activeLine,.iw-cm .cm-activeLineGutter{background:var(--iw-hover)}.iw-cm .cm-selectionBackground{background:var(--iw-accent-ring)}.iw-cm .cm-content ::selection{background:var(--iw-accent-ring)}.iw-cm .cm-cursor{border-left-color:var(--iw-accent)}.iw-cm .cm-placeholder{color:var(--iw-text-muted);opacity:.72}.iw-cm .cm-tooltip{background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(22px)saturate(150%);border:1px solid var(--iw-border-hover);box-shadow:var(--iw-shadow-float);color:var(--iw-text);z-index:var(--iw-z-popover);border-radius:12px;overflow:hidden}.iw-cm .cm-tooltip-autocomplete>ul{font-family:var(--iw-font-sans);max-height:240px;padding:5px}.iw-cm .cm-tooltip-autocomplete>ul>li{color:var(--iw-text);border-radius:8px;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;font-size:12.5px;display:flex}.iw-cm .cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-syn-weight-hi{color:var(--iw-syn-weight-hi);background:var(--iw-syn-weight-hi-bg);border-radius:4px}.iw-syn-weight-lo{color:var(--iw-syn-weight-lo);background:var(--iw-syn-weight-lo-bg);border-radius:4px}.iw-syn-lora{color:var(--iw-syn-lora);background:var(--iw-syn-lora-bg);border-radius:4px}.iw-syn-var{color:var(--iw-syn-var);background:var(--iw-syn-var-bg);border-radius:4px}.iw-syn-zh{color:var(--iw-syn-zh);-webkit-text-decoration:underline wavy var(--iw-syn-zh);-webkit-text-decoration:underline wavy var(--iw-syn-zh);-webkit-text-decoration:underline wavy var(--iw-syn-zh);text-decoration:underline wavy var(--iw-syn-zh);text-underline-offset:3px}.iw-syn-punct{color:var(--iw-syn-punct);opacity:.72}.iw-syn-rx-group{color:var(--iw-syn-rx-group)}.iw-syn-rx-class{color:var(--iw-syn-rx-class)}.iw-syn-rx-quant{color:var(--iw-syn-rx-quant)}.iw-syn-rx-escape{color:var(--iw-syn-rx-escape)}.iw-cm-chips-shell{flex-wrap:wrap;align-items:center;gap:7px;min-height:76px;padding:10px 12px;display:flex}.iw-cm--compact .iw-cm-chips-shell{min-height:44px}.iw-cm-tag-chip{background:var(--iw-surface);border:1px solid var(--iw-border-soft);box-shadow:var(--iw-shadow-control);color:var(--iw-text);border-radius:8px;align-items:center;gap:5px;max-width:100%;padding:3px 6px 3px 9px;font-size:12.5px;display:inline-flex}.iw-cm-tag-chip--hi{border-color:var(--iw-syn-weight-hi)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--hi{border-color:color-mix(in srgb, var(--iw-syn-weight-hi) 38%, transparent)}}.iw-cm-tag-chip--hi{background:var(--iw-syn-weight-hi)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--hi{background:color-mix(in srgb, var(--iw-syn-weight-hi) 9%, var(--iw-surface))}}.iw-cm-tag-chip--lo{border-color:var(--iw-syn-weight-lo)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--lo{border-color:color-mix(in srgb, var(--iw-syn-weight-lo) 36%, transparent)}}.iw-cm-tag-chip--lo{background:var(--iw-syn-weight-lo)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--lo{background:color-mix(in srgb, var(--iw-syn-weight-lo) 8%, var(--iw-surface))}}.iw-cm-tag-chip--lora{border-color:var(--iw-syn-lora)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--lora{border-color:color-mix(in srgb, var(--iw-syn-lora) 38%, transparent)}}.iw-cm-tag-chip--lora{background:var(--iw-syn-lora)}@supports (color:color-mix(in lab, red, red)){.iw-cm-tag-chip--lora{background:color-mix(in srgb, var(--iw-syn-lora) 9%, var(--iw-surface))}}.iw-cm-tag-act{width:18px;height:18px;color:var(--iw-text-muted);border-radius:5px;place-items:center;display:inline-grid}.iw-cm-tag-act:hover{background:var(--iw-hover);color:var(--iw-text)}.iw-cm-chip-input{min-width:100px;height:28px;color:var(--iw-text);background:0 0;border:0;outline:none;flex:120px;padding:0 4px;font-size:13px}.iw-cm-chip-input::placeholder{color:var(--iw-text-muted)}.iw-cm-ac-list{flex-direction:column;gap:2px;max-height:240px;margin:0;padding:0;list-style:none;display:flex;overflow-y:auto}.iw-cm-ac-item{color:var(--iw-text);cursor:pointer;border-radius:8px;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;font-size:12.5px;display:flex}.iw-cm-ac-item[aria-selected=true],.iw-cm-ac-item:hover{background:var(--iw-accent-soft);color:var(--iw-accent-text)}.iw-cm-check-drawer{border-top:1px solid var(--iw-hairline);background:var(--iw-surface);padding:10px 12px}@supports (color:color-mix(in lab, red, red)){.iw-cm-check-drawer{background:color-mix(in srgb, var(--iw-surface) 55%, transparent)}}.iw-cm-check-drawer{color:var(--iw-text-secondary);font-size:12.5px;line-height:1.55}.iw-art-plate{border-radius:var(--iw-r-art);background:var(--iw-sunken);width:100%;display:block;position:relative;overflow:hidden}.iw-art-tile{border-radius:var(--iw-r-art);background:var(--iw-sunken);cursor:pointer;box-shadow:var(--iw-shadow-card);transition:transform var(--iw-dur) var(--iw-ease), box-shadow var(--iw-dur) var(--iw-ease);position:relative;overflow:hidden}.iw-art-tile:hover{box-shadow:var(--iw-shadow-card-hover);transform:translateY(-2px)}.iw-art-tile.is-selected{box-shadow:0 0 0 2.5px var(--iw-accent), var(--iw-shadow-card-hover)}.iw-art-scrim{color:var(--iw-media-ink);opacity:0;transition:opacity var(--iw-dur) var(--iw-ease);background:linear-gradient(#0000,#0c0c103d 40%,#0c0c10c7);justify-content:space-between;align-items:flex-end;gap:8px;padding:28px 12px 11px;display:flex;position:absolute;inset:auto 0 0}.iw-art-tile:hover .iw-art-scrim,.iw-art-tile.is-selected .iw-art-scrim,.iw-art-scrim--always{opacity:1}.iw-art-overlay-top{z-index:2;justify-content:space-between;align-items:center;gap:6px;display:flex;position:absolute;top:10px;left:10px;right:10px}.iw-art-pill{background:var(--iw-media-scrim);-webkit-backdrop-filter:blur(12px);color:var(--iw-media-ink);border:1px solid #ffffff1f;border-radius:999px;align-items:center;gap:5px;padding:4px 9px;font-size:11.5px;font-weight:500;display:inline-flex}.iw-gallery-shell{flex:1;min-height:0;display:flex;position:relative;overflow:hidden}.iw-gallery-canvas{flex-direction:column;flex:1;gap:18px;min-width:0;min-height:0;padding:22px 26px 88px;display:flex;position:relative;overflow-y:auto}.iw-masonry{columns:4 220px;column-gap:16px}.iw-masonry>*{break-inside:avoid;margin-bottom:16px}.iw-inspector{opacity:0;pointer-events:none;border-radius:var(--iw-r-panel);background:var(--iw-glass-bg);-webkit-backdrop-filter:blur(24px)saturate(140%);width:0;box-shadow:var(--iw-shadow-float);transition:width var(--iw-dur-slow) var(--iw-ease), margin var(--iw-dur-slow) var(--iw-ease), opacity var(--iw-dur) var(--iw-ease);border:1px solid #0000;flex-direction:column;flex-shrink:0;margin:0;display:flex;overflow:hidden}.iw-inspector.is-open{width:var(--iw-inspector-w,364px);opacity:1;pointer-events:auto;border-color:var(--iw-border-soft);margin:12px 12px 12px 0}.iw-inspector-head{flex-shrink:0;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 12px;display:flex}.iw-inspector-body{flex-direction:column;flex:1;gap:16px;min-height:0;padding:0 18px 18px;display:flex;position:relative;overflow-y:auto}.iw-inspector-foot{border-top:1px solid var(--iw-hairline);flex-wrap:wrap;flex-shrink:0;gap:8px;padding:12px 18px;display:flex}.iw-sheet-handle{background:var(--iw-border-hover);border-radius:999px;flex-shrink:0;width:38px;height:4px;margin:10px auto 4px;display:none}.iw-sheet-backdrop{z-index:calc(var(--iw-z-inspector-sheet) - 1);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);background:#08090d7a;display:none;position:fixed;inset:0}.iw-sheet-backdrop.is-open{display:block}.iw-bulk-bar{opacity:0;pointer-events:none;z-index:var(--iw-z-bulk-bar);background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(24px)saturate(150%);border:1px solid var(--iw-border-hover);box-shadow:var(--iw-shadow-float);max-width:calc(100vw - 24px);transition:transform var(--iw-dur) var(--iw-ease), opacity var(--iw-dur) var(--iw-ease);border-radius:16px;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 14px;display:flex;position:fixed;bottom:24px;left:50%;transform:translate(-50%,24px)}.iw-bulk-bar.is-visible{opacity:1;pointer-events:auto;transform:translate(-50%)}.iw-dialog-backdrop{z-index:var(--iw-z-overlay);-webkit-backdrop-filter:blur(10px);background:#08090d8f;position:fixed;inset:0}.iw-dialog-backdrop[data-state=closed]{display:none}.iw-dialog-positioner{z-index:var(--iw-z-overlay);pointer-events:none;justify-content:center;align-items:center;padding:20px;display:flex;position:fixed;inset:0}.iw-dialog-positioner[data-state=closed]{display:none}.iw-dialog{pointer-events:auto;border-radius:var(--iw-r-dialog);background:var(--iw-surface);border:1px solid var(--iw-border-soft);width:min(680px,100%);max-height:min(88dvh,840px);box-shadow:var(--iw-shadow-float);color:var(--iw-text);outline:none;flex-direction:column;display:flex;overflow:hidden}.iw-dialog--lg{width:min(940px,100%)}.iw-dialog--sm{width:min(460px,100%)}.iw-dialog-head{flex-shrink:0;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px 12px;display:flex}.iw-dialog-title{font-size:var(--iw-fs-lg);color:var(--iw-text);overflow-wrap:anywhere;margin:0;font-weight:600;line-height:1.3}.iw-dialog-desc{color:var(--iw-text-muted);overflow-wrap:anywhere;margin:0;padding:0 24px 12px;font-size:13.5px;line-height:1.5}.iw-dialog-body{flex-direction:column;flex:1;gap:18px;min-height:0;padding:4px 24px 20px;display:flex;position:relative;overflow-y:auto}.iw-dialog-foot{border-top:1px solid var(--iw-hairline);background:var(--iw-glass-bg);flex-wrap:wrap;flex-shrink:0;justify-content:flex-end;align-items:center;gap:10px;padding:14px 24px 18px;display:flex}.iw-popover-positioner,.iw-tooltip-positioner{z-index:var(--iw-z-popover)}.iw-popover-content{background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(22px)saturate(150%);border:1px solid var(--iw-border-hover);min-width:200px;max-width:min(400px,100vw - 24px);max-height:60dvh;box-shadow:var(--iw-shadow-float);color:var(--iw-text);border-radius:14px;outline:none;padding:12px;position:relative;overflow-y:auto}.iw-popover-content[data-state=closed],.iw-tooltip-content[data-state=closed]{display:none}.iw-tooltip-content{background:var(--iw-glass-strong);border:1px solid var(--iw-border-hover);max-width:min(320px,100vw - 24px);box-shadow:var(--iw-shadow-card);color:var(--iw-text);overflow-wrap:anywhere;border-radius:9px;padding:6px 10px;font-size:12px;line-height:1.4}.iw-zoom-trigger{border-radius:var(--iw-r-art);cursor:zoom-in;background:0 0;border:0;width:100%;height:100%;padding:0;display:block;overflow:hidden}.iw-zoom-content{pointer-events:auto;outline:none;place-items:center;max-width:min(94vw,1280px);max-height:92dvh;display:grid;position:relative}.iw-zoom-image{border-radius:var(--iw-r-art);max-width:100%;max-height:90dvh;box-shadow:var(--iw-shadow-window);object-fit:contain}.iw-zoom-close{background:var(--iw-media-scrim);width:40px;height:40px;color:var(--iw-media-ink);border-radius:999px;place-items:center;display:inline-grid;position:fixed;top:18px;right:18px}.iw-toast-stack{z-index:var(--iw-z-toast);pointer-events:none;flex-direction:column;gap:10px;width:min(390px,100vw - 24px);display:flex;position:fixed;bottom:22px;right:22px}.iw-toast{pointer-events:auto;background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(24px)saturate(150%);border:1px solid var(--iw-border-hover);box-shadow:var(--iw-shadow-float);color:var(--iw-text);border-radius:14px;align-items:center;gap:11px;padding:12px 14px;font-size:13.5px;display:flex}.iw-toast-dot{background:var(--iw-accent);border-radius:999px;flex-shrink:0;width:8px;height:8px}.iw-toast--success .iw-toast-dot{background:var(--iw-success)}.iw-toast--warning .iw-toast-dot{background:var(--iw-warning)}.iw-toast--error .iw-toast-dot{background:var(--iw-error)}.iw-toast-body{flex-direction:column;flex:1;gap:2px;min-width:0;display:flex}.iw-toast-title{overflow-wrap:anywhere;font-weight:500;line-height:1.4}.iw-toast-desc{color:var(--iw-text-muted);overflow-wrap:anywhere;font-size:12px;line-height:1.4}.iw-meter{flex-direction:column;gap:6px;min-width:140px;display:flex}.iw-meter-track{background:var(--iw-raised);border-radius:999px;height:6px;overflow:hidden}.iw-meter-fill{background:var(--iw-accent);height:100%;transition:width var(--iw-dur-slow) var(--iw-ease);border-radius:999px}.iw-meter-fill--success{background:var(--iw-success)}.iw-meter-fill--warning{background:var(--iw-warning)}.iw-meter-fill--error{background:var(--iw-error)}.iw-empty,.iw-state-surface{border-radius:var(--iw-r-card);background:var(--iw-sunken);border:1px solid var(--iw-hairline);text-align:center;color:var(--iw-text-muted);flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:32px 24px;display:flex}.iw-skeleton-block{background:var(--iw-raised);border-radius:8px;height:14px}.iw-virtual-list{width:100%;position:relative;overflow-y:auto}.iw-virtual-sizer{width:100%;position:relative}.iw-virtual-item{width:100%;position:absolute;top:0;left:0}.iw-mobile-nav{height:calc(var(--iw-mobile-nav-h) + env(safe-area-inset-bottom,0px));padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--iw-glass-strong);-webkit-backdrop-filter:blur(24px)saturate(150%);border-top:1px solid var(--iw-hairline);z-index:var(--iw-z-inspector-sheet);flex-shrink:0;justify-content:space-around;align-items:center;gap:4px;display:none}.iw-mobile-nav-item{min-width:0;min-height:44px;color:var(--iw-text-muted);transition:color var(--iw-dur) var(--iw-ease);background:0 0;border:0;border-radius:10px;flex-direction:column;flex:1;justify-content:center;align-items:center;gap:3px;padding:2px 4px;font-size:10.5px;font-weight:500;display:flex}.iw-mobile-nav-pill{width:44px;height:26px;transition:background-color var(--iw-dur) var(--iw-ease), color var(--iw-dur) var(--iw-ease);border-radius:999px;place-items:center;display:grid}.iw-mobile-nav-item.is-active,.iw-mobile-nav-item[aria-current=page],.iw-mobile-nav-item[data-selected=true]{color:var(--iw-accent-text)}.iw-mobile-nav-item.is-active .iw-mobile-nav-pill,.iw-mobile-nav-item[aria-current=page] .iw-mobile-nav-pill,.iw-mobile-nav-item[data-selected=true] .iw-mobile-nav-pill{background:var(--iw-accent-soft);color:var(--iw-accent)}@media (width<=1080px){.iw-split--wide-rail{--iw-rail-w:244px}.iw-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.iw-masonry{columns:3 190px}.iw-main{padding:22px 20px}}@media (width<=820px){.iw-window{--iw-ctrl-h:44px;--iw-ctrl-h-sm:38px;--iw-ctrl-h-xs:36px;--iw-topbar-h:52px;--iw-pad-main-y:16px;--iw-pad-main-x:14px;--iw-pad-card-y:18px;--iw-pad-card-x:16px;--iw-gap-section:16px;--iw-gap-grid:14px}.iw-main:not(.iw-main--flush){padding:var(--iw-pad-main-y) var(--iw-pad-main-x)}.iw-card-head{gap:10px}.iw-card-heading{flex-basis:100%}.iw-split--drawer .iw-rail{overflow-y:auto}.iw-split--drawer .iw-rail-body{min-height:132px}.iw-floating-window{width:100vw;min-width:0;height:100dvh;min-height:0;inset:0;transform:none}.iw-floating-window-resize{display:none}.iw-window{box-shadow:none;background:var(--iw-canvas);-webkit-backdrop-filter:none;border:0;border-radius:0}.iw-topbar{gap:8px;padding:0 10px 0 12px}.iw-brand{gap:8px}.iw-topbar-actions{gap:4px}.iw-nav{display:none}.iw-mobile-nav{display:flex}.iw-page-head{flex-direction:column;align-items:stretch}.iw-page-head-main{flex:none}.iw-page-actions{width:100%}.iw-split{flex-direction:column;display:flex}.iw-split--nav-tabs .iw-rail{display:none}.iw-split--drawer .iw-rail{flex:1;margin:12px}.iw-split--drawer:not(.is-detail-open) .iw-split-detail,.iw-split--drawer.is-detail-open .iw-rail{display:none}.iw-split--drawer.is-detail-open .iw-split-detail{flex:auto;min-height:0;display:flex}.iw-split--drawer.is-detail-open .iw-main{flex:1;padding-top:0;display:flex}.iw-split--drawer.is-detail-open .iw-drawer-bar{margin:0 calc(var(--iw-pad-main-x) * -1) 14px;display:flex}.iw-grid-2,.iw-grid-3,.iw-grid-4,.iw-grid-asymmetric,.iw-grid-auto{grid-template-columns:minmax(0,1fr)}.iw-masonry{columns:2 140px;column-gap:10px}.iw-masonry>*{margin-bottom:10px}.iw-inspector{width:100%;max-height:85dvh;z-index:var(--iw-z-inspector-sheet);opacity:1;pointer-events:none;transition:transform var(--iw-dur-slow) var(--iw-ease);border-radius:22px 22px 0 0;margin:0;position:fixed;bottom:0;left:0;right:0;transform:translateY(105%)}.iw-inspector.is-open{pointer-events:auto;border-color:var(--iw-border-hover);width:100%;margin:0;transform:translateY(0)}.iw-inspector .iw-sheet-handle,.iw-dialog .iw-sheet-handle{display:block}.iw-dialog-positioner{align-items:flex-end;padding:0}.iw-dialog,.iw-dialog--lg,.iw-dialog--sm{border-bottom:0;border-radius:22px 22px 0 0;width:100%;max-height:92dvh}.iw-dialog-head{padding:14px 16px 10px}.iw-dialog-desc{padding:0 16px 10px}.iw-dialog-body{padding:4px 16px 16px}.iw-dialog-foot{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}.iw-bulk-bar{bottom:calc(var(--iw-mobile-nav-h) + 12px);padding:8px 10px}.iw-toast-stack{left:12px;right:12px;bottom:calc(var(--iw-mobile-nav-h) + 12px);width:auto}.iw-field-row{flex-wrap:wrap;gap:10px}.iw-art-scrim{opacity:1;padding:20px 10px 9px}}@media (width<=440px){.iw-topbar{gap:6px;padding:0 8px 0 10px}.iw-brand{gap:6px;font-size:13.5px}.iw-brand-mark{width:26px;height:26px}.iw-topbar .iw-icon-btn{width:32px;height:32px}.iw-topbar .iw-mood-btn{height:32px;padding:0 8px}.iw-topbar .iw-btn--sm{gap:4px;height:32px;padding:0 8px}}}@layer utilities{.pointer-events-auto{pointer-events:auto}.pointer-events-none{pointer-events:none}.collapse{visibility:collapse}.invisible{visibility:hidden}.visible{visibility:visible}.absolute{position:absolute}.fixed{position:fixed}.relative{position:relative}.static{position:static}.sticky{position:sticky}.inset-0{inset:0}.inset-x-0{inset-inline:0}.inset-y-0{inset-block:0}.top-1\\/2{top:50%}.top-2{top:calc(var(--spacing) * 2)}.top-50{top:calc(var(--spacing) * 50)}.right-2{right:calc(var(--spacing) * 2)}.right-2\\.5{right:calc(var(--spacing) * 2.5)}.right-3{right:calc(var(--spacing) * 3)}.bottom-2\\.5{bottom:calc(var(--spacing) * 2.5)}.left-0{left:0}.left-2{left:calc(var(--spacing) * 2)}.left-3{left:calc(var(--spacing) * 3)}.z-10{z-index:10}.z-20{z-index:20}.col-span-2{grid-column:span 2/span 2}.container{width:100%}@media (width>=40rem){.container{max-width:40rem}}@media (width>=48rem){.container{max-width:48rem}}@media (width>=64rem){.container{max-width:64rem}}@media (width>=80rem){.container{max-width:80rem}}@media (width>=96rem){.container{max-width:96rem}}.m-0{margin:0}.m-2{margin:calc(var(--spacing) * 2)}.mx-4{margin-inline:calc(var(--spacing) * 4)}.-mt-1\\.5{margin-top:calc(var(--spacing) * -1.5)}.mt-0\\.5{margin-top:calc(var(--spacing) * .5)}.mt-1{margin-top:var(--spacing)}.mt-1\\.5{margin-top:calc(var(--spacing) * 1.5)}.mt-2{margin-top:calc(var(--spacing) * 2)}.mt-3{margin-top:calc(var(--spacing) * 3)}.mt-auto{margin-top:auto}.mb-0{margin-bottom:0}.ml-auto{margin-left:auto}.line-clamp-2{-webkit-line-clamp:2;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.line-clamp-3{-webkit-line-clamp:3;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.block{display:block}.contents{display:contents}.flex{display:flex}.grid{display:grid}.hidden{display:none}.inline{display:inline}.inline-block{display:inline-block}.inline-flex{display:inline-flex}.inline-grid{display:inline-grid}.table{display:table}.aspect-\\[3\\/4\\]{aspect-ratio:3/4}.h-1{height:var(--spacing)}.h-2{height:calc(var(--spacing) * 2)}.h-4{height:calc(var(--spacing) * 4)}.h-5{height:calc(var(--spacing) * 5)}.h-6{height:calc(var(--spacing) * 6)}.h-7{height:calc(var(--spacing) * 7)}.h-8{height:calc(var(--spacing) * 8)}.h-9{height:calc(var(--spacing) * 9)}.h-10{height:calc(var(--spacing) * 10)}.h-11{height:calc(var(--spacing) * 11)}.h-36{height:calc(var(--spacing) * 36)}.h-40{height:calc(var(--spacing) * 40)}.h-64{height:calc(var(--spacing) * 64)}.h-\\[26px\\]{height:26px}.h-\\[100dvh\\]{height:100dvh}.h-full{height:100%}.max-h-\\[82dvh\\]{max-height:82dvh}.max-h-\\[180px\\]{max-height:180px}.max-h-\\[190px\\]{max-height:190px}.max-h-\\[240px\\]{max-height:240px}.max-h-\\[260px\\]{max-height:260px}.max-h-\\[290px\\]{max-height:290px}.max-h-\\[360px\\]{max-height:360px}.max-h-\\[380px\\]{max-height:380px}.max-h-full{max-height:100%}.\\!min-h-\\[62px\\]{min-height:62px!important}.\\!min-h-\\[68px\\]{min-height:68px!important}.\\!min-h-\\[120px\\]{min-height:120px!important}.\\!min-h-\\[140px\\]{min-height:140px!important}.\\!min-h-\\[190px\\]{min-height:190px!important}.min-h-0{min-height:0}.min-h-\\[32px\\]{min-height:32px}.min-h-\\[36px\\]{min-height:36px}.min-h-\\[48px\\]{min-height:48px}.min-h-\\[92px\\]{min-height:92px}.min-h-\\[200px\\]{min-height:200px}.min-h-\\[var\\(--iw-ctrl-h\\)\\]{min-height:var(--iw-ctrl-h)}.min-h-\\[var\\(--iw-ctrl-h-sm\\)\\]{min-height:var(--iw-ctrl-h-sm)}.w-1\\/3{width:33.3333%}.w-2{width:calc(var(--spacing) * 2)}.w-2\\.5{width:calc(var(--spacing) * 2.5)}.w-2\\/3{width:66.6667%}.w-3\\/5{width:60%}.w-4{width:calc(var(--spacing) * 4)}.w-4\\/5{width:80%}.w-5{width:calc(var(--spacing) * 5)}.w-6{width:calc(var(--spacing) * 6)}.w-7{width:calc(var(--spacing) * 7)}.w-8{width:calc(var(--spacing) * 8)}.w-9{width:calc(var(--spacing) * 9)}.w-10{width:calc(var(--spacing) * 10)}.w-11{width:calc(var(--spacing) * 11)}.w-24{width:calc(var(--spacing) * 24)}.w-64{width:calc(var(--spacing) * 64)}.w-\\[26px\\]{width:26px}.w-\\[30\\%\\]{width:30%}.w-\\[64px\\]{width:64px}.w-\\[68px\\]{width:68px}.w-\\[88px\\]{width:88px}.w-\\[144px\\]{width:144px}.w-\\[148px\\]{width:148px}.w-\\[152px\\]{width:152px}.w-\\[156px\\]{width:156px}.w-\\[164px\\]{width:164px}.w-\\[360px\\]{width:360px}.w-fit{width:fit-content}.w-full{width:100%}.max-w-\\[30\\%\\]{max-width:30%}.max-w-\\[120px\\]{max-width:120px}.max-w-\\[220px\\]{max-width:220px}.max-w-\\[260px\\]{max-width:260px}.max-w-\\[340px\\]{max-width:340px}.max-w-\\[420px\\]{max-width:420px}.max-w-\\[min\\(86vw\\,1080px\\)\\]{max-width:min(86vw,1080px)}.max-w-full{max-width:100%}.min-w-0{min-width:0}.min-w-\\[24px\\]{min-width:24px}.min-w-\\[40px\\]{min-width:40px}.min-w-\\[110px\\]{min-width:110px}.min-w-\\[120px\\]{min-width:120px}.min-w-\\[124px\\]{min-width:124px}.min-w-\\[126px\\]{min-width:126px}.min-w-\\[130px\\]{min-width:130px}.min-w-\\[144px\\]{min-width:144px}.min-w-\\[150px\\]{min-width:150px}.min-w-\\[152px\\]{min-width:152px}.min-w-\\[160px\\]{min-width:160px}.min-w-\\[180px\\]{min-width:180px}.min-w-\\[200px\\]{min-width:200px}.min-w-\\[260px\\]{min-width:260px}.flex-1{flex:1}.flex-auto{flex:auto}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.basis-\\[200px\\]{flex-basis:200px}.basis-\\[220px\\]{flex-basis:220px}.basis-full{flex-basis:100%}.origin-center{transform-origin:50%}.-translate-y-1\\/2{--tw-translate-y:calc(calc(1 / 2 * 100%) * -1);translate:var(--tw-translate-x) var(--tw-translate-y)}.transform{transform:var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, )}.animate-pulse{animation:var(--animate-pulse)}.animate-spin{animation:var(--animate-spin)}.cursor-col-resize{cursor:col-resize}.cursor-crosshair{cursor:crosshair}.cursor-grab{cursor:grab}.cursor-grabbing{cursor:grabbing}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.cursor-zoom-in{cursor:zoom-in}.touch-none{touch-action:none}.resize{resize:both}.list-none{list-style-type:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-\\[minmax\\(68px\\,0\\.75fr\\)_minmax\\(140px\\,2fr\\)_minmax\\(90px\\,1fr\\)_minmax\\(110px\\,1\\.2fr\\)\\]{grid-template-columns:minmax(68px,.75fr) minmax(140px,2fr) minmax(90px,1fr) minmax(110px,1.2fr)}.grid-cols-\\[repeat\\(auto-fill\\,minmax\\(144px\\,1fr\\)\\)\\]{grid-template-columns:repeat(auto-fill,minmax(144px,1fr))}.grid-cols-\\[repeat\\(auto-fill\\,minmax\\(180px\\,1fr\\)\\)\\]{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.\\!flex-row{flex-direction:row!important}.flex-col{flex-direction:column}.flex-row{flex-direction:row}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.items-center{align-items:center}.items-end{align-items:flex-end}.items-start{align-items:flex-start}.items-stretch{align-items:stretch}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}.\\!gap-3{gap:calc(var(--spacing) * 3)!important}.gap-0\\.5{gap:calc(var(--spacing) * .5)}.gap-1{gap:var(--spacing)}.gap-1\\.5{gap:calc(var(--spacing) * 1.5)}.gap-2{gap:calc(var(--spacing) * 2)}.gap-2\\.5{gap:calc(var(--spacing) * 2.5)}.gap-3{gap:calc(var(--spacing) * 3)}.gap-3\\.5{gap:calc(var(--spacing) * 3.5)}.gap-4{gap:calc(var(--spacing) * 4)}.gap-5{gap:calc(var(--spacing) * 5)}:where(.divide-y>:not(:last-child)){--tw-divide-y-reverse:0;border-bottom-style:var(--tw-border-style);border-top-style:var(--tw-border-style);border-top-width:calc(1px * var(--tw-divide-y-reverse));border-bottom-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)))}:where(.divide-\\[var\\(--iw-hairline\\)\\]>:not(:last-child)){border-color:var(--iw-hairline)}.self-start{align-self:flex-start}.truncate{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.rounded-\\[4px\\]{border-radius:4px}.rounded-\\[6px\\]{border-radius:6px}.rounded-\\[8px\\]{border-radius:8px}.rounded-\\[9px\\]{border-radius:9px}.rounded-\\[10px\\]{border-radius:10px}.rounded-\\[11px\\]{border-radius:11px}.rounded-\\[12px\\]{border-radius:12px}.rounded-\\[13px\\]{border-radius:13px}.rounded-\\[14px\\]{border-radius:14px}.rounded-\\[var\\(--iw-r-art\\)\\]{border-radius:var(--iw-r-art)}.rounded-\\[var\\(--iw-r-card\\)\\]{border-radius:var(--iw-r-card)}.rounded-\\[var\\(--iw-r-control\\)\\]{border-radius:var(--iw-r-control)}.rounded-full{border-radius:2147483647px}.rounded-lg{border-radius:var(--radius-lg)}.rounded-xl{border-radius:var(--radius-xl)}.rounded-r-\\[10px\\]{border-top-right-radius:10px;border-bottom-right-radius:10px}.border{border-style:var(--tw-border-style);border-width:1px}.border-0{border-style:var(--tw-border-style);border-width:0}.border-\\[1\\.5px\\]{border-style:var(--tw-border-style);border-width:1.5px}.border-t{border-top-style:var(--tw-border-style);border-top-width:1px}.border-b{border-bottom-style:var(--tw-border-style);border-bottom-width:1px}.border-l{border-left-style:var(--tw-border-style);border-left-width:1px}.border-l-\\[2\\.5px\\]{border-left-style:var(--tw-border-style);border-left-width:2.5px}.border-l-\\[3px\\]{border-left-style:var(--tw-border-style);border-left-width:3px}.border-dashed{--tw-border-style:dashed;border-style:dashed}.\\!border-transparent{border-color:#0000!important}.border-\\[var\\(--iw-accent\\)\\],.border-\\[var\\(--iw-accent\\)\\]\\/25{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-accent\\)\\]\\/25{border-color:color-mix(in oklab, var(--iw-accent) 25%, transparent)}}.border-\\[var\\(--iw-accent\\)\\]\\/35{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-accent\\)\\]\\/35{border-color:color-mix(in oklab, var(--iw-accent) 35%, transparent)}}.border-\\[var\\(--iw-accent\\)\\]\\/45{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-accent\\)\\]\\/45{border-color:color-mix(in oklab, var(--iw-accent) 45%, transparent)}}.border-\\[var\\(--iw-accent\\)\\]\\/50{border-color:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-accent\\)\\]\\/50{border-color:color-mix(in oklab, var(--iw-accent) 50%, transparent)}}.border-\\[var\\(--iw-border-hover\\)\\]{border-color:var(--iw-border-hover)}.border-\\[var\\(--iw-border-soft\\)\\]{border-color:var(--iw-border-soft)}.border-\\[var\\(--iw-error\\)\\]\\/30{border-color:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-error\\)\\]\\/30{border-color:color-mix(in oklab, var(--iw-error) 30%, transparent)}}.border-\\[var\\(--iw-error\\)\\]\\/35{border-color:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-error\\)\\]\\/35{border-color:color-mix(in oklab, var(--iw-error) 35%, transparent)}}.border-\\[var\\(--iw-hairline\\)\\]{border-color:var(--iw-hairline)}.border-\\[var\\(--iw-text-muted\\)\\]{border-color:var(--iw-text-muted)}.border-\\[var\\(--iw-warning\\)\\]\\/35{border-color:var(--iw-warning)}@supports (color:color-mix(in lab, red, red)){.border-\\[var\\(--iw-warning\\)\\]\\/35{border-color:color-mix(in oklab, var(--iw-warning) 35%, transparent)}}.border-transparent{border-color:#0000}.border-white\\/10{border-color:#ffffff1a}@supports (color:color-mix(in lab, red, red)){.border-white\\/10{border-color:color-mix(in oklab, var(--color-white) 10%, transparent)}}.border-white\\/15{border-color:#ffffff26}@supports (color:color-mix(in lab, red, red)){.border-white\\/15{border-color:color-mix(in oklab, var(--color-white) 15%, transparent)}}.border-white\\/20{border-color:#fff3}@supports (color:color-mix(in lab, red, red)){.border-white\\/20{border-color:color-mix(in oklab, var(--color-white) 20%, transparent)}}.border-white\\/25{border-color:#ffffff40}@supports (color:color-mix(in lab, red, red)){.border-white\\/25{border-color:color-mix(in oklab, var(--color-white) 25%, transparent)}}.border-white\\/30{border-color:#ffffff4d}@supports (color:color-mix(in lab, red, red)){.border-white\\/30{border-color:color-mix(in oklab, var(--color-white) 30%, transparent)}}.border-l-\\[var\\(--iw-accent\\)\\]{border-left-color:var(--iw-accent)}.\\!bg-\\[rgba\\(8\\,9\\,14\\,0\\.88\\)\\]{background-color:#08090ee0!important}.\\!bg-\\[rgba\\(182\\,46\\,42\\,0\\.86\\)\\]{background-color:#b62e2adb!important}.\\!bg-\\[var\\(--iw-accent\\)\\]{background-color:var(--iw-accent)!important}.\\!bg-white\\/12{background-color:#ffffff1f!important}@supports (color:color-mix(in lab, red, red)){.\\!bg-white\\/12{background-color:color-mix(in oklab, var(--color-white) 12%, transparent)!important}}.bg-\\[rgba\\(10\\,11\\,16\\,0\\.94\\)\\]{background-color:#0a0b10f0}.bg-\\[rgba\\(14\\,14\\,20\\,0\\.56\\)\\]{background-color:#0e0e148f}.bg-\\[rgba\\(14\\,14\\,20\\,0\\.68\\)\\]{background-color:#0e0e14ad}.bg-\\[rgba\\(14\\,14\\,20\\,0\\.76\\)\\]{background-color:#0e0e14c2}.bg-\\[rgba\\(18\\,12\\,14\\,0\\.68\\)\\]{background-color:#120c0ead}.bg-\\[rgba\\(18\\,18\\,24\\,0\\.72\\)\\]{background-color:#121218b8}.bg-\\[var\\(--iw-accent\\)\\]{background-color:var(--iw-accent)}.bg-\\[var\\(--iw-accent-soft\\)\\]{background-color:var(--iw-accent-soft)}.bg-\\[var\\(--iw-border-hover\\)\\]{background-color:var(--iw-border-hover)}.bg-\\[var\\(--iw-error-soft\\)\\]{background-color:var(--iw-error-soft)}.bg-\\[var\\(--iw-hover\\)\\]{background-color:var(--iw-hover)}.bg-\\[var\\(--iw-nav-active-bg\\)\\]{background-color:var(--iw-nav-active-bg)}.bg-\\[var\\(--iw-raised\\)\\]{background-color:var(--iw-raised)}.bg-\\[var\\(--iw-success\\)\\]{background-color:var(--iw-success)}.bg-\\[var\\(--iw-success-soft\\)\\]{background-color:var(--iw-success-soft)}.bg-\\[var\\(--iw-sunken\\)\\]{background-color:var(--iw-sunken)}.bg-\\[var\\(--iw-surface\\)\\]{background-color:var(--iw-surface)}.bg-\\[var\\(--iw-warning\\)\\]{background-color:var(--iw-warning)}.bg-\\[var\\(--iw-warning-soft\\)\\]{background-color:var(--iw-warning-soft)}.bg-iw-accent{background-color:var(--color-iw-accent)}.bg-iw-error{background-color:var(--color-iw-error)}.bg-iw-success{background-color:var(--color-iw-success)}.bg-iw-sunken{background-color:var(--color-iw-sunken)}.bg-transparent{background-color:#0000}.bg-white\\/5{background-color:#ffffff0d}@supports (color:color-mix(in lab, red, red)){.bg-white\\/5{background-color:color-mix(in oklab, var(--color-white) 5%, transparent)}}.bg-white\\/8{background-color:#ffffff14}@supports (color:color-mix(in lab, red, red)){.bg-white\\/8{background-color:color-mix(in oklab, var(--color-white) 8%, transparent)}}.bg-white\\/20{background-color:#fff3}@supports (color:color-mix(in lab, red, red)){.bg-white\\/20{background-color:color-mix(in oklab, var(--color-white) 20%, transparent)}}.object-contain{object-fit:contain}.object-cover{object-fit:cover}.\\!p-0{padding:0!important}.\\!p-3{padding:calc(var(--spacing) * 3)!important}.\\!p-3\\.5{padding:calc(var(--spacing) * 3.5)!important}.\\!p-4{padding:calc(var(--spacing) * 4)!important}.p-0{padding:0}.p-1{padding:var(--spacing)}.p-1\\.5{padding:calc(var(--spacing) * 1.5)}.p-2{padding:calc(var(--spacing) * 2)}.p-2\\.5{padding:calc(var(--spacing) * 2.5)}.p-3{padding:calc(var(--spacing) * 3)}.p-3\\.5{padding:calc(var(--spacing) * 3.5)}.p-4{padding:calc(var(--spacing) * 4)}.p-5{padding:calc(var(--spacing) * 5)}.p-6{padding:calc(var(--spacing) * 6)}.p-8{padding:calc(var(--spacing) * 8)}.px-1\\.5{padding-inline:calc(var(--spacing) * 1.5)}.px-2{padding-inline:calc(var(--spacing) * 2)}.px-2\\.5{padding-inline:calc(var(--spacing) * 2.5)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-3\\.5{padding-inline:calc(var(--spacing) * 3.5)}.px-4{padding-inline:calc(var(--spacing) * 4)}.py-1{padding-block:var(--spacing)}.py-1\\.5{padding-block:calc(var(--spacing) * 1.5)}.py-2{padding-block:calc(var(--spacing) * 2)}.py-2\\.5{padding-block:calc(var(--spacing) * 2.5)}.py-3{padding-block:calc(var(--spacing) * 3)}.py-3\\.5{padding-block:calc(var(--spacing) * 3.5)}.py-4{padding-block:calc(var(--spacing) * 4)}.py-5{padding-block:calc(var(--spacing) * 5)}.py-6{padding-block:calc(var(--spacing) * 6)}.pt-0\\.5{padding-top:calc(var(--spacing) * .5)}.pt-1{padding-top:var(--spacing)}.pt-2{padding-top:calc(var(--spacing) * 2)}.pt-2\\.5{padding-top:calc(var(--spacing) * 2.5)}.\\!pr-1\\.5{padding-right:calc(var(--spacing) * 1.5)!important}.pr-4{padding-right:calc(var(--spacing) * 4)}.pb-1{padding-bottom:var(--spacing)}.text-center{text-align:center}.text-left{text-align:left}.text-right{text-align:right}.text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}.text-xs{font-size:var(--text-xs);line-height:var(--tw-leading,var(--text-xs--line-height))}.text-\\[11\\.5px\\]{font-size:11.5px}.text-\\[11px\\]{font-size:11px}.text-\\[12\\.5px\\]{font-size:12.5px}.text-\\[12px\\]{font-size:12px}.text-\\[13\\.5px\\]{font-size:13.5px}.text-\\[13px\\]{font-size:13px}.text-\\[14px\\]{font-size:14px}.text-\\[15px\\]{font-size:15px}.leading-4{--tw-leading:calc(var(--spacing) * 4);line-height:calc(var(--spacing) * 4)}.leading-relaxed{--tw-leading:var(--leading-relaxed);line-height:var(--leading-relaxed)}.leading-snug{--tw-leading:var(--leading-snug);line-height:var(--leading-snug)}.leading-tight{--tw-leading:var(--leading-tight);line-height:var(--leading-tight)}.font-medium{--tw-font-weight:var(--font-weight-medium);font-weight:var(--font-weight-medium)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.\\[overflow-wrap\\:anywhere\\]{overflow-wrap:anywhere}.break-words{overflow-wrap:break-word}.wrap-anywhere{overflow-wrap:anywhere}.whitespace-nowrap{white-space:nowrap}.whitespace-pre{white-space:pre}.whitespace-pre-wrap{white-space:pre-wrap}.\\!text-\\[\\#f4f2ec\\]{color:#f4f2ec!important}.\\!text-\\[\\#fff6f5\\]{color:#fff6f5!important}.\\!text-\\[var\\(--iw-on-accent\\)\\]{color:var(--iw-on-accent)!important}.text-\\[\\#f5f3ee\\]{color:#f5f3ee}.text-\\[\\#f6f4ee\\]{color:#f6f4ee}.text-\\[\\#f7ecea\\]{color:#f7ecea}.text-\\[\\#ff9b92\\]{color:#ff9b92}.text-\\[var\\(--iw-accent\\)\\]{color:var(--iw-accent)}.text-\\[var\\(--iw-accent-text\\)\\]{color:var(--iw-accent-text)}.text-\\[var\\(--iw-error\\)\\]{color:var(--iw-error)}.text-\\[var\\(--iw-on-accent\\)\\]{color:var(--iw-on-accent)}.text-\\[var\\(--iw-success\\)\\]{color:var(--iw-success)}.text-\\[var\\(--iw-text\\)\\]{color:var(--iw-text)}.text-\\[var\\(--iw-text-muted\\)\\]{color:var(--iw-text-muted)}.text-\\[var\\(--iw-text-secondary\\)\\]{color:var(--iw-text-secondary)}.text-\\[var\\(--iw-warning\\)\\]{color:var(--iw-warning)}.text-inherit{color:inherit}.text-iw-text{color:var(--color-iw-text)}.text-iw-text-muted{color:var(--color-iw-text-muted)}.text-transparent{color:#0000}.text-white{color:var(--color-white)}.text-white\\/75{color:#ffffffbf}@supports (color:color-mix(in lab, red, red)){.text-white\\/75{color:color-mix(in oklab, var(--color-white) 75%, transparent)}}.lowercase{text-transform:lowercase}.no-underline{text-decoration-line:none}.underline{text-decoration-line:underline}.opacity-0{opacity:0}.opacity-55{opacity:.55}.opacity-60{opacity:.6}.opacity-65{opacity:.65}.opacity-80{opacity:.8}.opacity-90{opacity:.9}.opacity-100{opacity:1}.shadow{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px var(--tw-shadow-color,#00000040);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-\\[var\\(--iw-shadow-control\\)\\]{--tw-shadow:var(--iw-shadow-control);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 var(--tw-shadow-color,#0000000d);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-2{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-\\[var\\(--iw-accent\\)\\]{--tw-ring-color:var(--iw-accent)}.outline{outline-style:var(--tw-outline-style);outline-width:1px}.blur{--tw-blur:blur(8px);filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.filter{filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.\\!backdrop-blur-xl{--tw-backdrop-blur:blur(var(--blur-xl))!important;-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )!important;backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )!important}.backdrop-blur-md{--tw-backdrop-blur:blur(var(--blur-md));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.backdrop-blur-xs{--tw-backdrop-blur:blur(var(--blur-xs));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.transition{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to,opacity,box-shadow,transform,translate,scale,rotate,filter,-webkit-backdrop-filter,backdrop-filter,display,content-visibility,overlay,pointer-events;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-all{transition-property:all;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-colors{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-opacity{transition-property:opacity;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-transform{transition-property:transform,translate,scale,rotate;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.duration-150{--tw-duration:.15s;transition-duration:.15s}.duration-200{--tw-duration:.2s;transition-duration:.2s}.outline-none{--tw-outline-style:none;outline-style:none}.select-all{-webkit-user-select:all;user-select:all}.select-none{-webkit-user-select:none;user-select:none}:is(:where(.group):focus-within .group-focus-within\\:opacity-100){opacity:1}@media (hover:hover){:is(:where(.group):hover .group-hover\\:opacity-100){opacity:1}}.first\\:pt-1:first-child{padding-top:var(--spacing)}.last\\:pb-0:last-child{padding-bottom:0}@media (hover:hover){.hover\\:border-\\[var\\(--iw-accent\\)\\]:hover{border-color:var(--iw-accent)}.hover\\:border-\\[var\\(--iw-border-hover\\)\\]:hover{border-color:var(--iw-border-hover)}.hover\\:bg-\\[rgba\\(14\\,14\\,20\\,0\\.82\\)\\]:hover{background-color:#0e0e14d1}.hover\\:bg-\\[rgba\\(34\\,34\\,46\\,0\\.92\\)\\]:hover{background-color:#22222eeb}.hover\\:bg-\\[var\\(--iw-hover\\)\\]:hover{background-color:var(--iw-hover)}.hover\\:bg-\\[var\\(--iw-raised\\)\\]:hover{background-color:var(--iw-raised)}.hover\\:bg-\\[var\\(--iw-surface\\)\\]:hover{background-color:var(--iw-surface)}.hover\\:bg-white\\/16:hover{background-color:#ffffff29}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-white\\/16:hover{background-color:color-mix(in oklab, var(--color-white) 16%, transparent)}}.hover\\:text-\\[var\\(--iw-text\\)\\]:hover{color:var(--iw-text)}.hover\\:underline:hover{text-decoration-line:underline}}@media not all and (width>=820px){.max-\\[820px\\]\\:hidden{display:none}.max-\\[820px\\]\\:grid-cols-\\[62px_minmax\\(0\\,1fr\\)_auto\\]{grid-template-columns:62px minmax(0,1fr) auto}.max-\\[820px\\]\\:gap-2{gap:calc(var(--spacing) * 2)}}@media not all and (width>=48rem){.max-md\\:hidden{display:none}.max-md\\:h-9{height:calc(var(--spacing) * 9)}.max-md\\:w-9{width:calc(var(--spacing) * 9)}.max-md\\:w-full{width:100%}.max-md\\:flex-1{flex:1}.max-md\\:basis-\\[calc\\(50\\%-5px\\)\\]{flex-basis:calc(50% - 5px)}.max-md\\:basis-full{flex-basis:100%}.max-md\\:justify-between{justify-content:space-between}.max-md\\:opacity-100{opacity:1}}@media not all and (width>=40rem){.max-sm\\:col-span-2{grid-column:span 2/span 2}.max-sm\\:block{display:block}.max-sm\\:grid{display:grid}.max-sm\\:hidden{display:none}.max-sm\\:max-w-\\[220px\\]{max-width:220px}.max-sm\\:grid-cols-\\[auto_minmax\\(0\\,1fr\\)\\]{grid-template-columns:auto minmax(0,1fr)}.max-sm\\:items-start{align-items:flex-start}.max-sm\\:border-b-0{border-bottom-style:var(--tw-border-style);border-bottom-width:0}.max-sm\\:pt-0{padding-top:0}.max-sm\\:pl-0{padding-left:0}}@media (width>=821px){.min-\\[821px\\]\\:hidden{display:none}}@media (width>=40rem){.sm\\:flex{display:flex}.sm\\:hidden{display:none}.sm\\:inline{display:inline}.sm\\:inline-flex{display:inline-flex}.sm\\:table-cell{display:table-cell}.sm\\:max-w-\\[50\\%\\]{max-width:50%}.sm\\:\\[flex\\:var\\(--panel-ratio\\)_1_0px\\]{flex:var(--panel-ratio) 1 0px}.sm\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.sm\\:grid-cols-\\[152px_minmax\\(0\\,1fr\\)\\]{grid-template-columns:152px minmax(0,1fr)}.sm\\:flex-row{flex-direction:row}}@media (width>=48rem){.md\\:flex{display:flex}.md\\:inline-flex{display:inline-flex}.md\\:table-cell{display:table-cell}.md\\:max-w-none{max-width:none}.md\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\\:grid-cols-\\[32px_minmax\\(0\\,1fr\\)_216px\\]{grid-template-columns:32px minmax(0,1fr) 216px}.md\\:grid-cols-\\[196px_minmax\\(0\\,1fr\\)\\]{grid-template-columns:196px minmax(0,1fr)}}@media (width>=64rem){.lg\\:flex{display:flex}.lg\\:hidden{display:none}.lg\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\\:grid-cols-\\[312px_minmax\\(0\\,1fr\\)\\]{grid-template-columns:312px minmax(0,1fr)}.lg\\:grid-cols-\\[minmax\\(0\\,1fr\\)_276px\\]{grid-template-columns:minmax(0,1fr) 276px}}}@font-face{font-family:Geist;src:url(__TAVERN_CANVAS_ASSET_URL__geist_variable.woff2__)format(\"woff2\");font-weight:100 900;font-style:normal;font-display:swap}:host{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;z-index:var(--iw-z-host);pointer-events:none;--iw-font-sans:\"Geist\", \"PingFang SC\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", \"Microsoft YaHei\", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;--iw-font-mono:\"Geist Mono\", \"JetBrains Mono\", \"SFMono-Regular\", ui-monospace, Menlo, Consolas, monospace;--iw-fs-xs:11.5px;--iw-fs-sm:12.5px;--iw-fs-base:14px;--iw-fs-md:15.5px;--iw-fs-lg:18px;--iw-fs-xl:22px;--iw-fs-2xl:26px;--iw-lh-tight:1.25;--iw-lh-base:1.6;--iw-ease:cubic-bezier(.22, 1, .36, 1);--iw-dur-fast:.15s;--iw-dur:.22s;--iw-dur-slow:.32s;--iw-r-window:24px;--iw-r-dialog:22px;--iw-r-panel:18px;--iw-r-card:16px;--iw-r-art:14px;--iw-r-control:10px;--iw-r-badge:7px;--iw-r-pill:999px;--iw-ctrl-h:38px;--iw-ctrl-h-sm:32px;--iw-ctrl-h-xs:28px;--iw-pad-main-y:28px;--iw-pad-main-x:32px;--iw-pad-card-y:22px;--iw-pad-card-x:24px;--iw-gap-section:22px;--iw-gap-grid:18px;--iw-topbar-h:56px;--iw-rail-w:256px;--iw-mobile-nav-h:58px;--iw-z-shell-sticky:20;--iw-z-inspector-sheet:60;--iw-z-bulk-bar:80;--iw-z-overlay:120;--iw-z-popover:160;--iw-z-lightbox:180;--iw-z-toast:220;--iw-z-host:2147480000;--iw-stage-bg:#0c0c10;--iw-canvas:#121216;--iw-window-bg:#141419e0;--iw-surface:#1a1a20;--iw-raised:#24242d;--iw-sunken:#141419;--iw-hover:#fffcf40e;--iw-glass-bg:#1a1a21d1;--iw-glass-strong:#16161cf0;--iw-text:#f5f3ee;--iw-text-secondary:#cdc8be;--iw-text-muted:#9e9990;--iw-accent-base:#e2a94b;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#ebb762;--iw-on-accent:#19140c;--iw-accent-text:#ecc06e;--iw-success:#52c991;--iw-warning:#e5b254;--iw-error:#f27c72;--iw-accent-soft:var(--iw-accent);background:0 0;position:fixed;inset:0}@supports (color:color-mix(in lab, red, red)){:host{--iw-accent-soft:color-mix(in srgb, var(--iw-accent) 14%, transparent)}}:host{--iw-accent-soft-hover:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-accent-soft-hover:color-mix(in srgb, var(--iw-accent) 21%, transparent)}}:host{--iw-accent-ring:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-accent-ring:color-mix(in srgb, var(--iw-accent) 26%, transparent)}}:host{--iw-ambient-glow:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-ambient-glow:color-mix(in srgb, var(--iw-accent) 11%, transparent)}}:host{--iw-nav-active-bg:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-nav-active-bg:color-mix(in srgb, var(--iw-accent) 13%, var(--iw-raised))}}:host{--iw-success-soft:var(--iw-success)}@supports (color:color-mix(in lab, red, red)){:host{--iw-success-soft:color-mix(in srgb, var(--iw-success) 14%, transparent)}}:host{--iw-warning-soft:var(--iw-warning)}@supports (color:color-mix(in lab, red, red)){:host{--iw-warning-soft:color-mix(in srgb, var(--iw-warning) 15%, transparent)}}:host{--iw-error-soft:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){:host{--iw-error-soft:color-mix(in srgb, var(--iw-error) 15%, transparent)}}:host{--iw-hairline:#fffcf511;--iw-border-soft:#fffcf516;--iw-border-hover:#fffcf529;--iw-specular:#fff1;--iw-media-scrim:#0c0c10ad;--iw-media-ink:#f6f4ef;--iw-shadow-window:0 28px 80px #0000008f, 0 6px 20px #00000057, inset 0 1px 0 var(--iw-specular);--iw-shadow-card:0 8px 28px #0000003d, inset 0 1px 0 var(--iw-specular);--iw-shadow-card-hover:0 12px 34px #00000052, inset 0 1px 0 #ffffff17;--iw-shadow-float:0 18px 48px #00000075, 0 4px 12px #00000047, inset 0 1px 0 var(--iw-specular);--iw-shadow-control:0 1px 2px #00000047, inset 0 1px 0 #ffffff0d;--iw-shadow-accent:0 4px 16px var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host{--iw-shadow-accent:0 4px 16px color-mix(in srgb, var(--iw-accent) 28%, transparent)}}:host{--iw-syn-weight-hi:#f0be67;--iw-syn-weight-hi-bg:#e2a94b24;--iw-syn-weight-lo:#98b4e6;--iw-syn-weight-lo-bg:#98b4e61f;--iw-syn-lora:#66d1a4;--iw-syn-lora-bg:#52c99124;--iw-syn-var:#bfa4fa;--iw-syn-var-bg:#bfa4fa24;--iw-syn-zh:#f59b8b;--iw-syn-punct:#9e9990;--iw-syn-json-key:#94b5f8;--iw-syn-json-str:#78d6a8;--iw-syn-json-num:#f0be67;--iw-syn-json-bool:#d1a5f8;--iw-syn-rx-group:#f0be67;--iw-syn-rx-class:#78d6a8;--iw-syn-rx-quant:#f59b8b;--iw-syn-rx-escape:#94b5f8;--iw-cat-general:#94b5f8;--iw-cat-character:#66d1a4;--iw-cat-copyright:#c8a2f8;--iw-cat-artist:#f28f85;--iw-cat-meta:#e8ba62;color:var(--iw-text);font-family:var(--iw-font-sans);font-size:var(--iw-fs-base);line-height:var(--iw-lh-base);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizelegibility}:host([data-color-mode=light]){--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;--iw-stage-bg:#ebe8e0;--iw-canvas:#f9f8f4;--iw-window-bg:#faf9f5eb;--iw-surface:#fff;--iw-raised:#f0ede6;--iw-sunken:#f3f1eb;--iw-hover:#1d1c1a0b;--iw-glass-bg:#ffffffdb;--iw-glass-strong:#fffffff5;--iw-text:#1d1c1a;--iw-text-secondary:#433f39;--iw-text-muted:#635e55;--iw-accent-base:#9c5612;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#83470d;--iw-on-accent:#fff;--iw-accent-text:#8a4a0c;--iw-success:#157048;--iw-warning:#8c5508;--iw-error:#bf332b;--iw-accent-soft:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-accent-soft:color-mix(in srgb, var(--iw-accent) 10%, transparent)}}:host([data-color-mode=light]){--iw-accent-soft-hover:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-accent-soft-hover:color-mix(in srgb, var(--iw-accent) 16%, transparent)}}:host([data-color-mode=light]){--iw-accent-ring:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-accent-ring:color-mix(in srgb, var(--iw-accent) 22%, transparent)}}:host([data-color-mode=light]){--iw-ambient-glow:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-ambient-glow:color-mix(in srgb, var(--iw-accent) 7%, transparent)}}:host([data-color-mode=light]){--iw-nav-active-bg:var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-nav-active-bg:color-mix(in srgb, var(--iw-accent) 10%, #fff)}}:host([data-color-mode=light]){--iw-success-soft:var(--iw-success)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-success-soft:color-mix(in srgb, var(--iw-success) 10%, transparent)}}:host([data-color-mode=light]){--iw-warning-soft:var(--iw-warning)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-warning-soft:color-mix(in srgb, var(--iw-warning) 11%, transparent)}}:host([data-color-mode=light]){--iw-error-soft:var(--iw-error)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-error-soft:color-mix(in srgb, var(--iw-error) 10%, transparent)}}:host([data-color-mode=light]){--iw-hairline:#1d1c1a11;--iw-border-soft:#1d1c1a16;--iw-border-hover:#1d1c1a29;--iw-specular:#ffffffe6;--iw-shadow-window:0 24px 68px #221c121f, 0 4px 16px #221c120f, inset 0 1px 0 var(--iw-specular);--iw-shadow-card:0 2px 14px #1c19140b, 0 1px 2px #1c191408;--iw-shadow-card-hover:0 8px 24px #1c191414, 0 1px 3px #1c19140a;--iw-shadow-float:0 16px 42px #1c191424, 0 3px 10px #1c19140f;--iw-shadow-control:0 1px 2px #1c19140f;--iw-shadow-accent:0 4px 14px var(--iw-accent)}@supports (color:color-mix(in lab, red, red)){:host([data-color-mode=light]){--iw-shadow-accent:0 4px 14px color-mix(in srgb, var(--iw-accent) 26%, transparent)}}:host([data-color-mode=light]){--iw-syn-weight-hi:#8a4a0c;--iw-syn-weight-hi-bg:#9c56121c;--iw-syn-weight-lo:#2e54a8;--iw-syn-weight-lo-bg:#2e54a81a;--iw-syn-lora:#136b46;--iw-syn-lora-bg:#136b461a;--iw-syn-var:#6638b5;--iw-syn-var-bg:#6638b51a;--iw-syn-zh:#b63228;--iw-syn-punct:#635e55;--iw-syn-json-key:#274da3;--iw-syn-json-str:#136b46;--iw-syn-json-num:#8a4a0c;--iw-syn-json-bool:#6d35a8;--iw-syn-rx-group:#8a4a0c;--iw-syn-rx-class:#136b46;--iw-syn-rx-quant:#b63228;--iw-syn-rx-escape:#274da3;--iw-cat-general:#2c55b0;--iw-cat-character:#157048;--iw-cat-copyright:#6e3ab0;--iw-cat-artist:#bd332b;--iw-cat-meta:#8c5508}:host([data-mood=mist]){--iw-stage-bg:#0a0c12;--iw-canvas:#101218;--iw-window-bg:#12151de0;--iw-surface:#171a23;--iw-raised:#212533;--iw-sunken:#12151d;--iw-hover:#ebf0ff0e;--iw-glass-bg:#171a24d6;--iw-glass-strong:#13161ff0;--iw-text:#f2f4fa;--iw-text-secondary:#c4cadb;--iw-text-muted:#949bb0;--iw-accent-base:#6e8efb;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#85a1fc;--iw-on-accent:#0c1020;--iw-accent-text:#8fa9ff;--iw-success:#4ec995;--iw-warning:#e5b454;--iw-error:#f27b7b;--iw-hairline:#e8eeff11;--iw-border-soft:#e8eeff16;--iw-border-hover:#e8eeff29}:host([data-color-mode=light][data-mood=mist]){--iw-stage-bg:#e4e9f2;--iw-canvas:#f6f8fb;--iw-window-bg:#f7f9fdeb;--iw-surface:#fff;--iw-raised:#eaeef5;--iw-sunken:#eef2f8;--iw-hover:#1519260b;--iw-glass-bg:#ffffffdb;--iw-glass-strong:#fffffff5;--iw-text:#151926;--iw-text-secondary:#384054;--iw-text-muted:#565e73;--iw-accent-base:#3656d6;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#2946be;--iw-on-accent:#fff;--iw-accent-text:#2d4bc2;--iw-success:#14704b;--iw-warning:#8a5607;--iw-error:#c23035;--iw-hairline:#15192611;--iw-border-soft:#15192616;--iw-border-hover:#15192629;--iw-shadow-window:0 24px 68px #121c341f, 0 4px 16px #121c340f, inset 0 1px 0 var(--iw-specular);--iw-shadow-card:0 2px 14px #121c340b, 0 1px 2px #121c3408}:host([data-mood=sage]){--iw-stage-bg:#0b0e0d;--iw-canvas:#111514;--iw-window-bg:#131816e0;--iw-surface:#181e1c;--iw-raised:#222a27;--iw-sunken:#131816;--iw-hover:#ebf8f20e;--iw-glass-bg:#181e1cd6;--iw-glass-strong:#141a18f0;--iw-text:#f0f4f2;--iw-text-secondary:#c1ceca;--iw-text-muted:#93a09a;--iw-accent-base:#58b895;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#6dc7a6;--iw-on-accent:#0d1713;--iw-accent-text:#73cca9;--iw-success:#58b895;--iw-warning:#dfb156;--iw-error:#ed7c72;--iw-hairline:#e8f6f011;--iw-border-soft:#e8f6f016;--iw-border-hover:#e8f6f029}:host([data-color-mode=light][data-mood=sage]){--iw-stage-bg:#e5ece8;--iw-canvas:#f6f8f6;--iw-window-bg:#f6f9f7eb;--iw-surface:#fff;--iw-raised:#eaefec;--iw-sunken:#eef3f0;--iw-hover:#171f1c0b;--iw-glass-bg:#ffffffdb;--iw-glass-strong:#fffffff5;--iw-text:#171f1c;--iw-text-secondary:#394741;--iw-text-muted:#56635d;--iw-accent-base:#1c7356;--iw-accent:var(--iw-accent-base);--iw-accent-hover:#155d45;--iw-on-accent:#fff;--iw-accent-text:#17634a;--iw-success:#1c7356;--iw-warning:#8a5607;--iw-error:#bd332b;--iw-hairline:#171f1c11;--iw-border-soft:#171f1c16;--iw-border-hover:#171f1c29;--iw-shadow-window:0 24px 68px #12241c1c, 0 4px 16px #12241c0d, inset 0 1px 0 var(--iw-specular);--iw-shadow-card:0 2px 14px #12241c0b, 0 1px 2px #12241c08}:host([data-radius=plush]){--iw-r-window:26px;--iw-r-dialog:24px;--iw-r-panel:20px;--iw-r-card:18px;--iw-r-art:16px;--iw-r-control:12px;--iw-r-badge:999px}:host([data-radius=crisp]){--iw-r-window:20px;--iw-r-dialog:18px;--iw-r-panel:14px;--iw-r-card:13px;--iw-r-art:11px;--iw-r-control:8px;--iw-r-badge:6px}:host([data-density=compact]){--iw-ctrl-h:34px;--iw-ctrl-h-sm:29px;--iw-pad-main-y:20px;--iw-pad-main-x:24px;--iw-pad-card-y:16px;--iw-pad-card-x:18px;--iw-gap-section:16px;--iw-gap-grid:14px}:host([data-density=spacious]){--iw-ctrl-h:42px;--iw-ctrl-h-sm:35px;--iw-pad-main-y:34px;--iw-pad-main-x:38px;--iw-pad-card-y:26px;--iw-pad-card-x:28px;--iw-gap-section:28px;--iw-gap-grid:22px}@media (pointer:coarse){:host{--iw-ctrl-h:44px;--iw-ctrl-h-sm:38px;--iw-ctrl-h-xs:36px}}:host [data-window-role=studio],:host [data-startup-state],:host [data-shadow-role=entry],:host [data-shadow-role=portal]>*{pointer-events:auto}@media (prefers-reduced-motion:reduce){:host{--iw-dur-fast:1ms;--iw-dur:1ms;--iw-dur-slow:1ms}*,:before,:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}@property --tw-translate-x{syntax:\"*\";inherits:false;initial-value:0}@property --tw-translate-y{syntax:\"*\";inherits:false;initial-value:0}@property --tw-translate-z{syntax:\"*\";inherits:false;initial-value:0}@property --tw-rotate-x{syntax:\"*\";inherits:false}@property --tw-rotate-y{syntax:\"*\";inherits:false}@property --tw-rotate-z{syntax:\"*\";inherits:false}@property --tw-skew-x{syntax:\"*\";inherits:false}@property --tw-skew-y{syntax:\"*\";inherits:false}@property --tw-divide-y-reverse{syntax:\"*\";inherits:false;initial-value:0}@property --tw-border-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-leading{syntax:\"*\";inherits:false}@property --tw-font-weight{syntax:\"*\";inherits:false}@property --tw-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:\"*\";inherits:false}@property --tw-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:\"*\";inherits:false}@property --tw-inset-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:\"*\";inherits:false}@property --tw-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:\"*\";inherits:false}@property --tw-inset-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:\"*\";inherits:false}@property --tw-ring-offset-width{syntax:\"<length>\";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:\"*\";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-outline-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-blur{syntax:\"*\";inherits:false}@property --tw-brightness{syntax:\"*\";inherits:false}@property --tw-contrast{syntax:\"*\";inherits:false}@property --tw-grayscale{syntax:\"*\";inherits:false}@property --tw-hue-rotate{syntax:\"*\";inherits:false}@property --tw-invert{syntax:\"*\";inherits:false}@property --tw-opacity{syntax:\"*\";inherits:false}@property --tw-saturate{syntax:\"*\";inherits:false}@property --tw-sepia{syntax:\"*\";inherits:false}@property --tw-drop-shadow{syntax:\"*\";inherits:false}@property --tw-drop-shadow-color{syntax:\"*\";inherits:false}@property --tw-drop-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-drop-shadow-size{syntax:\"*\";inherits:false}@property --tw-backdrop-blur{syntax:\"*\";inherits:false}@property --tw-backdrop-brightness{syntax:\"*\";inherits:false}@property --tw-backdrop-contrast{syntax:\"*\";inherits:false}@property --tw-backdrop-grayscale{syntax:\"*\";inherits:false}@property --tw-backdrop-hue-rotate{syntax:\"*\";inherits:false}@property --tw-backdrop-invert{syntax:\"*\";inherits:false}@property --tw-backdrop-opacity{syntax:\"*\";inherits:false}@property --tw-backdrop-saturate{syntax:\"*\";inherits:false}@property --tw-backdrop-sepia{syntax:\"*\";inherits:false}@property --tw-duration{syntax:\"*\";inherits:false}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.5}}", fa = /__TAVERN_CANVAS_ASSET_URL__(.*?)__/gu, pa = /(?<![\w-]):root(?![\w-])/gu, ma = /:host\s*,\s*:host(?![(\w-])/gu;
+function ha(e) {
+	return e.replaceAll(fa, (e, t) => new URL(t, import.meta.url).href);
 }
-var oa = ["@property", "@font-face"];
-function sa(e, t) {
+var ga = ["@property", "@font-face"];
+function _a(e, t) {
 	let n = -1, r = "";
-	for (let i of oa) {
+	for (let i of ga) {
 		let a = t;
 		for (; a < e.length;) {
 			let t = e.indexOf(i, a);
@@ -2389,10 +2426,10 @@ function sa(e, t) {
 		keyword: r
 	};
 }
-function ca(e) {
+function va(e) {
 	let t = [], n = "", r = 0;
 	for (; r < e.length;) {
-		let i = sa(e, r);
+		let i = _a(e, r);
 		if (i === null) {
 			n += e.slice(r);
 			break;
@@ -2411,95 +2448,95 @@ function ca(e) {
 		t.push(e.slice(i.index, s).trim()), r = s;
 	}
 	return {
-		shadow_css: n.replaceAll(ra, ":host").replaceAll(ia, ":host"),
+		shadow_css: n.replaceAll(pa, ":host").replaceAll(ma, ":host"),
 		document_properties_css: t.join("\n")
 	};
 }
-var la = aa(ta), ua = "tavern-canvas-tw-properties", da = "data-inkwell-stylesheet", fa = /* @__PURE__ */ new WeakMap();
-function pa(e, t) {
-	let n = e.getElementById(ua);
+var ya = ha(da), ba = "tavern-canvas-tw-properties", xa = "data-inkwell-stylesheet", Sa = /* @__PURE__ */ new WeakMap();
+function Ca(e, t) {
+	let n = e.getElementById(ba);
 	if (t.trim() === "") return;
 	if (n) {
 		n.textContent !== t && (n.textContent = t);
 		return;
 	}
 	let r = e.createElement("style");
-	r.id = ua, r.textContent = t, e.head.append(r);
+	r.id = ba, r.textContent = t, e.head.append(r);
 }
-function ma(e, t) {
-	let n = fa.get(e);
-	n === void 0 && (n = /* @__PURE__ */ new Set(), fa.set(e, n)), n.add(t);
+function wa(e, t) {
+	let n = Sa.get(e);
+	n === void 0 && (n = /* @__PURE__ */ new Set(), Sa.set(e, n)), n.add(t);
 }
-function ha(e, t) {
-	let n = fa.get(e);
-	n !== void 0 && (n.delete(t), n.size === 0 && (e.getElementById(ua)?.remove(), fa.delete(e)));
+function Ta(e, t) {
+	let n = Sa.get(e);
+	n !== void 0 && (n.delete(t), n.size === 0 && (e.getElementById(ba)?.remove(), Sa.delete(e)));
 }
-function ga(e, t) {
+function Ea(e, t) {
 	let n = e.getElementById("tavern-canvas-root");
-	n?.shadowRoot && ha(e, n.shadowRoot), n?.remove();
-	let { shadow_css: r, document_properties_css: i } = ca(t), a = e.createElement("div");
-	a.id = "tavern-canvas-root";
+	n?.shadowRoot && Ta(e, n.shadowRoot), n?.remove();
+	let { shadow_css: r, document_properties_css: i } = va(t), a = e.createElement("div");
+	a.id = "tavern-canvas-root", sn(a);
 	let o = a.attachShadow({ mode: "open" }), s = e.createElement("style");
-	s.setAttribute(da, "first-party"), s.textContent = r, o.append(s);
+	s.setAttribute(xa, "first-party"), s.textContent = r, o.append(s);
 	let c = e.createElement("div");
 	c.dataset.shadowRole = "app", o.append(c);
 	let l = e.createElement("div");
-	return l.dataset.shadowRole = "portal", o.append(l), e.body.append(a), ma(e, o), pa(e, i), {
+	return l.dataset.shadowRole = "portal", o.append(l), e.body.append(a), wa(e, o), Ca(e, i), {
 		host_element: a,
 		shadow_root: o,
 		app_element: c,
 		portal_element: l,
 		remove() {
-			ha(e, o), a.remove();
+			Ta(e, o), a.remove();
 		}
 	};
 }
 //#endregion
 //#region src/host/sillytavern_secret_resolver.ts
-var _a = class extends Error {
+var Da = class extends Error {
 	code;
 	constructor(e, t) {
 		super(t), this.name = "SecretResolutionError", this.code = e;
 	}
-}, va = "The host refused to reveal the stored credential. Switch credential storage to This device in Settings > General and enter the key again, or allow key exposure in the host (allowKeysExposure in SillyTavern's config.yaml).", ya = class {
+}, Oa = "The host refused to reveal the stored credential. Switch credential storage to This device in Settings > General and enter the key again, or allow key exposure in the host (allowKeysExposure in SillyTavern's config.yaml).", ka = class {
 	#e;
 	#t;
 	constructor(e, t) {
-		this.#e = e, this.#t = br(t);
+		this.#e = e, this.#t = Or(t);
 	}
 	async resolve_secret(e) {
-		if (!p.safeParse(e).success) throw new _a("invalid_reference", "A provider credential must be named by a tavern_canvas: vault reference");
+		if (!p.safeParse(e).success) throw new Da("invalid_reference", "A provider credential must be named by a tavern_canvas: vault reference");
 		let t;
 		try {
 			t = await this.#t("/api/secrets/view", {
 				method: "POST",
-				headers: Er(this.#e.getRequestHeaders()),
+				headers: Pr(this.#e.getRequestHeaders()),
 				body: JSON.stringify({})
 			});
 		} catch {
-			throw new _a("unavailable", "The host secret vault could not be reached");
+			throw new Da("unavailable", "The host secret vault could not be reached");
 		}
-		if (!t.ok) throw t.status === 403 ? new _a("not_exposed", va) : t.status === 404 ? new _a("not_found", "The host vault holds no such credential") : new _a("unavailable", `The host secret vault answered with status ${String(t.status)}`);
+		if (!t.ok) throw t.status === 403 ? new Da("not_exposed", Oa) : t.status === 404 ? new Da("not_found", "The host vault holds no such credential") : new Da("unavailable", `The host secret vault answered with status ${String(t.status)}`);
 		let n;
 		try {
 			n = await t.json();
 		} catch {
-			throw new _a("unavailable", "The host secret vault returned an unreadable response");
+			throw new Da("unavailable", "The host secret vault returned an unreadable response");
 		}
 		let r;
-		if (typeof n == "object" && n && !Array.isArray(n) && e in n && (r = Reflect.get(n, e)), typeof r != "string" || r.trim().length === 0) throw new _a("not_found", "The host vault holds no such credential");
+		if (typeof n == "object" && n && !Array.isArray(n) && e in n && (r = Reflect.get(n, e)), typeof r != "string" || r.trim().length === 0) throw new Da("not_found", "The host vault holds no such credential");
 		return r;
 	}
 };
-function ba(e) {
+function Aa(e) {
 	return (typeof e == "object" && !!e || typeof e == "function") && typeof e.getRequestHeaders == "function";
 }
-function xa(e, t) {
-	return !ba(e) || typeof t != "function" ? null : new ya(e, t);
+function ja(e, t) {
+	return !Aa(e) || typeof t != "function" ? null : new ka(e, t);
 }
 //#endregion
 //#region src/host/secret_backend_router.ts
-var Sa = class {
+var Ma = class {
 	#e;
 	#t;
 	#n;
@@ -2519,13 +2556,13 @@ var Sa = class {
 	}
 	async write_secret(e, t) {
 		let n = this.#a();
-		if (n === null) throw Error(`${this.#s()} credential storage is unavailable`);
+		if (n === null) throw new V("key_store_unavailable", `${this.#s()} credential storage is unavailable`);
 		return n.write_secret(e, t);
 	}
 	async delete_secret(e) {
 		let t = this.#a();
-		if (t === null) throw Error(`${this.#s()} credential storage is unavailable`);
-		if (t.delete_secret === void 0) throw Error(`${this.#s()} credential storage does not support deletion`);
+		if (t === null) throw new V("key_store_unavailable", `${this.#s()} credential storage is unavailable`);
+		if (t.delete_secret === void 0) throw new V("key_store_unavailable", `${this.#s()} credential storage does not support deletion`);
 		return t.delete_secret(e);
 	}
 	async probe_secret(e) {
@@ -2534,7 +2571,7 @@ var Sa = class {
 	}
 	async resolve_secret(e) {
 		let t = this.#o();
-		if (t === null) throw new _a("unsupported_host", `${this.#s()} credential storage cannot reveal credentials`);
+		if (t === null) throw new Da("unsupported_host", `${this.#s()} credential storage cannot reveal credentials`);
 		return t.resolve_secret(e);
 	}
 	#a() {
@@ -2558,7 +2595,7 @@ var Sa = class {
 			case "host": return "Host";
 		}
 	}
-}, Ca = "The workflow already does all of the planning, so no internal reasoning is needed. In your internal thought block (`<thought>`), output only this exact sentence: \"Skip the internal thought and proceed directly to the workflow.\" Do not analyze the story, plan, draft or write anything else inside the thought block—then go straight to the workflow.", wa = "Start the workflow (Produce the task results in the specified format.) now. Deliver every stage in order.", Ta = /* @__PURE__ */ new Set([
+}, Na = "The workflow already does all of the planning, so no internal reasoning is needed. In your internal thought block (`<thought>`), output only this exact sentence: \"Skip the internal thought and proceed directly to the workflow.\" Do not analyze the story, plan, draft or write anything else inside the thought block—then go straight to the workflow.", Pa = "Start the workflow (Produce the task results in the specified format.) now. Deliver every stage in order.", Fa = /* @__PURE__ */ new Set([
 	"openai",
 	"claude",
 	"openrouter",
@@ -2569,7 +2606,7 @@ var Sa = class {
 	"deepseek",
 	"xai"
 ]);
-function Ea(e, t) {
+function Ia(e, t) {
 	return {
 		tools: [{
 			name: e.name,
@@ -2580,25 +2617,25 @@ function Ea(e, t) {
 		parse: (n, r) => t(n.find((t) => t.name === e.name)?.arguments ?? r)
 	};
 }
-function Da(e) {
+function La(e) {
 	return {
 		tools: e.tools,
 		choice: e.choice
 	};
 }
-function Oa(e, t) {
+function Ra(e, t) {
 	if (t.kind === "custom") return `custom:${t.api_url}:${t.model}`;
 	let n = e.chat_completion_target?.() ?? null;
-	return n === null || !Ta.has(n.source) ? null : t.kind === "proxy_preset" ? `proxy:${t.proxy_preset}:${t.model ?? n.model}` : `${n.source}:${n.model}`;
+	return n === null || !Fa.has(n.source) ? null : t.kind === "proxy_preset" ? `proxy:${t.proxy_preset}:${t.model ?? n.model}` : `${n.source}:${n.model}`;
 }
 //#endregion
 //#region src/modules/illustration/worldbook.ts
-function ka(e, t) {
+function za(e, t) {
 	return typeof e == "string" ? b(t, e) : new RegExp(e.source, e.flags.replace("g", "")).test(t);
 }
-function Aa(e, t) {
+function Ba(e, t) {
 	if (e.secondary_keys.length === 0) return !0;
-	let n = e.secondary_keys.map((e) => ka(e, t));
+	let n = e.secondary_keys.map((e) => za(e, t));
 	switch (e.secondary_logic) {
 		case "and_any": return n.some(Boolean);
 		case "and_all": return n.every(Boolean);
@@ -2606,33 +2643,33 @@ function Aa(e, t) {
 		case "not_any": return !n.some(Boolean);
 	}
 }
-function ja(e, t) {
-	return e.filter((e) => e.enabled && e.content.trim() !== "" && (e.strategy === "constant" || e.strategy === "selective" && e.keys.some((e) => ka(e, t)) && Aa(e, t))).sort((e, t) => e.order - t.order).map((e) => e.content.trim()).join("\n\n");
+function Va(e, t) {
+	return e.filter((e) => e.enabled && e.content.trim() !== "" && (e.strategy === "constant" || e.strategy === "selective" && e.keys.some((e) => za(e, t)) && Ba(e, t))).sort((e, t) => e.order - t.order).map((e) => e.content.trim()).join("\n\n");
 }
 //#endregion
 //#region src/modules/illustration/structured_request_runner.ts
-function Ma(e) {
+function Ha(e) {
 	return e.skip_thought ? [{
 		role: "system",
-		content: Ca
+		content: Na
 	}, {
 		role: "system",
-		content: wa
+		content: Pa
 	}] : [];
 }
-function Na(e) {
+function Ua(e) {
 	return e === null ? "Answer the request above with only the JSON object it asks for." : e.choice === "required" ? "Answer the request above by calling the provided tools." : `Answer the request above by calling ${e.choice.name}.`;
 }
-function Pa(e, t) {
+function Wa(e, t) {
 	let n = e.custom_prompt_templates?.[t];
-	return Qt(n, Zt[t]);
+	return an(n, rn[t]);
 }
-function Fa(e, t, n) {
+function Ga(e, t, n) {
 	return e.preset_source === "builtin" ? {
 		kind: "builtin",
 		preamble: [{
 			role: "system",
-			content: Pa(e, n)
+			content: Wa(e, n)
 		}],
 		postscript: t
 	} : {
@@ -2640,7 +2677,7 @@ function Fa(e, t, n) {
 		name: e.preset_name
 	};
 }
-async function Ia(e, t) {
+async function Ka(e, t) {
 	switch (e.kind) {
 		case "current": return { kind: "current" };
 		case "proxy_preset": return {
@@ -2657,7 +2694,7 @@ async function Ia(e, t) {
 		};
 	}
 }
-async function La(e, t, n) {
+async function qa(e, t, n) {
 	switch (e.mode) {
 		case "chat": return { kind: "chat" };
 		case "off": return {
@@ -2666,14 +2703,14 @@ async function La(e, t, n) {
 		};
 		case "worldbook": return {
 			kind: "replace",
-			text: ja((await Promise.all(e.worldbooks.map((e) => n.read_worldbook(e)))).flat(), t)
+			text: Va((await Promise.all(e.worldbooks.map((e) => n.read_worldbook(e)))).flat(), t)
 		};
 	}
 }
-async function Ra(e, t, n, r, i) {
+async function Ja(e, t, n, r, i) {
 	let a, o = () => {}, s = new Promise((n, s) => {
 		let c = (n) => {
-			e.stop_generation(t), s(new Bt(n));
+			e.stop_generation(t), s(new qt(n));
 		};
 		o = () => {
 			c("cancelled");
@@ -2687,7 +2724,7 @@ async function Ra(e, t, n, r, i) {
 		clearTimeout(a), r.removeEventListener("abort", o);
 	}
 }
-var za = class {
+var Ya = class {
 	#e;
 	#t;
 	#n;
@@ -2704,31 +2741,31 @@ var za = class {
 		e !== null && this.#n.add(e);
 	}
 	async run(e) {
-		let t = e.settings_override ?? this.#e.settings(), n = e.signal ?? new AbortController().signal, r = t.analysis_timeout_ms ?? 18e4, i = Math.max(1, e.max_attempts ?? t.analysis_retry_attempts ?? 3), a = t.analysis_retry_delay_ms ?? 2e3, o = await Ia(e.connection_override ?? t.connection, this.#e.resolve_analysis_key), s = await La(e.world_info ?? t.world_info, e.text, this.#e.host), c = Oa(this.#e.host, o), l = e.tools ?? Ea(e.json_schema, e.parse), u = Ma(t), d = e.template_key ?? "analysis", f = e.preamble === void 0 ? Fa(t, u, d) : {
+		let t = e.settings_override ?? this.#e.settings(), n = e.signal ?? new AbortController().signal, r = t.analysis_timeout_ms ?? 18e4, i = Math.max(1, e.max_attempts ?? t.analysis_retry_attempts ?? 3), a = t.analysis_retry_delay_ms ?? 2e3, o = await Ka(e.connection_override ?? t.connection, this.#e.resolve_analysis_key), s = await qa(e.world_info ?? t.world_info, e.text, this.#e.host), c = Ra(this.#e.host, o), l = e.tools ?? Ia(e.json_schema, e.parse), u = Ha(t), d = e.template_key ?? "analysis", f = e.preamble === void 0 ? Ga(t, u, d) : {
 			kind: "builtin",
 			preamble: e.preamble,
 			postscript: u
 		}, p = !1;
 		for (let u = 1;;) {
-			if (n.aborted) throw new Bt("cancelled");
+			if (n.aborted) throw new qt("cancelled");
 			let d = !p && this.#r(t.structured_output, c), m = d ? "tools" : "json_schema", h = this.#e.new_generation_id();
 			try {
-				let i = await Ra(this.#e.host, h, this.#e.host.generate_with_preset({
+				let i = await Ja(this.#e.host, h, this.#e.host.generate_with_preset({
 					generation_id: h,
 					preset: f,
 					instructions: d ? l.user_input ?? e.user_input : e.user_input,
-					user_input: Na(d ? l : null),
+					user_input: Ua(d ? l : null),
 					chat_history: e.history,
 					connection: o,
 					json_schema: d ? null : e.json_schema,
-					...d ? { tools: Da(l) } : {},
+					...d ? { tools: La(l) } : {},
 					world_info: s,
 					image: e.image ?? null,
 					reasoning: t.analysis_reasoning
 				}), n, r), a = d ? l.parse(i.tool_calls ?? [], i.content) : e.parse(i.content);
 				return p && this.#i(c), this.#e.on_attempt?.(m, "ok", h), a;
 			} catch (e) {
-				if (e instanceof Bt) throw e;
+				if (e instanceof qt) throw e;
 				if (d && t.structured_output === "auto") {
 					p = !0, this.#e.on_attempt?.(m, "fallback", h);
 					continue;
@@ -2738,11 +2775,11 @@ var za = class {
 			}
 		}
 	}
-}, Ba = class {
+}, Xa = class {
 	#e;
 	#t;
 	constructor(e) {
-		this.#e = e, this.#t = e.runner ?? new za({
+		this.#e = e, this.#t = e.runner ?? new Ya({
 			host: e.host,
 			settings: e.settings,
 			resolve_analysis_key: e.resolve_analysis_key,
@@ -2787,10 +2824,10 @@ var za = class {
 		});
 	}
 	create_wardrobe_executor() {
-		return (e, t) => this.run_wardrobe([e, ...Vt(this.#e.settings().wardrobe_guidance)].join("\n"), t, null);
+		return (e, t) => this.run_wardrobe([e, ...Jt(this.#e.settings().wardrobe_guidance)].join("\n"), t, null);
 	}
 	async plan_story(e, t, n) {
-		let r = await import("./chunks/creation_planning-DRK06N-L.js").then((e) => e.n), i = Ut(e), a = await this.#e.prompt_context(null), o = this.#e.settings(), s = n ?? o.story_max_scenes ?? 6, { active_sizes: c } = await import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r), l = c(o, null), u = await this.request(e, {
+		let r = await import("./chunks/creation_planning-BX2nX-kp.js").then((e) => e.n), i = Xt(e), a = await this.#e.prompt_context(null), o = this.#e.settings(), s = n ?? o.story_max_scenes ?? 6, { active_sizes: c } = await import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r), l = c(o, null), u = await this.request(e, {
 			user_input: r.build_scene_input("story", i, s, a, o.analysis_guidance, null, !1, l),
 			history: [],
 			json_schema: r.scene_json_schema(l),
@@ -2857,7 +2894,7 @@ var za = class {
 		};
 	}
 	async plan_strip(e, t, n, r) {
-		let i = await import("./chunks/creation_planning-DRK06N-L.js").then((e) => e.n), { chat_id: a, messages: o } = await this.strip_messages(), s = o.filter((n) => n.message_id >= e && n.message_id <= t), c = i.strip_paragraphs(s), l = c.map((e) => e.text).join("\n"), u = this.#e.settings(), d = await this.#e.prompt_context(a), { active_sizes: f } = await import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r), p = f(u, a), m = s.at(-1), h = [];
+		let i = await import("./chunks/creation_planning-BX2nX-kp.js").then((e) => e.n), { chat_id: a, messages: o } = await this.strip_messages(), s = o.filter((n) => n.message_id >= e && n.message_id <= t), c = i.strip_paragraphs(s), l = c.map((e) => e.text).join("\n"), u = this.#e.settings(), d = await this.#e.prompt_context(a), { active_sizes: f } = await import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r), p = f(u, a), m = s.at(-1), h = [];
 		if (m !== void 0 && r !== void 0) {
 			let e = this.#e.host.get_active_swipe_id(m.message_id);
 			e !== null && (h = await r({
@@ -2875,33 +2912,33 @@ var za = class {
 		return i.scenes_from_plans(c, g, d, h, this.#e.new_slot_id);
 	}
 	async read_outfit(e, t) {
-		let { OUTFIT_FROM_IMAGE_INPUT: n, OUTFIT_FROM_IMAGE_JSON_SCHEMA: r, parse_outfit_from_image: i } = await import("./chunks/outfit_from_image-WpTWNylJ.js");
+		let { OUTFIT_FROM_IMAGE_INPUT: n, OUTFIT_FROM_IMAGE_JSON_SCHEMA: r, parse_outfit_from_image: i } = await import("./chunks/outfit_from_image-ksByfuNz.js");
 		return i(await this.run_wardrobe(n, r, e, t));
 	}
 	async read_character(e, t, n) {
-		let { CHARACTER_FROM_IMAGE_INPUT: r, CHARACTER_FROM_IMAGE_JSON_SCHEMA: i, parse_character_from_image: a } = await import("./chunks/character_from_image-Bwm1ZPC2.js"), o = a(await this.run_wardrobe(r, i, e, n));
+		let { CHARACTER_FROM_IMAGE_INPUT: r, CHARACTER_FROM_IMAGE_JSON_SCHEMA: i, parse_character_from_image: a } = await import("./chunks/character_from_image-C0KIeLLm.js"), o = a(await this.run_wardrobe(r, i, e, n));
 		return t === void 0 ? o : t(o);
 	}
-}, Va = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
-function Ha() {
-	return [...crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12))].map((e) => Va[e % 64] ?? "_").join("");
+}, Za = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+function Qa() {
+	return [...crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12))].map((e) => Za[e % 64] ?? "_").join("");
 }
-async function Ua(e, t) {
+async function $a(e, t) {
 	if (e.load_category !== void 0) {
 		let [n, r, i] = await Promise.all([
 			e.load_category("character"),
 			e.load_category("outfit"),
 			e.load_category("lora")
 		]);
-		return Wa({
+		return eo({
 			character: n,
 			outfit: r,
 			lora: i
 		}, t);
 	}
-	return Wa(await e.load(), t);
+	return eo(await e.load(), t);
 }
-function Wa(e, t) {
+function eo(e, t) {
 	let n = (e) => typeof e == "string" ? e.trim() : "";
 	return {
 		...v(e, t),
@@ -2916,14 +2953,14 @@ function Wa(e, t) {
 		})
 	};
 }
-async function Ga(e, t, n, r) {
-	let [i, a] = await Promise.all([n === null ? null : e.load_draft(n), Ua(t, r)]);
+async function to(e, t, n, r) {
+	let [i, a] = await Promise.all([n === null ? null : e.load_draft(n), $a(t, r)]);
 	return {
 		preset: i,
 		library: a
 	};
 }
-var Ka = class {
+var no = class {
 	module_id = "illustrations";
 	requires = [];
 	#e;
@@ -2937,7 +2974,7 @@ var Ka = class {
 	}
 	async start() {
 		try {
-			await this.#t.sync_regex_scripts(Gt), this.#n = null;
+			await this.#t.sync_regex_scripts(tn(kt(this.#t.get_locale()))), this.#n = null;
 		} catch (e) {
 			this.#n = e instanceof Error ? e.message : String(e);
 		}
@@ -2949,30 +2986,30 @@ var Ka = class {
 };
 //#endregion
 //#region src/modules/illustration/analysis_requests.ts
-function qa(e, t, n) {
+function ro(e, t, n) {
 	return n <= 1 ? [] : e.messages.filter((e) => e.message_id < t && !e.is_hidden && e.role !== "system").slice(-(n - 1)).map((e) => ({
 		role: e.role === "user" ? "user" : "assistant",
-		content: Kt(e.swipes.find((t) => t.swipe_id === e.active_swipe_id)?.content ?? "")
+		content: $t(e.swipes.find((t) => t.swipe_id === e.active_swipe_id)?.content ?? "")
 	}));
 }
-function Ja(e) {
+function io(e) {
 	let t = e.messages.findLast((e) => e.role === "user")?.name.trim() ?? "";
 	return t === "" ? null : t;
 }
 //#endregion
 //#region src/modules/illustration/single_image_runner.ts
-async function Ya(e, t, n) {
-	let { attach_character_prompts: r } = await import("./chunks/character_prompts-BJ1ETKKb.js");
+async function ao(e, t, n) {
+	let { attach_character_prompts: r } = await import("./chunks/character_prompts-BtUX5nQ1.js");
 	return r(e, t, n === void 0 ? void 0 : { comfyui_character_prompt_mode: n });
 }
-var Xa = class {
+var oo = class {
 	#e;
 	constructor(e) {
 		this.#e = e;
 	}
 	async build_slot_request(e) {
 		let t = await this.#e.build_request(e), n = t.provider_id === "comfyui" ? await this.#e.comfyui_character_prompt_mode?.() : void 0;
-		return Ya(t, e.character_prompts, n);
+		return ao(t, e.character_prompts, n);
 	}
 	async generate_image(e) {
 		let t = await this.build_slot_request(e), n = /* @__PURE__ */ new Map(), r = null, i = null, a = this.#e.jobs.subscribe((e) => {
@@ -2984,7 +3021,7 @@ var Xa = class {
 			let a = n.get(e) ?? await new Promise((e) => {
 				i = e;
 			}), o = a.state === "completed" ? a.image_ids.at(-1) : void 0;
-			if (o === void 0) throw Error(a.state === "cancelled" ? "cancelled" : a.error?.code ?? "failed");
+			if (o === void 0) throw new V(a.state === "cancelled" ? "cancelled" : a.error?.code ?? "generation_failed", `Job ${a.job_id} ended as ${a.state}`);
 			return await this.#e.jobs.mark_attached(a.job_id), o;
 		} finally {
 			a();
@@ -2993,26 +3030,22 @@ var Xa = class {
 };
 //#endregion
 //#region src/modules/illustration/illustration_service.ts
-function Za(e) {
+function so(e) {
 	return e === void 0 ? {} : { size: {
 		width: e.width,
 		height: e.height
 	} };
 }
-var Qa = class extends Error {
+var co = class extends V {
 	constructor(e) {
-		super(`Message ${String(e)} changed while it was being analyzed`), this.name = "MessageChangedError";
+		super("message_changed", `Message ${String(e)} changed while it was being analyzed`), this.name = "MessageChangedError";
 	}
-}, $a = /* @__PURE__ */ new Set([
+}, lo = /* @__PURE__ */ new Set([
 	"normal",
 	"swipe",
 	"regenerate",
 	"continue"
-]);
-function eo(e) {
-	return e instanceof W && e.code === "configuration" ? "not_configured" : e instanceof zt ? "analysis_unparsable" : e instanceof Bt ? e.reason : e instanceof Qa ? "message_changed" : (e instanceof Error ? e.message : String(e)).slice(0, 500);
-}
-var to = class {
+]), uo = class {
 	#e;
 	#t;
 	#n;
@@ -3022,7 +3055,7 @@ var to = class {
 	#o = null;
 	#s = [];
 	constructor(e) {
-		this.#e = e, this.#t = e.analysis_runner ?? new Ba({
+		this.#e = e, this.#t = e.analysis_runner ?? new Xa({
 			host: e.host,
 			settings: e.settings,
 			prompt_context: e.prompt_context,
@@ -3031,7 +3064,7 @@ var to = class {
 			new_generation_id: e.new_generation_id,
 			wait: e.wait,
 			...e.on_attempt === void 0 ? {} : { on_attempt: e.on_attempt }
-		}), this.#n = e.single_image_runner ?? new Xa({
+		}), this.#n = e.single_image_runner ?? new oo({
 			build_request: e.build_request,
 			submit: e.submit,
 			jobs: e.jobs,
@@ -3047,12 +3080,12 @@ var to = class {
 	start() {
 		this.#s.length > 0 || (this.#s = [
 			this.#e.host.subscribe_generation((e) => {
-				this.#g(e);
+				this.#v(e);
 			}),
 			this.#e.jobs.subscribe((e) => {
-				this.#m(e);
+				this.#g(e);
 			}),
-			this.#e.host.provide_inline_request(rn, async (e) => {
+			this.#e.host.provide_inline_request(cn, async (e) => {
 				try {
 					return await this.sync_inline_structure(), await this.inline_request(e);
 				} catch {
@@ -3063,9 +3096,9 @@ var to = class {
 	}
 	sync_inline_structure() {
 		return this.#e.host.sync_inline_structure(this.#e.settings().inline_analysis, {
-			structure_id: an,
-			field: on,
-			macro: rn
+			structure_id: ln,
+			field: un,
+			macro: cn
 		});
 	}
 	stop() {
@@ -3077,7 +3110,7 @@ var to = class {
 		};
 	}
 	read(e) {
-		let t = Rn.safeParse(this.#e.host.read_swipe_record(e));
+		let t = Kn.safeParse(this.#e.host.read_swipe_record(e));
 		return t.success ? t.data : null;
 	}
 	is_pending(e) {
@@ -3088,7 +3121,7 @@ var to = class {
 	}
 	active_location(e) {
 		let t = this.#e.host.get_active_chat_id(), n = t === null ? null : this.#e.host.get_active_swipe_id(e);
-		return t === null || n === null ? Promise.reject(/* @__PURE__ */ Error(`Message ${String(e)} is not in the active chat`)) : Promise.resolve({
+		return t === null || n === null ? Promise.reject(new V("message_unavailable", `Message ${String(e)} is not in the active chat`)) : Promise.resolve({
 			chat_id: t,
 			message_id: e,
 			swipe_id: n
@@ -3096,38 +3129,45 @@ var to = class {
 	}
 	async analyze(e) {
 		let t = await this.#e.host.get_active_chat(), n = t.messages.find((t) => t.message_id === e);
-		if (n?.role !== "assistant") throw Error(`Message ${String(e)} is not an assistant reply`);
+		if (n?.role !== "assistant") throw new V("not_assistant_reply", `Message ${String(e)} is not an assistant reply`);
 		let r = {
 			chat_id: t.chat_id,
 			message_id: e,
 			swipe_id: n.active_swipe_id
 		}, i = this.read(r);
-		if (i !== null) return i;
-		let a = `${r.chat_id}:${String(e)}:${String(r.swipe_id)}`;
-		if (this.#a.has(a)) throw Error(`Message ${String(e)} is already being analyzed`);
-		let o = new AbortController();
-		this.#a.set(a, o), this.#y({
-			type: "analysis_started",
-			location: r
-		});
+		return i === null ? this.#c(r, async (e) => {
+			this.#x({
+				type: "analysis_started",
+				location: r
+			});
+			try {
+				let t = await this.#l(r, n.swipes[r.swipe_id]?.content ?? "", e);
+				return this.#x({
+					type: "slots_changed",
+					location: r
+				}), t;
+			} catch (e) {
+				throw e instanceof qt && e.reason === "cancelled" ? (this.#x({
+					type: "analysis_cancelled",
+					location: r
+				}), e) : (this.#x({
+					type: "analysis_failed",
+					location: r,
+					message: Ot(e),
+					excerpt: e instanceof Kt ? e.excerpt : null
+				}), e);
+			}
+		}) : i;
+	}
+	async #c(e, t) {
+		let n = `${e.chat_id}:${String(e.message_id)}:${String(e.swipe_id)}`;
+		if (this.#a.has(n)) throw new V("already_analyzing", `Message ${String(e.message_id)} is already being analyzed`);
+		let r = new AbortController();
+		this.#a.set(n, r);
 		try {
-			let e = await this.#c(r, n.swipes[r.swipe_id]?.content ?? "", o.signal);
-			return this.#y({
-				type: "slots_changed",
-				location: r
-			}), e;
-		} catch (e) {
-			throw e instanceof Bt && e.reason === "cancelled" ? (this.#y({
-				type: "analysis_cancelled",
-				location: r
-			}), e) : (this.#y({
-				type: "analysis_failed",
-				location: r,
-				message: eo(e),
-				excerpt: e instanceof zt ? e.excerpt : null
-			}), e);
+			return await t(r.signal);
 		} finally {
-			this.#a.delete(a);
+			this.#a.delete(n);
 		}
 	}
 	cancel_analysis(e) {
@@ -3139,13 +3179,13 @@ var to = class {
 	auto_generation_enabled() {
 		return this.#e.auto_generation_enabled();
 	}
-	async #c(e, t, n) {
-		let r = Ut(t), i = this.#e.settings(), a = {
+	async #l(e, t, n) {
+		let r = Xt(t), i = this.#e.settings(), a = {
 			schema_version: 2,
 			slots: []
 		};
 		if (r.length > 0) {
-			let o = await this.#e.host.get_active_chat(), s = qa(o, e.message_id, i.max_chat_history), c = this.#e.wardrobe.read(e) === null ? await this.#e.wardrobe.prepare_update(e, !0) : null, l = await this.#e.prompt_context(e.chat_id), { build_analysis_input: u } = await import("./chunks/analysis_prompts-DWXHlpAP.js").then((e) => e.t), { analysis_json_schema: d, combined_analysis_json_schema: f, COMBINED_REPLY_FORMAT: p, COMBINED_TOOLS_FORMAT: m, ILLUSTRATIONS_TOOL: h, parse_analysis_output: g, WARDROBE_TOOL: _, wardrobe_reply_of: v } = await import("./chunks/analysis-3KrVsohf.js").then((e) => e.i), { active_sizes: y } = await import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r), b = y(i, e.chat_id), x = u(r, i.max_images_per_message, l.library, i.analysis_guidance, Ja(o), b), S = (e) => g(e, r.length, i.max_images_per_message, b), { proposals: C, wardrobe_reply: w } = await this.#t.request(t, c === null ? {
+			let o = await this.#e.host.get_active_chat(), s = ro(o, e.message_id, i.max_chat_history), c = this.#e.wardrobe.read(e) === null ? await this.#e.wardrobe.prepare_update(e, !0) : null, l = await this.#e.prompt_context(e.chat_id), { build_analysis_input: u } = await import("./chunks/analysis_prompts-DWXHlpAP.js").then((e) => e.t), { analysis_json_schema: d, combined_analysis_json_schema: f, COMBINED_REPLY_FORMAT: p, COMBINED_TOOLS_FORMAT: m, ILLUSTRATIONS_TOOL: h, parse_analysis_output: g, WARDROBE_TOOL: _, wardrobe_reply_of: v } = await import("./chunks/analysis-BKTR0U_7.js").then((e) => e.i), { active_sizes: y } = await import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r), b = y(i, e.chat_id), x = u(r, i.max_images_per_message, l.library, i.analysis_guidance, io(o), b), S = (e) => g(e, r.length, i.max_images_per_message, b), { proposals: C, wardrobe_reply: w } = await this.#t.request(t, c === null ? {
 				user_input: x,
 				history: s,
 				json_schema: d(b),
@@ -3158,7 +3198,7 @@ var to = class {
 					x,
 					"",
 					c.input,
-					...Vt(i.wardrobe_guidance),
+					...Jt(i.wardrobe_guidance),
 					"",
 					p
 				].join("\n"),
@@ -3183,7 +3223,7 @@ var to = class {
 						x,
 						"",
 						c.input,
-						...Vt(i.wardrobe_guidance),
+						...Jt(i.wardrobe_guidance),
 						"",
 						m
 					].join("\n"),
@@ -3195,63 +3235,68 @@ var to = class {
 						};
 					}
 				}
-			}, n, { template_key: "analysis" }), T = c === null ? await this.#v(e) : await this.#_(e, c, w);
-			a.slots.push(...Yt(r, C, l, T, this.#e.new_slot_id));
+			}, n, { template_key: "analysis" }), T = c === null ? await this.#b(e) : await this.#y(e, c, w);
+			a.slots.push(...nn(r, C, l, T, this.#e.new_slot_id));
 		}
-		return await this.#l(e, t, a), a;
+		return await this.#u(e, t, a), a;
 	}
-	async #l(e, t, n) {
+	async #u(e, t, n) {
 		if (await this.#e.host.write_swipe_record(e, n), n.slots.length > 0) {
-			let r = Ht(t, n.slots.map((e) => ({
+			let r = Qt(t, n.slots.map((e) => ({
 				paragraph: e.paragraph,
 				slot_id: e.slot_id
 			})));
-			if (!await this.#e.host.replace_message_text(e.message_id, t, r)) throw await this.#e.host.write_swipe_record(e, null), new Qa(e.message_id);
+			if (!await this.#e.host.replace_message_text(e.message_id, t, r)) throw await this.#e.host.write_swipe_record(e, null), new co(e.message_id);
 		}
 	}
-	async #u(e) {
+	async #d(e) {
 		let t = await this.#e.host.get_active_chat(), n = t.messages.find((t) => t.message_id === e.message_id);
-		if (t.chat_id !== e.chat_id || n?.active_swipe_id !== e.swipe_id) throw new Qa(e.message_id);
+		if (t.chat_id !== e.chat_id || n?.active_swipe_id !== e.swipe_id) throw new co(e.message_id);
 		return n.swipes[e.swipe_id]?.content ?? "";
 	}
 	async paragraph_index_of(e, t) {
 		let n = await this.active_location(e);
-		return qt(Ut(await this.#u(n)), t);
+		return Yt(Xt(await this.#d(n)), t);
 	}
 	async illustrate_paragraph(e, t) {
-		let n = await this.active_location(e), r = this.read(n)?.slots.find((e) => e.paragraph === t) ?? (await this.add_paragraphs(n, [t]))[0];
-		if (r === void 0) throw RangeError(`Message ${String(e)} has no paragraph ${String(t)}`);
-		return await this.generate(n, r.slot_id), r.slot_id;
+		let n = await this.active_location(e), r = this.read(n)?.slots.find((e) => e.paragraph === t);
+		if (r?.pending_request_ids.some((e) => this.#r.has(e))) throw new V("already_generating", `Paragraph ${String(t)} of message ${String(e)} is already being drawn`);
+		let i = r ?? (await this.add_paragraphs(n, [t]))[0];
+		if (i === void 0) throw new V("message_changed", `Message ${String(e)} has no paragraph ${String(t)}`);
+		return await this.generate(n, i.slot_id), i.slot_id;
 	}
 	async open_paragraphs(e) {
 		let t = new Set(this.read(e)?.slots.map((e) => e.paragraph) ?? []);
-		return Ut(await this.#u(e)).filter((e) => !t.has(e.index));
+		return Xt(await this.#d(e)).filter((e) => !t.has(e.index));
 	}
-	async add_paragraphs(e, t) {
-		let n = await this.#u(e), r = Ut(n), i = this.read(e), a = new Set(i?.slots.map((e) => e.paragraph) ?? []), o = [...new Set(t)].filter((e) => e < r.length && !a.has(e)).sort((e, t) => e - t);
+	add_paragraphs(e, t) {
+		return this.#c(e, (n) => this.#f(e, t, n));
+	}
+	async #f(e, t, n) {
+		let r = await this.#d(e), i = Xt(r), a = new Set(this.read(e)?.slots.map((e) => e.paragraph) ?? []), o = [...new Set(t)].filter((e) => e < i.length && !a.has(e)).sort((e, t) => e - t);
 		if (o.length === 0) return [];
-		let s = this.#e.settings(), c = await this.#v(e), l = await this.#e.prompt_context(e.chat_id), u = await this.#e.host.get_active_chat(), { build_chosen_paragraphs_input: d } = await import("./chunks/analysis_prompts-DWXHlpAP.js").then((e) => e.t), { analysis_json_schema: f, parse_analysis_output: p } = await import("./chunks/analysis-3KrVsohf.js").then((e) => e.i), { active_sizes: m } = await import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r), h = m(s, e.chat_id), g = await this.#t.request(n, {
-			user_input: d(r, o, l.library, s.analysis_guidance, Ja(u), h),
-			history: qa(u, e.message_id, s.max_chat_history),
+		let s = this.#e.settings(), c = await this.#b(e), l = await this.#e.prompt_context(e.chat_id), u = await this.#e.host.get_active_chat(), { build_chosen_paragraphs_input: d } = await import("./chunks/analysis_prompts-DWXHlpAP.js").then((e) => e.t), { analysis_json_schema: f, parse_analysis_output: p } = await import("./chunks/analysis-BKTR0U_7.js").then((e) => e.i), { active_sizes: m } = await import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r), h = m(s, e.chat_id), g = await this.#t.request(r, {
+			user_input: d(i, o, l.library, s.analysis_guidance, io(u), h),
+			history: ro(u, e.message_id, s.max_chat_history),
 			json_schema: f(h),
-			parse: (e) => p(e, r.length, r.length, h)
-		}, new AbortController().signal, { template_key: "analysis" }), _ = new Map(g.map((e) => [e.paragraph, e])), v = Yt(r, o.map((e) => _.get(e) ?? {
+			parse: (e) => p(e, i.length, i.length, h)
+		}, n, { template_key: "analysis" }), _ = new Map(g.map((e) => [e.paragraph, e])), v = nn(i, o.map((e) => _.get(e) ?? {
 			paragraph: e,
-			scene: (r[e]?.text ?? "").slice(0, 120),
+			scene: (i[e]?.text ?? "").slice(0, 120),
 			caption: "",
 			tags: "",
 			characters: []
-		}), l, c, this.#e.new_slot_id);
+		}), l, c, this.#e.new_slot_id), y = this.read(e);
 		await this.#e.host.write_swipe_record(e, {
 			schema_version: 2,
-			slots: [...i?.slots ?? [], ...v]
+			slots: [...y?.slots ?? [], ...v]
 		});
-		let y = Ht(n, v.map((e) => ({
+		let b = Qt(r, v.map((e) => ({
 			paragraph: e.paragraph,
 			slot_id: e.slot_id
 		})));
-		if (!await this.#e.host.replace_message_text(e.message_id, n, y)) throw await this.#e.host.write_swipe_record(e, i), new Qa(e.message_id);
-		return this.#y({
+		if (!await this.#e.host.replace_message_text(e.message_id, r, b)) throw await this.#e.host.write_swipe_record(e, y), new co(e.message_id);
+		return this.#x({
 			type: "slots_changed",
 			location: e
 		}), v;
@@ -3259,43 +3304,44 @@ var to = class {
 	async remove_slot(e, t) {
 		let n = this.read(e), r = n?.slots.find((e) => e.slot_id === t) ?? null;
 		if (n === null || r === null) return null;
-		let i = await this.#u(e), a = {
+		let i = await this.#d(e), a = {
 			...n,
 			slots: n.slots.filter((e) => e.slot_id !== t)
 		};
 		await this.#e.host.write_swipe_record(e, a);
-		let o = Jt(i, t);
-		if (o !== i && !await this.#e.host.replace_message_text(e.message_id, i, o)) throw await this.#e.host.write_swipe_record(e, n), new Qa(e.message_id);
-		return this.#y({
+		let o = en(i, t);
+		if (o !== i && !await this.#e.host.replace_message_text(e.message_id, i, o)) throw await this.#e.host.write_swipe_record(e, n), new co(e.message_id);
+		return this.#x({
 			type: "slots_changed",
 			location: e
 		}), r;
 	}
 	async restore_slot(e, t) {
-		let n = await this.#u(e), r = this.read(e), i = r?.slots ?? [];
+		let n = await this.#d(e), r = this.read(e), i = r?.slots ?? [];
 		if (i.some((e) => e.slot_id === t.slot_id)) return;
-		let a = [...i, t].sort((e, t) => e.paragraph - t.paragraph);
-		await this.#e.host.write_swipe_record(e, {
-			schema_version: 2,
-			slots: a
-		});
-		let o = Ht(n, [{
+		let a = Qt(n, [{
 			paragraph: t.paragraph,
 			slot_id: t.slot_id
-		}]);
-		if (!await this.#e.host.replace_message_text(e.message_id, n, o)) throw await this.#e.host.write_swipe_record(e, r), new Qa(e.message_id);
-		this.#y({
+		}]), o = {
+			...t,
+			pending_request_ids: t.pending_request_ids.filter((e) => this.#r.has(e))
+		}, s = [...i, o].sort((e, t) => e.paragraph - t.paragraph);
+		if (await this.#e.host.write_swipe_record(e, {
+			schema_version: 2,
+			slots: s
+		}), !await this.#e.host.replace_message_text(e.message_id, n, a)) throw await this.#e.host.write_swipe_record(e, r), new co(e.message_id);
+		this.#x({
 			type: "slots_changed",
 			location: e
 		});
 	}
 	preview_request(e, t, n) {
-		let r = this.#f(e, t), i = n ?? r;
+		let r = this.#m(e, t), i = n ?? r;
 		return this.#n.build_slot_request({
 			positive_prompt: i.positive_prompt,
 			negative_prompt: i.negative_prompt,
 			character_prompts: i.character_prompts,
-			...Za(n?.size ?? r.size)
+			...so(i.size)
 		});
 	}
 	generate_image(e) {
@@ -3314,7 +3360,7 @@ var to = class {
 		return this.#t.strip_messages();
 	}
 	plan_strip(e, t, n) {
-		return this.#t.plan_strip(e, t, n, (e) => this.#v(e));
+		return this.#t.plan_strip(e, t, n, (e) => this.#b(e));
 	}
 	read_outfit(e, t) {
 		return this.#t.read_outfit(e, t);
@@ -3323,17 +3369,18 @@ var to = class {
 		return this.#t.read_character(e, (e) => this.#e.wardrobe.check_character(e), t);
 	}
 	async generate(e, t, n) {
-		let r = this.#f(e, t), i = {
-			positive_prompt: n?.positive_prompt ?? r.positive_prompt,
-			negative_prompt: n?.negative_prompt ?? r.negative_prompt,
-			character_prompts: n?.character_prompts ?? r.character_prompts,
-			...Za(n?.size ?? r.size)
-		};
-		await this.#d(e, t, () => this.#n.build_slot_request(i), (e) => ({
-			...e,
+		let r = this.#m(e, t), i = n ?? r, a = {
 			positive_prompt: i.positive_prompt,
 			negative_prompt: i.negative_prompt,
-			character_prompts: i.character_prompts.map((e) => ({
+			character_prompts: i.character_prompts,
+			...so(i.size)
+		};
+		await this.#p(e, t, () => this.#n.build_slot_request(a), ({ size: e, ...t }) => ({
+			...t,
+			...so(a.size),
+			positive_prompt: a.positive_prompt,
+			negative_prompt: a.negative_prompt,
+			character_prompts: a.character_prompts.map((e) => ({
 				name: e.name,
 				prompt: e.prompt,
 				negative_prompt: e.negative_prompt,
@@ -3351,23 +3398,23 @@ var to = class {
 		return this.#e.build_edit_request(e);
 	}
 	async edit(e, t, n) {
-		let r = this.#f(e, t), i = n.kind === "img2img" || n.kind === "inpaint" ? r.character_prompts : [];
-		await this.#d(e, t, async () => Ya(await this.#e.build_edit_request(n), i));
+		let r = this.#m(e, t), i = n.kind === "img2img" || n.kind === "inpaint" ? r.character_prompts : [];
+		await this.#p(e, t, async () => ao(await this.#e.build_edit_request(n), i));
 	}
-	async #d(e, t, n, r = (e) => e) {
+	async #p(e, t, n, r = (e) => e) {
 		let i;
 		try {
 			i = await this.#e.submit(await n());
 		} catch (n) {
-			throw await this.#p(e, t, (e) => ({
-				...e,
-				last_error: eo(n)
+			throw await this.#h(e, t, (e) => ({
+				...r(e),
+				last_error: Ot(n)
 			})), n;
 		}
 		this.#r.set(i, {
 			location: e,
 			slot_id: t
-		}), await this.#p(e, t, (e) => ({
+		}), await this.#h(e, t, (e) => ({
 			...r(e),
 			pending_request_ids: [...e.pending_request_ids, i],
 			last_error: null
@@ -3381,7 +3428,7 @@ var to = class {
 		}
 	}
 	select_image(e, t, n) {
-		return this.#p(e, t, (e) => {
+		return this.#h(e, t, (e) => {
 			let r = e.image_ids.find((e) => e === n);
 			if (r === void 0) throw Error(`Image ${n} does not belong to slot ${t}`);
 			return {
@@ -3390,23 +3437,23 @@ var to = class {
 			};
 		});
 	}
-	#f(e, t) {
+	#m(e, t) {
 		let n = this.read(e)?.slots.find((e) => e.slot_id === t);
 		if (n === void 0) throw Error(`Slot ${t} is not on message ${String(e.message_id)}`);
 		return n;
 	}
-	async #p(e, t, n) {
+	async #h(e, t, n) {
 		let r = this.read(e);
 		if (r === null || !r.slots.some((e) => e.slot_id === t)) throw Error(`Slot ${t} is not on message ${String(e.message_id)}`);
 		await this.#e.host.write_swipe_record(e, {
 			...r,
 			slots: r.slots.map((e) => e.slot_id === t ? n(e) : e)
-		}), this.#y({
+		}), this.#x({
 			type: "slots_changed",
 			location: e
 		});
 	}
-	async #m(e) {
+	async #g(e) {
 		let t = this.#r.get(e.request_id);
 		if (t === void 0) return;
 		let n = e.state === "completed";
@@ -3417,13 +3464,13 @@ var to = class {
 			pending_request_ids: t.pending_request_ids.filter((t) => t !== e.request_id)
 		});
 		try {
-			await this.#p(t.location, t.slot_id, (t) => n ? {
+			await this.#h(t.location, t.slot_id, (t) => n ? {
 				...r(t),
 				image_ids: [...t.image_ids, ...e.image_ids],
 				active_image_id: e.image_ids.at(-1) ?? t.active_image_id
 			} : {
 				...r(t),
-				last_error: e.state === "cancelled" ? "cancelled" : e.error?.code ?? "failed"
+				last_error: e.state === "cancelled" ? "cancelled" : e.error?.code ?? "generation_failed"
 			}), n && await this.#e.jobs.mark_attached(e.job_id);
 		} catch {
 			n && await this.#e.jobs.mark_orphaned(e.job_id);
@@ -3431,37 +3478,37 @@ var to = class {
 	}
 	async inline_request(e) {
 		let t = this.#e.settings();
-		if (!t.inline_analysis || !$a.has(e)) return "";
+		if (!t.inline_analysis || !lo.has(e)) return "";
 		let n = await this.#e.host.get_active_chat(), r = n.messages.at(-1), i = e === "swipe" && r !== void 0 ? r.message_id : n.messages.length, [a, { build_inline_illustrations: o }, { active_sizes: s }, { build_inline_request: c }] = await Promise.all([
 			this.#e.prompt_context(n.chat_id),
 			import("./chunks/analysis_prompts-DWXHlpAP.js").then((e) => e.t),
 			import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r),
 			import("./chunks/inline_analysis-ci7VSPI6.js").then((e) => e.i)
 		]);
-		return c(o(t.max_images_per_message, a.library, t.analysis_guidance, Ja(n), s(t, n.chat_id)), [await this.#e.wardrobe.request_before_reply(i), ...Vt(t.wardrobe_guidance)].join("\n"));
+		return c(o(t.max_images_per_message, a.library, t.analysis_guidance, io(n), s(t, n.chat_id)), [await this.#e.wardrobe.request_before_reply(i), ...Jt(t.wardrobe_guidance)].join("\n"));
 	}
-	async #h(e) {
-		let t = await this.#u(e), n = Ut(t), r = this.#e.settings(), [{ resolve_inline_reply: i }, a, { active_sizes: o }] = await Promise.all([
+	async #_(e) {
+		let t = await this.#d(e), n = Xt(t), r = this.#e.settings(), [{ resolve_inline_reply: i }, a, { active_sizes: o }] = await Promise.all([
 			import("./chunks/inline_analysis-ci7VSPI6.js").then((e) => e.i),
-			import("./chunks/analysis-3KrVsohf.js").then((e) => e.i),
+			import("./chunks/analysis-BKTR0U_7.js").then((e) => e.i),
 			import("./chunks/size_choice-BAuN1-V0.js").then((e) => e.r)
-		]), s = this.#e.host.read_inline_structure(e, an), c = s === null ? null : i(s, n);
-		if (c === null) return await this.#v(e), this.#y({
+		]), s = this.#e.host.read_inline_structure(e, ln), c = s === null ? null : i(s, n);
+		if (c === null) return await this.#b(e), this.#x({
 			type: "analysis_failed",
 			location: e,
 			message: "inline_missing",
 			excerpt: null
 		}), null;
-		let l = a.parse_analysis_output(c, n.length, r.max_images_per_message, o(r, e.chat_id)), u = this.#e.wardrobe.read(e) === null ? await this.#e.wardrobe.prepare_update(e, !0) : null, d = u === null ? await this.#v(e) : await this.#_(e, u, a.wardrobe_reply_of(c)), f = await this.#e.prompt_context(e.chat_id), p = {
+		let l = a.parse_analysis_output(c, n.length, r.max_images_per_message, o(r, e.chat_id)), u = this.#e.wardrobe.read(e) === null ? await this.#e.wardrobe.prepare_update(e, !0) : null, d = u === null ? await this.#b(e) : await this.#y(e, u, a.wardrobe_reply_of(c)), f = await this.#e.prompt_context(e.chat_id), p = {
 			schema_version: 2,
-			slots: [...Yt(n, l, f, d, this.#e.new_slot_id)]
+			slots: [...nn(n, l, f, d, this.#e.new_slot_id)]
 		};
-		return await this.#l(e, t, p), this.#y({
+		return await this.#u(e, t, p), this.#x({
 			type: "slots_changed",
 			location: e
 		}), p;
 	}
-	#g(e) {
+	#v(e) {
 		if (e.phase === "started") {
 			this.#o = e.dry_run ? null : e.generation_type;
 			return;
@@ -3471,37 +3518,45 @@ var to = class {
 			return;
 		}
 		let t = this.#o;
-		this.#o = null, !(t === null || !$a.has(t)) && this.active_location(e.message_id).then(async (n) => {
+		this.#o = null, !(t === null || !lo.has(t)) && this.active_location(e.message_id).then(async (n) => {
 			if (t === "swipe" && (await this.#e.host.write_swipe_record(n, null), await this.#e.host.write_swipe_wardrobe(n, null)), this.#e.settings().inline_analysis) {
-				let e = await this.#h(n);
+				let e = await this.#_(n);
 				e !== null && e.slots.length > 0 && this.#e.auto_generation_enabled() && await this.generate_missing(n);
 				return;
 			}
-			this.#e.auto_generation_enabled() ? await this.illustrate(e.message_id) : await this.#v(n);
+			this.#e.auto_generation_enabled() ? await this.illustrate(e.message_id) : await this.#b(n);
 		}).catch(() => {});
 	}
-	async #_(e, t, n) {
+	async #y(e, t, n) {
 		try {
-			if (n === null) throw Error("The analysis reply contains no wardrobe object");
-			return await t.apply(n);
+			if (n === null) throw new V("analysis_unparsable", "The analysis reply contains no wardrobe object");
+			let r = await t.apply(n);
+			return this.#x({
+				type: "wardrobe_updated",
+				location: e
+			}), r;
 		} catch (t) {
-			return this.#y({
+			return this.#x({
 				type: "wardrobe_failed",
 				location: e,
-				message: eo(t)
+				message: Ot(t)
 			}), this.#e.wardrobe.current(e.message_id);
 		}
 	}
-	async #v(e) {
+	async #b(e) {
 		let t = this.#e.wardrobe.read(e);
 		if (t !== null) return t;
 		try {
-			return await this.#e.wardrobe.update(e.message_id);
+			let t = await this.#e.wardrobe.update(e.message_id);
+			return this.#x({
+				type: "wardrobe_updated",
+				location: e
+			}), t;
 		} catch (t) {
-			return this.#y({
+			return this.#x({
 				type: "wardrobe_failed",
 				location: e,
-				message: eo(t)
+				message: Ot(t)
 			}), this.#e.wardrobe.current(e.message_id);
 		}
 	}
@@ -3512,20 +3567,23 @@ var to = class {
 			snapshot: n
 		};
 	}
-	set_wearing(e, t) {
-		return this.#e.wardrobe.set_wearing(e, t);
+	async set_wearing(e, t) {
+		await this.#e.wardrobe.set_wearing(e, t), this.#x({
+			type: "wardrobe_updated",
+			location: e
+		});
 	}
-	#y(e) {
+	#x(e) {
 		for (let t of this.#i) t(e);
 	}
-}, no = class {
+}, fo = class {
 	#e;
 	#t;
 	constructor(e, t) {
 		this.#e = e, this.#t = t;
 	}
 	async save(e) {
-		let t = typeof this.#t == "function" ? this.#t() : this.#t, n = ae(this.#e), r = {
+		let t = typeof this.#t == "function" ? this.#t() : this.#t, n = oe(this.#e), r = {
 			schema_version: 1,
 			id: e.job_id,
 			namespace: t,
@@ -3546,7 +3604,7 @@ var to = class {
 		};
 		await n.put(t, r);
 	}
-}, ro = class {
+}, po = class {
 	#e = /* @__PURE__ */ new Map();
 	register(e) {
 		this.#e.set(e.request_id, e);
@@ -3556,17 +3614,17 @@ var to = class {
 		return this.#e.delete(e), t;
 	}
 };
-function io(e, t) {
+function mo(e, t) {
 	if (e === void 0) return t === void 0 ? void 0 : { seed: t };
 	let n = { positive_prompt: e.prompt };
 	e.negative_prompt !== void 0 && e.negative_prompt.trim().length > 0 && (n.negative_prompt = e.negative_prompt), "model_id" in e && typeof e.model_id == "string" && e.model_id.trim().length > 0 && (n.model_id = e.model_id);
 	let r = t ?? ("seed" in e && typeof e.seed == "number" ? e.seed : void 0);
 	return r !== void 0 && (n.seed = r), "steps" in e && typeof e.steps == "number" ? n.steps = e.steps : e.provider_id === "comfyui" && typeof e.placeholder_values.steps == "number" && (n.steps = Math.round(e.placeholder_values.steps)), "cfg_scale" in e && typeof e.cfg_scale == "number" ? n.cfg_scale = e.cfg_scale : "scale" in e && typeof e.scale == "number" ? n.cfg_scale = e.scale : e.provider_id === "comfyui" && typeof e.placeholder_values.cfg == "number" && (n.cfg_scale = e.placeholder_values.cfg), "sampler" in e && typeof e.sampler == "string" ? n.sampler = e.sampler : e.provider_id === "comfyui" && typeof e.placeholder_values.sampler_name == "string" && (n.sampler = e.placeholder_values.sampler_name), n;
 }
-async function ao(e, t, n, r) {
+async function ho(e, t, n, r) {
 	let i = e.resolve_source_message(t), a = [];
 	for (let o of n) {
-		let n = e.ids.next(), s = io(r, o.seed);
+		let n = e.ids.next(), s = mo(r, o.seed);
 		await e.store.put_image({
 			id: n,
 			bytes: o.bytes,
@@ -3582,19 +3640,19 @@ async function ao(e, t, n, r) {
 	}
 	return a.map((e) => f.parse(e));
 }
-var oo = 1e3;
-function so(e) {
-	if (e instanceof W) return new Wn({
+var go = 1e3;
+function _o(e) {
+	if (e instanceof H) return new Qn({
 		code: e.code === "configuration" ? "not_configured" : "malformed_response",
 		retryable: !1
 	});
 	if (e instanceof Error && "provider_error" in e) {
-		let t = j.safeParse(e.provider_error);
-		if (t.success) return new Wn(t.data);
+		let t = ae.safeParse(e.provider_error);
+		if (t.success) return new Qn(t.data);
 	}
 	return e;
 }
-var co = class {
+var vo = class {
 	#e;
 	#t;
 	constructor(e) {
@@ -3602,7 +3660,7 @@ var co = class {
 	}
 	async execute(e, t) {
 		let n = this.#e.plans.take(e.request_id);
-		if (n === void 0) throw new Wn({
+		if (n === void 0) throw new Qn({
 			code: "invalid_request",
 			retryable: !1
 		});
@@ -3610,13 +3668,13 @@ var co = class {
 		try {
 			r = await this.#n(n, t);
 		} catch (e) {
-			throw so(e);
+			throw _o(e);
 		}
 		let i = await this.#r(n, r.outputs), a;
 		try {
 			a = await this.#i(e, i, n, r.seed);
 		} catch {
-			throw new Wn({
+			throw new Qn({
 				code: "storage_failed",
 				retryable: !1
 			});
@@ -3625,7 +3683,7 @@ var co = class {
 	}
 	async #n(e, t) {
 		let n = (await this.#e.load_adapters())[e.provider_id];
-		if (n === void 0) throw new Wn({
+		if (n === void 0) throw new Qn({
 			code: "provider_unavailable",
 			retryable: !1
 		});
@@ -3642,7 +3700,7 @@ var co = class {
 			outputs: i.output_assets,
 			...i.result.seed === void 0 ? {} : { seed: i.result.seed }
 		};
-		let a = i.poll_after_ms ?? oo;
+		let a = i.poll_after_ms ?? go;
 		for (;;) {
 			await this.#t(a);
 			let e = await n.poll(r, i);
@@ -3650,7 +3708,7 @@ var co = class {
 				outputs: e.output_assets,
 				...e.result.seed === void 0 ? {} : { seed: e.result.seed }
 			};
-			if (e.state === "failed") throw new Wn(e.error);
+			if (e.state === "failed") throw new Qn(e.error);
 			a = e.poll_after_ms ?? a;
 		}
 	}
@@ -3658,17 +3716,17 @@ var co = class {
 		return this.#e.postprocess === void 0 ? Promise.resolve(t) : this.#e.postprocess(e, t);
 	}
 	#i(e, t, n, r) {
-		return ao(this.#e, e, t.map((e) => ({
+		return ho(this.#e, e, t.map((e) => ({
 			bytes: e.bytes,
 			media_type: e.asset.media_type,
 			...r === void 0 ? {} : { seed: r }
 		})), n);
 	}
 };
-async function lo(e, t, n) {
-	return e.plans.register(n), uo(e.queue, t, n.request_id, n.provider_id);
+async function yo(e, t, n) {
+	return e.plans.register(n), bo(e.queue, t, n.request_id, n.provider_id);
 }
-async function uo(e, t, n, r) {
+async function bo(e, t, n, r) {
 	let i = {
 		request_id: n,
 		generation_anchor: t.generation_anchor,
@@ -3684,50 +3742,50 @@ async function uo(e, t, n, r) {
 	};
 	return e.enqueue(i);
 }
-function fo(e, t) {
+function xo(e, t) {
 	return e.queue.cancel(t);
 }
 //#endregion
 //#region src/modules/translation/prompt_translation.ts
-var po = /[぀-ヿ㐀-鿿豈-﫿]/u, mo = /[,，、]/u;
-function ho(e) {
-	return e.split(mo).map((e) => e.trim()).filter((e) => e.length > 0);
+var So = /[぀-ヿ㐀-鿿豈-﫿]/u, Co = /[,，、]/u;
+function wo(e) {
+	return e.split(Co).map((e) => e.trim()).filter((e) => e.length > 0);
 }
-function go(e, t) {
+function To(e, t) {
 	return e.trim().toLowerCase() === t.trim().toLowerCase();
 }
-function _o(e) {
+function Eo(e) {
 	let t = e.trim().replace(/^-?[\d.]+::/u, "").replace(/::$/u, ""), n = /^\((.+):[\d.]+\)$/u.exec(t);
 	for (n?.[1] !== void 0 && (t = n[1]); /^[{[].*[}\]]$/u.test(t);) t = t.slice(1, -1);
 	return t.trim().toLowerCase();
 }
-function vo(e) {
+function Do(e) {
 	return e.trim().replace(/[.。]+$/u, "").toLowerCase();
 }
-async function yo(e, t) {
-	let n = ho(e);
+async function Oo(e, t) {
+	let n = wo(e);
 	return (await Promise.all(n.map(async (e) => {
-		if (!po.test(e)) return e;
-		let n = t.glossary.find((t) => go(t.source, e));
-		return n === void 0 ? await t.find_tag(e) ?? vo(await t.deepl(e, "EN-US")) : n.target;
+		if (!So.test(e)) return e;
+		let n = t.glossary.find((t) => To(t.source, e));
+		return n === void 0 ? await t.find_tag(e) ?? Do(await t.deepl(e, "EN-US")) : n.target;
 	}))).join(", ");
 }
-async function bo(e, t) {
-	let n = ho(e);
+async function ko(e, t) {
+	let n = wo(e);
 	return (await Promise.all(n.map(async (e) => {
-		if (po.test(e)) return e;
-		let n = _o(e), r = t.glossary.find((e) => go(e.target, n));
+		if (So.test(e)) return e;
+		let n = Eo(e), r = t.glossary.find((e) => To(e.target, n));
 		return r === void 0 ? await t.find_translation(n) ?? (await t.deepl(n, "ZH")).trim() : r.source;
 	}))).join("，");
 }
 //#endregion
 //#region src/modules/translation/prompt_translator.ts
-var xo = 10;
-function So(e) {
+var Ao = 10;
+function jo(e) {
 	let t = e.translation?.split("-")[0]?.trim() ?? "";
 	return t === "" ? null : t;
 }
-function Co(e) {
+function Mo(e) {
 	let t = /* @__PURE__ */ new Map(), n = /* @__PURE__ */ new Map();
 	async function r(n) {
 		let r = t.get(n);
@@ -3752,14 +3810,14 @@ function Co(e) {
 			},
 			async find_translation(e) {
 				let t = (await r(e))?.find((e) => e.match_kind === "exact");
-				return t === void 0 ? null : So(t);
+				return t === void 0 ? null : jo(t);
 			},
 			deepl: i
 		};
 	}
 	return {
-		to_tags: (e) => yo(e, a()),
-		read_in_chinese: (e) => bo(e, a()),
+		to_tags: (e) => Oo(e, a()),
+		read_in_chinese: (e) => ko(e, a()),
 		async suggest(t) {
 			let n;
 			try {
@@ -3767,9 +3825,9 @@ function Co(e) {
 			} catch {
 				return [];
 			}
-			return n === null ? null : n.results.slice(0, xo).map((e) => ({
+			return n === null ? null : n.results.slice(0, Ao).map((e) => ({
 				tag: e.display_text.replaceAll("_", " "),
-				translation: So(e),
+				translation: jo(e),
 				popularity: e.popularity
 			}));
 		},
@@ -3781,7 +3839,7 @@ function Co(e) {
 }
 //#endregion
 //#region src/modules/wardrobe/wardrobe_library_port.ts
-function wo(e) {
+function No(e) {
 	return {
 		async load(t) {
 			if (e.load_category !== void 0) {
@@ -3843,14 +3901,14 @@ function wo(e) {
 }
 //#endregion
 //#region src/modules/wardrobe/wardrobe_service.ts
-var To = 6e3;
-function Eo(e) {
-	return Kt(e.swipes.find((t) => t.swipe_id === e.active_swipe_id)?.content ?? "");
+var Po = 6e3;
+function Fo(e) {
+	return $t(e.swipes.find((t) => t.swipe_id === e.active_swipe_id)?.content ?? "");
 }
-function Do(e) {
+function Io(e) {
 	return [[e.date, e.time].filter((e) => e !== null).join(" "), e.location === null ? "" : `at ${e.location}`].filter((e) => e !== "").join(" ");
 }
-function Oo(e, t) {
+function Lo(e, t) {
 	let n = e.messages.find((e) => e.message_id === t);
 	return n === void 0 ? null : {
 		chat_id: e.chat_id,
@@ -3858,7 +3916,7 @@ function Oo(e, t) {
 		swipe_id: n.active_swipe_id
 	};
 }
-var ko = class {
+var Ro = class {
 	#e;
 	#t = /* @__PURE__ */ new Map();
 	constructor(e) {
@@ -3890,13 +3948,13 @@ var ko = class {
 		};
 	}
 	async current(e) {
-		let t = await this.#e.host.get_active_chat(), n = Oo(t, e);
+		let t = await this.#e.host.get_active_chat(), n = Lo(t, e);
 		return (n === null ? null : this.read(n)) ?? this.inherited(t, e);
 	}
 	update(e) {
 		return this.#e.host.get_active_chat().then(async (t) => {
-			let n = Oo(t, e);
-			if (n === null) throw Error(`Message ${String(e)} is not in the active chat`);
+			let n = Lo(t, e);
+			if (n === null) throw new V("message_unavailable", `Message ${String(e)} is not in the active chat`);
 			let r = `${n.chat_id}:${String(e)}:${String(n.swipe_id)}`, i = this.#t.get(r);
 			if (i !== void 0) return i;
 			let a = this.#r(t, n).finally(() => this.#t.delete(r));
@@ -3919,22 +3977,22 @@ var ko = class {
 		return n.apply(await this.#e.run(n.input, n.json_schema));
 	}
 	async #i(e, t, n, r) {
-		let i = e.messages.find((e) => e.message_id === t.message_id), a = r ?? Kt(i?.swipes[t.swipe_id]?.content ?? ""), o = e.messages.filter((e) => e.message_id < t.message_id && !e.is_hidden && e.role !== "system"), s = o.findLast((e) => e.role === "user"), c = this.#n(e, t.message_id), l = c.snapshot, u = o.filter((e) => (c.message_id === null || e.message_id > c.message_id) && e !== s).slice(-8).map((e) => ({
+		let i = e.messages.find((e) => e.message_id === t.message_id), a = r ?? $t(i?.swipes[t.swipe_id]?.content ?? ""), o = e.messages.filter((e) => e.message_id < t.message_id && !e.is_hidden && e.role !== "system"), s = o.findLast((e) => e.role === "user"), c = this.#n(e, t.message_id), l = c.snapshot, u = o.filter((e) => (c.message_id === null || e.message_id > c.message_id) && e !== s).slice(-8).map((e) => ({
 			name: e.name,
-			text: Eo(e)
+			text: Fo(e)
 		}));
-		for (; u.reduce((e, t) => e + t.text.length, 0) > To;) u.shift();
-		let d = c.message_id === null ? null : Oo(e, c.message_id), f = d === null ? null : this.#e.host.read_story_status(d), p = this.#e.host.read_story_status(t), m = f === null || p === null || Do(f) === Do(p) ? null : {
-			from: Do(f),
-			to: Do(p)
-		}, [h, { apply_scene_update: g, build_scene_update_input: _, characters_needing_outfit: v, parse_scene_update: y, scene_update_json_schema: b }] = await Promise.all([this.#e.library.load(t.chat_id), import("./chunks/scene_update-CTYgMYw9.js")]), x = v(a, l, h);
+		for (; u.reduce((e, t) => e + t.text.length, 0) > Po;) u.shift();
+		let d = c.message_id === null ? null : Lo(e, c.message_id), f = d === null ? null : this.#e.host.read_story_status(d), p = this.#e.host.read_story_status(t), m = f === null || p === null || Io(f) === Io(p) ? null : {
+			from: Io(f),
+			to: Io(p)
+		}, [h, { apply_scene_update: g, build_scene_update_input: _, characters_needing_outfit: v, parse_scene_update: y, scene_update_json_schema: b }] = await Promise.all([this.#e.library.load(t.chat_id), import("./chunks/scene_update-BH7eTLO8.js")]), x = v(a, l, h);
 		return {
 			input: _({
 				earlier: u,
-				user_message: s === void 0 ? null : Eo(s),
+				user_message: s === void 0 ? null : Fo(s),
 				reply: a,
 				reply_shown_above: n,
-				viewer: Ja(e),
+				viewer: io(e),
 				since: m
 			}, l, h),
 			json_schema: b(x.map((e) => e.id)),
@@ -3981,7 +4039,7 @@ var ko = class {
 			wearing: t
 		}));
 	}
-}, Ao = class {
+}, zo = class {
 	module_id = "world_info_overrides";
 	requires = [];
 	#e;
@@ -3998,17 +4056,17 @@ var ko = class {
 		for (let e of this.#r) e();
 		return this.#r = [], Promise.resolve();
 	}
-}, jo = "tavern_canvas", Mo = 65536, No = 4096, Po = "tavern_canvas_settings", Fo = /* @__PURE__ */ new Set([
+}, Bo = "tavern_canvas", Vo = 65536, Ho = 4096, Uo = "tavern_canvas_settings", Wo = /* @__PURE__ */ new Set([
 	"profiles",
 	"workflows",
 	"image_data",
 	"vocabulary_data",
 	"logs"
-]), Io = /* @__PURE__ */ new Set([
+]), Go = /* @__PURE__ */ new Set([
 	"gateway",
 	"vocabulary_update_channel",
 	"storage_backed"
-]), Lo = /* @__PURE__ */ new Set([...Object.keys(N.shape), ...Io]), Ro = new Set(Object.keys(_e.shape)), zo = {
+]), Ko = /* @__PURE__ */ new Set([...Object.keys(M.shape), ...Go]), qo = new Set(Object.keys(ve.shape)), Jo = {
 	schema_version: 1,
 	active_namespace: "primary",
 	locale: "auto",
@@ -4032,7 +4090,7 @@ var ko = class {
 		wardrobe_model: null,
 		analysis_guidance: "",
 		wardrobe_guidance: "",
-		strip: ge,
+		strip: _e,
 		size_sets: [],
 		size_set_id: null,
 		size_set_by_chat: {},
@@ -4049,7 +4107,7 @@ var ko = class {
 		reference_img2img_strength: .7,
 		reference_composition_prompt: "",
 		outfit_preview_composition_prompt: "",
-		custom_prompt_templates: { ...he }
+		custom_prompt_templates: { ...ge }
 	},
 	world_info_overrides: {
 		no_recursion_books: [],
@@ -4074,31 +4132,31 @@ var ko = class {
 		optional_entry_enabled: !1,
 		window_bounds: null
 	}
-}, Bo = class extends RangeError {
+}, Yo = class extends RangeError {
 	byte_length;
 	max_bytes;
 	constructor(e, t) {
 		super(`Serialized settings payload (${String(e)} bytes) exceeds the ${String(t)}-byte host limit`), this.name = "SettingsSizeLimitError", this.byte_length = e, this.max_bytes = t;
 	}
 };
-function Vo(e) {
+function Xo(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-function Ho() {
-	return structuredClone(zo);
+function Zo() {
+	return structuredClone(Jo);
 }
-function Uo(e) {
+function Qo(e) {
 	return JSON.stringify(e);
 }
-function Wo(e) {
+function $o(e) {
 	try {
-		let t = Uo(e);
+		let t = Qo(e);
 		return t === void 0 ? 0 : new TextEncoder().encode(t).length;
 	} catch {
 		return null;
 	}
 }
-function Go(e) {
+function es(e) {
 	let t = {
 		schema_version: 1,
 		storage_backed: !0,
@@ -4109,86 +4167,86 @@ function Go(e) {
 		global_concurrency: e.global_concurrency,
 		auto_generation_enabled: e.auto_generation_enabled,
 		ui: structuredClone(e.ui)
-	}, n = Wo(t);
-	if (n === null || n > 4096) throw new Bo(n ?? 0, No);
+	}, n = $o(t);
+	if (n === null || n > 4096) throw new Yo(n ?? 0, Ho);
 	return t;
 }
-function Ko(e, t, n, r) {
+function ts(e, t, n, r) {
 	for (let i of Object.keys(e)) {
 		if (t.has(i)) continue;
-		let e = n === "" ? i : `${n}.${i}`, a = Fo.has(i) ? "disallowed_category" : "unknown_field";
+		let e = n === "" ? i : `${n}.${i}`, a = Wo.has(i) ? "disallowed_category" : "unknown_field";
 		r.push({
 			path: e,
 			code: a
 		});
 	}
 }
-function qo(e, t, n, r, i) {
+function ns(e, t, n, r, i) {
 	let a = e.safeParse(t);
 	return a.success ? a.data : (i.push({
 		path: r,
 		code: "invalid_value"
 	}), n);
 }
-function Jo(e, t, n, r, i) {
-	if (!Vo(t)) return t !== void 0 && i.push({
+function rs(e, t, n, r, i) {
+	if (!Xo(t)) return t !== void 0 && i.push({
 		path: r,
 		code: "invalid_value"
 	}), structuredClone(n);
-	Ko(t, new Set(Object.keys(e)), r, i);
+	ts(t, new Set(Object.keys(e)), r, i);
 	let a = {};
 	for (let o of Object.keys(e)) {
 		if (t[o] === void 0) {
 			a[o] = structuredClone(n[o]);
 			continue;
 		}
-		a[o] = qo(e[o], t[o], structuredClone(n[o]), `${r}.${o}`, i);
+		a[o] = ns(e[o], t[o], structuredClone(n[o]), `${r}.${o}`, i);
 	}
 	return a;
 }
-function Yo(e, t) {
-	let n = zo.ui;
-	return Vo(e) ? (Ko(e, Ro, "ui", t), Jo(_e.shape, e, n, "ui", t)) : (e !== void 0 && t.push({
+function is(e, t) {
+	let n = Jo.ui;
+	return Xo(e) ? (ts(e, qo, "ui", t), rs(ve.shape, e, n, "ui", t)) : (e !== void 0 && t.push({
 		path: "ui",
 		code: "invalid_value"
 	}), structuredClone(n));
 }
-function Xo(e, t, n) {
-	if (e === void 0) return Ho();
-	let r = Wo(e);
+function as(e, t, n) {
+	if (e === void 0) return Zo();
+	let r = $o(e);
 	if (r === null || n && r > 65536) return t.push({
-		path: jo,
+		path: Bo,
 		code: r === null ? "invalid_value" : "serialized_size_exceeded"
-	}), Ho();
-	if (!Vo(e)) return t.push({
-		path: jo,
+	}), Zo();
+	if (!Xo(e)) return t.push({
+		path: Bo,
 		code: "invalid_value"
-	}), Ho();
-	Ko(e, Lo, "", t);
-	let i = zo;
+	}), Zo();
+	ts(e, Ko, "", t);
+	let i = Jo;
 	return {
-		schema_version: qo(N.shape.schema_version, e.schema_version, i.schema_version, "schema_version", t),
-		active_namespace: qo(N.shape.active_namespace, e.active_namespace, i.active_namespace, "active_namespace", t),
-		locale: qo(N.shape.locale, e.locale, i.locale, "locale", t),
-		credential_storage_mode: qo(ve, e.credential_storage_mode, i.credential_storage_mode, "credential_storage_mode", t),
-		active_provider_profile_id: qo(N.shape.active_provider_profile_id, e.active_provider_profile_id, i.active_provider_profile_id, "active_provider_profile_id", t),
-		global_concurrency: qo(N.shape.global_concurrency, e.global_concurrency, i.global_concurrency, "global_concurrency", t),
-		auto_generation_enabled: qo(N.shape.auto_generation_enabled, e.auto_generation_enabled, i.auto_generation_enabled, "auto_generation_enabled", t),
-		vocabulary_remote: Jo(ye.shape, e.vocabulary_remote, i.vocabulary_remote, "vocabulary_remote", t),
-		illustration: Jo(pe.shape, e.illustration, i.illustration, "illustration", t),
-		translation: Jo(ue.shape, e.translation, i.translation, "translation", t),
-		world_info_overrides: Jo(de.shape, e.world_info_overrides, i.world_info_overrides, "world_info_overrides", t),
-		ui: Yo(e.ui, t)
+		schema_version: ns(M.shape.schema_version, e.schema_version, i.schema_version, "schema_version", t),
+		active_namespace: ns(M.shape.active_namespace, e.active_namespace, i.active_namespace, "active_namespace", t),
+		locale: ns(M.shape.locale, e.locale, i.locale, "locale", t),
+		credential_storage_mode: ns(ye, e.credential_storage_mode, i.credential_storage_mode, "credential_storage_mode", t),
+		active_provider_profile_id: ns(M.shape.active_provider_profile_id, e.active_provider_profile_id, i.active_provider_profile_id, "active_provider_profile_id", t),
+		global_concurrency: ns(M.shape.global_concurrency, e.global_concurrency, i.global_concurrency, "global_concurrency", t),
+		auto_generation_enabled: ns(M.shape.auto_generation_enabled, e.auto_generation_enabled, i.auto_generation_enabled, "auto_generation_enabled", t),
+		vocabulary_remote: rs(be.shape, e.vocabulary_remote, i.vocabulary_remote, "vocabulary_remote", t),
+		illustration: rs(me.shape, e.illustration, i.illustration, "illustration", t),
+		translation: rs(de.shape, e.translation, i.translation, "translation", t),
+		world_info_overrides: rs(fe.shape, e.world_info_overrides, i.world_info_overrides, "world_info_overrides", t),
+		ui: is(e.ui, t)
 	};
 }
-function Zo(e) {
+function os(e) {
 	let t = e.vocabulary_remote, n = t.sources.flatMap((e) => {
 		if (e.kind === "custom_csv" || e.kind === "custom_jsonl") return [e];
 		let t = new URL(e.url);
 		if (t.search || t.hash || t.username || t.password) return [e];
 		if (e.id === "wangjue520-danbooru-zh-dict" && t.origin === "https://github.com" && t.pathname === "/wangjue520/danbooru-zh-dict/raw/main/danbooru.csv") return [];
 		if (t.origin !== "https://huggingface.co") return [e];
-		let n = (e.id === "amenorira-danbooru-zh" && t.pathname === "/datasets/amenorira/danbooru-tags-data-zh/resolve/main/danbooru_tags_zh.csv" || e.id === "newtextdoc1111-danbooru-tag-csv" && t.pathname === "/datasets/newtextdoc1111/danbooru-tag-csv/resolve/main/danbooru.csv") && ie(e.id);
+		let n = (e.id === "amenorira-danbooru-zh" && t.pathname === "/datasets/amenorira/danbooru-tags-data-zh/resolve/main/danbooru_tags_zh.csv" || e.id === "newtextdoc1111-danbooru-tag-csv" && t.pathname === "/datasets/newtextdoc1111/danbooru-tag-csv/resolve/main/danbooru.csv") && re(e.id);
 		return n ? [{
 			...e,
 			url: n.url,
@@ -4203,19 +4261,19 @@ function Zo(e) {
 		}
 	};
 }
-function Qo(e) {
-	let t = Wo(e);
-	if (t === null || t > 65536) throw new Bo(t ?? 0, Mo);
+function ss(e) {
+	let t = $o(e);
+	if (t === null || t > 65536) throw new Yo(t ?? 0, Vo);
 }
-function $o(e, t = {}) {
-	let { extension_settings: n, save_settings: r, scheduler: i } = e, a = t.database ?? null, o = a === null ? null : new M(a), s = [], c = n[jo], l = Vo(c) && c.storage_backed === !0, u = Xo(c, s, o === null), d = Zo(u);
-	n[jo] = o === null ? d : Go(d);
+function cs(e, t = {}) {
+	let { extension_settings: n, save_settings: r, scheduler: i } = e, a = t.database ?? null, o = a === null ? null : new j(a), s = [], c = n[Bo], l = Xo(c) && c.storage_backed === !0, u = as(c, s, o === null), d = os(u);
+	n[Bo] = o === null ? d : es(d);
 	let f = !1, p = !1, m = Promise.resolve();
 	function h(e) {
 		if (o === null) return;
 		let t = structuredClone(e);
 		m = m.catch(() => void 0).then(async () => {
-			await o.upsert(e.active_namespace, Po, t);
+			await o.upsert(e.active_namespace, Uo, t);
 		});
 	}
 	async function g() {
@@ -4227,27 +4285,27 @@ function $o(e, t = {}) {
 		}));
 	}
 	function v(e) {
-		let t = Zo(e);
+		let t = os(e);
 		if (o !== null) {
-			let e = Go(t);
-			Qo(e), d = t, n[jo] = e, h(t);
-		} else Qo(t), d = t, n[jo] = d;
+			let e = es(t);
+			ss(e), d = t, n[Bo] = e, h(t);
+		} else ss(t), d = t, n[Bo] = d;
 		return f = !0, _(), d;
 	}
 	async function y(e) {
 		if (o === null) return d;
-		let t = d.active_namespace, r = await o.get(t, Po);
+		let t = d.active_namespace, r = await o.get(t, Uo);
 		if (r !== null) {
-			let e = Xo(r.payload, [], !1);
-			return d = Zo(e), d !== e && Vo(r.payload) && Vo(r.payload.vocabulary_remote) && await o.upsert(t, Po, {
+			let e = as(r.payload, [], !1);
+			return d = os(e), d !== e && Xo(r.payload) && Xo(r.payload.vocabulary_remote) && await o.upsert(t, Uo, {
 				...r.payload,
 				vocabulary_remote: {
 					...r.payload.vocabulary_remote,
 					sources: d.vocabulary_remote.sources
 				}
-			}), n[jo] = Go(d), d;
+			}), n[Bo] = es(d), d;
 		}
-		return e && (await o.upsert(d.active_namespace, Po, structuredClone(d)), n[jo] = Go(d), !l && c !== void 0 && (f = !0, _())), d;
+		return e && (await o.upsert(d.active_namespace, Uo, structuredClone(d)), n[Bo] = es(d), !l && c !== void 0 && (f = !0, _())), d;
 	}
 	return o === null && d !== u && (f = !0, _()), {
 		diagnostics: s,
@@ -4259,10 +4317,10 @@ function $o(e, t = {}) {
 				...d,
 				...e
 			};
-			return v(N.parse(t));
+			return v(M.parse(t));
 		},
 		replace_settings(e) {
-			return v(N.parse(e));
+			return v(M.parse(e));
 		},
 		hydrate: () => y(!0),
 		reload_from_storage: () => y(!1),
@@ -4274,73 +4332,73 @@ function $o(e, t = {}) {
 }
 //#endregion
 //#region src/transport/transport_selector.ts
-var es = class extends W {
+var ls = class extends H {
 	constructor(e, t) {
 		super("configuration", e, t), this.name = "TransportConfigurationError";
 	}
 };
-function ts(e) {
-	let t = ns(e.direct_cloud);
+function us(e) {
+	let t = ds(e.direct_cloud);
 	if (t !== null) return t;
 	if (e.direct_provider_base_url !== null) return {
 		kind: "local_direct",
-		endpoint: rs(e.direct_provider_base_url)
+		endpoint: fs(e.direct_provider_base_url)
 	};
-	throw new es("No provider transport is available");
+	throw new ls("No provider transport is available");
 }
-function ns(e) {
-	if (e === null || Mn(e.provider_id) === null) return null;
-	if (e.credential_reference === null) throw new es("This provider needs a stored credential before it can be called directly; set one on the active profile");
-	if (!e.secrets_readable) throw new es("This host cannot reveal stored credentials, so a direct provider call is impossible; switch the credential storage to this device");
+function ds(e) {
+	if (e === null || Bn(e.provider_id) === null) return null;
+	if (e.credential_reference === null) throw new ls("This provider needs a stored credential before it can be called directly; set one on the active profile");
+	if (!e.secrets_readable) throw new ls("This host cannot reveal stored credentials, so a direct provider call is impossible; switch the credential storage to this device");
 	return {
 		kind: "direct_cloud",
 		provider_id: e.provider_id,
 		credential_reference: e.credential_reference
 	};
 }
-function rs(e) {
+function fs(e) {
 	try {
-		return D(e);
+		return O(e);
 	} catch (e) {
-		throw new es("Transport endpoint is invalid", { cause: e });
+		throw new ls("Transport endpoint is invalid", { cause: e });
 	}
 }
 //#endregion
 //#region src/bootstrap/capabilities/_records.ts
-function is(e) {
+function K(e) {
 	return typeof e != "object" || !e || Array.isArray(e) ? {} : e;
 }
-function J(e) {
-	return is(e.payload);
+function q(e) {
+	return K(e.payload);
 }
-function Y(e, t, n) {
+function J(e, t, n) {
 	let r = e[t];
 	return typeof r == "string" ? r : n;
 }
-function as(e, t) {
+function ps(e, t) {
 	let n = e[t];
 	return typeof n == "string" ? n : null;
 }
-function os(e, t, n) {
+function ms(e, t, n) {
 	let r = e[t];
 	return typeof r == "number" && Number.isFinite(r) ? r : n;
 }
-function ss(e, t) {
+function hs(e, t) {
 	let n = e[t];
 	return Array.isArray(n) ? n : [];
 }
-function X(e, t = /* @__PURE__ */ new Set()) {
+function Y(e, t = /* @__PURE__ */ new Set()) {
 	if (e === null || typeof e == "string" || typeof e == "boolean") return e;
 	if (typeof e == "number") return Number.isFinite(e) ? e : null;
 	if (typeof e != "object") return null;
 	if (t.has(e)) throw TypeError("Record payload contains a cycle");
 	let n = new Set(t).add(e);
-	if (Array.isArray(e)) return e.map((e) => X(e, n));
+	if (Array.isArray(e)) return e.map((e) => Y(e, n));
 	let r = {};
-	for (let [t, i] of Object.entries(e)) i !== void 0 && (r[t] = X(i, n));
+	for (let [t, i] of Object.entries(e)) i !== void 0 && (r[t] = Y(i, n));
 	return r;
 }
-var cs = class {
+var gs = class {
 	#e = /* @__PURE__ */ new Set();
 	subscribe(e) {
 		return this.#e.add(e), () => {
@@ -4350,59 +4408,59 @@ var cs = class {
 	emit(e) {
 		for (let t of [...this.#e]) t(e);
 	}
-}, ls = /^data:(image\/(?:png|jpeg|webp));base64,/iu;
-function us(e) {
+}, _s = /^data:(image\/(?:png|jpeg|webp));base64,/iu;
+function vs(e) {
 	let t = e.indexOf(","), n = t === -1 ? e : e.slice(t + 1);
 	return Uint8Array.from(atob(n), (e) => e.charCodeAt(0));
 }
-function ds(e) {
-	let t = ls.exec(e);
+function ys(e) {
+	let t = _s.exec(e);
 	if (t === null) return null;
 	let n = t[1]?.toLowerCase();
 	return {
-		bytes: us(e),
+		bytes: vs(e),
 		media_type: n
 	};
 }
 //#endregion
 //#region src/bootstrap/capability_resolution.ts
-function fs(e) {
+function bs(e) {
 	return {
 		status: "available",
 		value: e
 	};
 }
-function Z(e) {
+function X(e) {
 	return {
 		status: "unavailable",
 		reason: e
 	};
 }
-function ps(e) {
+function xs(e) {
 	try {
-		return fs(e());
+		return bs(e());
 	} catch (e) {
-		return Z(ms(e));
+		return X(Ss(e));
 	}
 }
-function ms(e) {
+function Ss(e) {
 	return e instanceof Error && e.message.trim() !== "" ? e.message : "Capability construction failed";
 }
-function hs(e, t) {
+function Cs(e, t) {
 	return {
 		capability_id: e,
 		status: t.status,
 		reason: t.status === "unavailable" ? t.reason : null
 	};
 }
-var gs = "capability_unavailable";
-function Q(e) {
+var ws = "capability_unavailable";
+function Z(e) {
 	let t = Error(e);
-	return Object.defineProperty(t, "code", { value: gs }), t;
+	return Object.defineProperty(t, "code", { value: ws }), t;
 }
 //#endregion
 //#region src/bootstrap/capabilities/assets_capability.ts
-var _s = [
+var Ts = [
 	"character",
 	"outfit",
 	"lora",
@@ -4411,7 +4469,7 @@ var _s = [
 	"prompt_tag",
 	"creation",
 	"opening"
-], vs = [
+], Es = [
 	{
 		data_url_key: "reference_image",
 		sha256_key: "reference_image_sha256"
@@ -4424,12 +4482,12 @@ var _s = [
 		data_url_key: "image",
 		sha256_key: "image_sha256"
 	}
-], ys = [
+], Ds = [
 	"image_records",
 	"image_blobs",
 	"image_thumbnails"
 ];
-function bs(e, t) {
+function Os(e, t) {
 	switch (t) {
 		case "character": return e.character_profiles;
 		case "vibe": return e.novelai_vibes;
@@ -4441,13 +4499,13 @@ function bs(e, t) {
 		case "opening": return e.opening_records;
 	}
 }
-function xs(e, t, n) {
-	let r = J(e);
+function ks(e, t, n) {
+	let r = q(e);
 	return {
 		id: e.id,
 		category: t,
 		record_key: e.record_key,
-		display_name: Y(r, "display_name", e.id),
+		display_name: J(r, "display_name", e.id),
 		updated_at: e.updated_at,
 		payload: n === void 0 ? r : {
 			...r,
@@ -4455,11 +4513,11 @@ function xs(e, t, n) {
 		}
 	};
 }
-function Ss(e, t) {
-	let n = os(J(e), "order", 2 ** 53 - 1), r = os(J(t), "order", 2 ** 53 - 1);
+function As(e, t) {
+	let n = ms(q(e), "order", 2 ** 53 - 1), r = ms(q(t), "order", 2 ** 53 - 1);
 	return n === r ? e.id < t.id ? -1 : +(e.id > t.id) : n - r;
 }
-function Cs(e, t) {
+function js(e, t) {
 	let n = new Set(t), r = t.filter((t) => e.includes(t));
 	if (r.length === 0) return e;
 	let i = 0;
@@ -4469,25 +4527,25 @@ function Cs(e, t) {
 		return i += 1, t ?? e;
 	});
 }
-function ws(e) {
+function Ms(e) {
 	let t = [];
-	for (let { sha256_key: n } of vs) {
+	for (let { sha256_key: n } of Es) {
 		let r = e[n];
 		typeof r == "string" && r.length === 64 && t.push(r);
 	}
 	return t;
 }
-function Ts(e) {
-	let t = new cs(), n = e.new_id ?? (() => crypto.randomUUID()), r = e.database ?? null;
+function Ns(e) {
+	let t = new gs(), n = e.new_id ?? (() => crypto.randomUUID()), r = e.database ?? null;
 	async function i(t, n) {
-		if (r === null) throw Q("IndexedDB is required to store reference image blobs");
-		let i = new oe(r), a = await ct(r, ys, (e) => lt(e, i, t, n));
+		if (r === null) throw Z("IndexedDB is required to store reference image blobs");
+		let i = new se(r), a = await gt(r, Ds, (e) => _t(e, i, t, n));
 		return e.on_storage_mutated?.(), a.sha256;
 	}
 	async function a(e) {
 		if (r === null) return;
-		let t = new oe(r);
-		await ct(r, ["image_blobs"], async (n) => {
+		let t = new se(r);
+		await gt(r, ["image_blobs"], async (n) => {
 			let r = await t.get(e, n);
 			r !== null && await t.put({
 				...r,
@@ -4497,17 +4555,17 @@ function Ts(e) {
 	}
 	async function o(t) {
 		if (r === null || t.length === 0) return;
-		let n = new oe(r);
-		await ct(r, ys, async (e) => {
-			for (let r of t) await pt(e, n, r).catch(() => !1);
+		let n = new se(r);
+		await gt(r, Ds, async (e) => {
+			for (let r of t) await xt(e, n, r).catch(() => !1);
 		}), e.on_storage_mutated?.();
 	}
 	async function s(e, t) {
 		let n = { ...e };
 		if (r === null) return n;
 		let a = [];
-		for (let { data_url_key: e, sha256_key: r } of vs) {
-			let o = t !== null && typeof t[r] == "string" ? t[r] : null, s = n[e], c = typeof s == "string" ? ds(s) : null;
+		for (let { data_url_key: e, sha256_key: r } of Es) {
+			let o = t !== null && typeof t[r] == "string" ? t[r] : null, s = n[e], c = typeof s == "string" ? ys(s) : null;
 			if (c !== null) try {
 				let t = await i(c.bytes, c.media_type);
 				n[r] = t, Reflect.deleteProperty(n, e), o !== null && o !== t && a.push(o);
@@ -4530,17 +4588,25 @@ function Ts(e) {
 		return i;
 	}
 	async function l(t) {
-		let n = e.namespace(), r = [...await bs(e.repositories, t).list(n)].sort(Ss);
-		if (t !== "vibe") return r.map((e) => xs(e, t));
+		let n = e.namespace(), r = [...await Os(e.repositories, t).list(n)].sort(As);
+		if (t !== "vibe") return r.map((e) => ks(e, t));
 		let i = await c(n);
-		return r.map((e) => {
-			let n = J(e), r = typeof n.image_sha256 == "string" ? n.image_sha256 : null;
-			return xs(e, t, { cached_models: r === null ? [] : i.get(r) ?? [] });
-		});
+		return r.map((e) => u(e, i));
 	}
-	async function u(n, r) {
-		let i = bs(e.repositories, n), a = e.namespace(), s = await i.get(a, r);
-		await i.delete(a, r), s !== null && await o(ws(J(s))), t.emit({
+	function u(e, t) {
+		let n = q(e).image_sha256;
+		return ks(e, "vibe", { cached_models: typeof n == "string" ? t.get(n) ?? [] : [] });
+	}
+	async function d(e, n) {
+		let r = n === "vibe" ? u(e, await c(e.namespace)) : ks(e, n);
+		return t.emit({
+			type: "asset_upserted",
+			asset: r
+		}), r;
+	}
+	async function f(n, r) {
+		let i = Os(e.repositories, n), a = e.namespace(), s = await i.get(a, r);
+		await i.delete(a, r), s !== null && await o(Ms(q(s))), t.emit({
 			type: "asset_removed",
 			category: n,
 			asset_id: r
@@ -4548,71 +4614,61 @@ function Ts(e) {
 	}
 	return {
 		async load() {
-			let e = await Promise.all(_s.map(async (e) => [e, await l(e)]));
+			let e = await Promise.all(Ts.map(async (e) => [e, await l(e)]));
 			return Object.fromEntries(e);
 		},
 		load_category: l,
 		subscribe: (e) => t.subscribe(e),
-		async save(n, r) {
-			let i = bs(e.repositories, n), a = e.namespace(), o = await i.get(a, r.id), c = e.now(), l = o === null ? Math.max(-1, ...(await i.list(a)).map((e) => os(J(e), "order", -1))) + 1 : os(J(o), "order", 2 ** 53 - 1), u = await s(r.payload, o === null ? null : J(o)), d = {
+		async save(t, n) {
+			let r = Os(e.repositories, t), i = e.namespace(), a = await r.get(i, n.id), o = e.now(), c = a === null ? Math.max(-1, ...(await r.list(i)).map((e) => ms(q(e), "order", -1))) + 1 : ms(q(a), "order", 2 ** 53 - 1), l = await s(n.payload, a === null ? null : q(a)), u = {
 				schema_version: 1,
-				id: r.id,
-				namespace: a,
-				record_key: `${a}:${r.id}`,
-				created_at: o?.created_at ?? c,
-				updated_at: c,
-				payload: X({
-					...u,
-					display_name: r.display_name,
-					...l === 2 ** 53 - 1 ? {} : { order: l }
+				id: n.id,
+				namespace: i,
+				record_key: `${i}:${n.id}`,
+				created_at: a?.created_at ?? o,
+				updated_at: o,
+				payload: Y({
+					...l,
+					display_name: n.display_name,
+					...c === 2 ** 53 - 1 ? {} : { order: c }
 				})
 			};
-			await i.put(a, d);
-			let f = xs(d, n);
-			return t.emit({
-				type: "asset_upserted",
-				asset: f
-			}), f;
+			return await r.put(i, u), d(u, t);
 		},
-		async duplicate(r, i, o) {
-			let s = bs(e.repositories, r), c = e.namespace(), l = await s.get(c, i);
-			if (l === null) throw Q(`Asset ${r}/${i} no longer exists`);
-			let u = J(l), d = Y(u, "display_name", l.id), f = o !== void 0 && o.trim().length > 0 ? o.trim() : `${d} (Copy)`, p = await s.list(c), m = Math.max(-1, ...p.map((e) => os(J(e), "order", -1))) + 1;
-			for (let e of ws(u)) await a(e);
+		async duplicate(t, r, i) {
+			let o = Os(e.repositories, t), s = e.namespace(), c = await o.get(s, r);
+			if (c === null) throw Z(`Asset ${t}/${r} no longer exists`);
+			let l = q(c), u = J(l, "display_name", c.id), f = i !== void 0 && i.trim().length > 0 ? i.trim() : `${u} (Copy)`, p = await o.list(s), m = Math.max(-1, ...p.map((e) => ms(q(e), "order", -1))) + 1;
+			for (let e of Ms(l)) await a(e);
 			let h = n(), g = e.now(), _ = {
 				schema_version: 1,
 				id: h,
-				namespace: c,
-				record_key: `${c}:${h}`,
+				namespace: s,
+				record_key: `${s}:${h}`,
 				created_at: g,
 				updated_at: g,
-				payload: X({
-					...u,
+				payload: Y({
+					...l,
 					display_name: f,
 					order: m
 				})
 			};
-			await s.put(c, _);
-			let v = xs(_, r);
-			return t.emit({
-				type: "asset_upserted",
-				asset: v
-			}), v;
+			return await o.put(s, _), d(_, t);
 		},
-		remove: u,
+		remove: f,
 		async bulk_remove(e, t) {
-			for (let n of t) await u(e, n);
+			for (let n of t) await f(e, n);
 		},
 		async reorder(t, n) {
-			let r = bs(e.repositories, t), i = e.namespace(), a = [...await r.list(i)].sort(Ss), o = new Map(a.map((e) => [e.id, e])), s = Cs(a.map((e) => e.id), n), c = e.now();
-			for (let [e, t] of s.entries()) {
-				let n = o.get(t);
-				if (n === void 0 || os(J(n), "order", -1) === e) continue;
+			let r = Os(e.repositories, t), i = e.namespace(), a = js([...await r.list(i)].sort(As).map((e) => e.id), n), o = e.now();
+			for (let [e, t] of a.entries()) {
+				let n = await r.get(i, t);
+				if (n === null || ms(q(n), "order", -1) === e) continue;
 				let a = {
 					...n,
-					updated_at: c,
-					payload: X({
-						...J(n),
+					updated_at: o,
+					payload: Y({
+						...q(n),
 						order: e
 					})
 				};
@@ -4621,15 +4677,15 @@ function Ts(e) {
 		},
 		store_blob: i,
 		async read_blob(e) {
-			return r === null ? null : _t(r, e);
+			return r === null ? null : Tt(r, e);
 		}
 	};
 }
 //#endregion
 //#region src/bootstrap/capabilities/diagnostics_capability.ts
-var Es = 500, Ds = class {
+var Ps = 500, Fs = class {
 	#e = [];
-	#t = new cs();
+	#t = new gs();
 	#n = 0;
 	get entries() {
 		return this.#e;
@@ -4650,7 +4706,7 @@ var Es = 500, Ds = class {
 			event_id: `timeline-${String(this.#n)}`,
 			occurred_at: (/* @__PURE__ */ new Date()).toISOString()
 		};
-		this.#e.push(t), this.#e.length > Es && this.#e.shift(), this.#t.emit({
+		this.#e.push(t), this.#e.length > Ps && this.#e.shift(), this.#t.emit({
 			type: "timeline_entry_appended",
 			entry: t
 		});
@@ -4669,7 +4725,7 @@ var Es = 500, Ds = class {
 		});
 	}
 };
-function Os(e) {
+function Is(e) {
 	return e === null ? {} : {
 		schema_version: e.schema_version,
 		locale: e.locale,
@@ -4678,7 +4734,7 @@ function Os(e) {
 		ui: e.ui
 	};
 }
-function ks(e) {
+function Ls(e) {
 	async function t() {
 		try {
 			return await e.estimate_storage();
@@ -4709,7 +4765,7 @@ function ks(e) {
 				version: e.extension_version,
 				capability_matrix: e.capability_matrix,
 				redacted_settings: {
-					...Os(e.settings()),
+					...Is(e.settings()),
 					capability_resolutions: e.resolutions()
 				},
 				error_codes: n,
@@ -4720,7 +4776,8 @@ function ks(e) {
 }
 //#endregion
 //#region src/bootstrap/capabilities/gallery_capability.ts
-function As(e) {
+var Rs = h.parse("0".repeat(64)), zs = "imported image";
+function Bs(e) {
 	switch (e.media_type) {
 		case "image/png":
 		case "image/jpeg":
@@ -4728,43 +4785,43 @@ function As(e) {
 		case "video/mp4": return null;
 	}
 }
-function js(e) {
-	let t = As(e);
+function Vs(e) {
+	let t = Bs(e);
 	if (t === null) return null;
-	let n = A.parse(e.provider_id), r = e.detached_from_message, i = e.corrupted, a = r || i || e.quarantined, o = e.generation_metadata;
+	let { generation_anchor: n, scene_description: r, negative_constraints: i } = e.generation_parameters, a = n === Rs, o = a && r === zs ? null : A.parse(e.provider_id), s = e.detached_from_message, c = e.corrupted, l = s || c || e.quarantined, u = e.generation_metadata;
 	return {
 		id: e.id,
-		provider_id: n,
+		provider_id: o,
 		source_chat_id: e.source_message?.chat_id ?? null,
 		source_message_id: e.source_message === null ? null : Number.parseInt(e.source_message.message_id, 10),
 		media_type: t,
 		width: e.width ?? null,
 		height: e.height ?? null,
 		pinned: e.pinned,
-		quarantined: a,
-		detached_from_message: r,
-		corrupted: i,
+		quarantined: l,
+		detached_from_message: s,
+		corrupted: c,
 		note: e.note ?? "",
 		tags: e.tags ?? [],
-		positive_prompt: o?.positive_prompt ?? e.generation_parameters.scene_description,
-		negative_prompt: o?.negative_prompt ?? e.generation_parameters.negative_constraints ?? null,
-		model_id: o?.model_id ?? null,
-		seed: o?.seed === void 0 ? null : String(o.seed),
-		steps: o?.steps ?? null,
-		cfg_scale: o?.cfg_scale ?? null,
-		sampler: o?.sampler ?? null,
+		positive_prompt: u?.positive_prompt ?? (a ? null : r),
+		negative_prompt: u?.negative_prompt ?? i ?? null,
+		model_id: u?.model_id ?? null,
+		seed: u?.seed === void 0 ? null : String(u.seed),
+		steps: u?.steps ?? null,
+		cfg_scale: u?.cfg_scale ?? null,
+		sampler: u?.sampler ?? null,
 		created_at: e.created_at
 	};
 }
-function Ms(e) {
+function Hs(e) {
 	if (e == null) return;
 	let t = e.trim();
 	if (!/^\d+$/u.test(t)) return;
 	let n = Number.parseInt(t, 10);
 	return Number.isSafeInteger(n) && n >= 0 ? n : void 0;
 }
-function Ns(e) {
-	let t = Ms(e.seed);
+function Us(e) {
+	let t = Hs(e.seed);
 	return {
 		...e.note === void 0 ? {} : { note: e.note },
 		...e.tags === void 0 ? {} : { tags: [...e.tags] },
@@ -4777,10 +4834,10 @@ function Ns(e) {
 		...typeof e.sampler == "string" && e.sampler.trim().length > 0 ? { sampler: e.sampler.trim() } : {}
 	};
 }
-function Ps(e) {
-	let t = new cs(), n = e.new_id ?? (() => crypto.randomUUID());
+function Ws(e) {
+	let t = new gs(), n = e.new_id ?? (() => crypto.randomUUID());
 	e.external_upserts?.subscribe((e) => {
-		let n = js(e);
+		let n = Vs(e);
 		n !== null && t.emit({
 			type: "record_upserted",
 			record: n
@@ -4788,20 +4845,20 @@ function Ps(e) {
 	});
 	async function r(t) {
 		let n = await e.repository.get(e.namespace(), t);
-		if (n === null) throw Q(`Gallery record ${t} no longer exists`);
+		if (n === null) throw new V("image_missing", `Gallery record ${t} no longer exists`);
 		return n;
 	}
 	async function i(n) {
 		await e.repository.put(e.namespace(), n);
-		let r = js(n);
-		if (r === null) throw Q(`Gallery record ${n.id} is not an image`);
+		let r = Vs(n);
+		if (r === null) throw Z(`Gallery record ${n.id} is not an image`);
 		return t.emit({
 			type: "record_upserted",
 			record: r
 		}), r;
 	}
 	async function a(n) {
-		await mt(e.database, e.namespace(), n), t.emit({
+		await St(e.database, e.namespace(), n), t.emit({
 			type: "record_removed",
 			record_id: n
 		}), e.on_storage_mutated?.();
@@ -4809,28 +4866,28 @@ function Ps(e) {
 	return {
 		async load() {
 			return (await e.repository.list(e.namespace())).flatMap((e) => {
-				let t = js(e);
+				let t = Vs(e);
 				return t === null ? [] : [t];
 			});
 		},
 		subscribe: (e) => t.subscribe(e),
 		async read_bytes(t) {
-			let n = await r(t), i = await _t(e.database, n.sha256);
-			if (i === null) throw Q(`Gallery record ${t} has no stored bytes; the blob was evicted`);
+			let n = await r(t), i = await Tt(e.database, n.sha256);
+			if (i === null) throw new V("image_missing", `Gallery record ${t} has no stored bytes; the blob was evicted`);
 			return i;
 		},
 		async read_thumbnail(t) {
-			let n = await r(t), a = await ut(e.database, n.sha256);
+			let n = await r(t), a = await vt(e.database, n.sha256);
 			if (a !== null && n.width !== void 0) return a.bytes;
-			let o = await _t(e.database, n.sha256);
-			if (o === null) throw Q(`Gallery record ${t} has no stored bytes; the blob was evicted`);
-			let s = n.width === void 0 ? dt(o) : null;
+			let o = await Tt(e.database, n.sha256);
+			if (o === null) throw new V("image_missing", `Gallery record ${t} has no stored bytes; the blob was evicted`);
+			let s = n.width === void 0 ? yt(o) : null;
 			if (s !== null && await i({
 				...n,
 				...s
 			}), a !== null) return a.bytes;
 			let c = await e.make_thumbnail(o, n.media_type);
-			return await ht(e.database, n.sha256, c, "image/webp"), c;
+			return await Ct(e.database, n.sha256, c, "image/webp"), c;
 		},
 		async pin(t, n) {
 			await i({
@@ -4840,7 +4897,7 @@ function Ps(e) {
 			});
 		},
 		async detach_from_message(n) {
-			let r = js(await gt(e.database, e.namespace(), n, e.now()));
+			let r = Vs(await wt(e.database, e.namespace(), n, e.now()));
 			r !== null && t.emit({
 				type: "record_upserted",
 				record: r
@@ -4855,7 +4912,7 @@ function Ps(e) {
 			for (let t of e) await a(t);
 		},
 		async import_image(r) {
-			let i = n(), a = e.now(), o = Ms(r.seed), s = {
+			let i = n(), a = e.now(), o = Hs(r.seed), s = {
 				...typeof r.positive_prompt == "string" ? { positive_prompt: r.positive_prompt } : {},
 				...typeof r.negative_prompt == "string" ? { negative_prompt: r.negative_prompt } : {},
 				...typeof r.model_id == "string" && r.model_id.trim().length > 0 ? { model_id: r.model_id.trim() } : {},
@@ -4863,7 +4920,7 @@ function Ps(e) {
 				...typeof r.steps == "number" ? { steps: r.steps } : {},
 				...typeof r.cfg_scale == "number" ? { cfg_scale: r.cfg_scale } : {},
 				...typeof r.sampler == "string" && r.sampler.trim().length > 0 ? { sampler: r.sampler.trim() } : {}
-			}, c = js(await ft(e.database, e.namespace(), {
+			}, c = Vs(await bt(e.database, e.namespace(), {
 				id: i,
 				bytes: r.bytes,
 				claimed_media_type: r.media_type,
@@ -4872,23 +4929,23 @@ function Ps(e) {
 					provider_id: r.provider_id ?? "novelai",
 					source_message: null,
 					generation_parameters: {
-						generation_anchor: h.parse("0".repeat(64)),
-						scene_description: typeof r.positive_prompt == "string" && r.positive_prompt.trim().length > 0 ? r.positive_prompt.trim() : "imported image"
+						generation_anchor: Rs,
+						scene_description: r.provider_id === void 0 ? zs : `image imported from ${r.provider_id}`
 					},
 					...r.note === void 0 ? {} : { note: r.note },
 					...r.tags === void 0 ? {} : { tags: [...new Set(r.tags)] },
 					...Object.keys(s).length > 0 ? { generation_metadata: s } : {}
 				}
 			}));
-			if (c === null) throw Q(`Imported file ${i} is not a supported image`);
+			if (c === null) throw Z(`Imported file ${i} is not a supported image`);
 			return t.emit({
 				type: "record_upserted",
 				record: c
 			}), e.on_storage_mutated?.(), c;
 		},
 		async update_metadata(n, r) {
-			let i = js(await yt(e.database, e.namespace(), n, Ns(r), e.now()));
-			if (i === null) throw Q(`Gallery record ${n} is not an image`);
+			let i = Vs(await Dt(e.database, e.namespace(), n, Us(r), e.now()));
+			if (i === null) throw Z(`Gallery record ${n} is not an image`);
 			return t.emit({
 				type: "record_upserted",
 				record: i
@@ -4898,22 +4955,22 @@ function Ps(e) {
 }
 //#endregion
 //#region src/bootstrap/capabilities/generation_capability.ts
-function Fs(e) {
+function Gs(e) {
 	return e.image_count ?? 1;
 }
-function Is(e) {
+function Ks(e) {
 	return {
 		job_id: e.job_id,
 		request_id: e.request_id,
 		provider_id: A.parse(e.provider_id),
 		state: e.state,
-		image_count: Fs(e.arguments),
+		image_count: Gs(e.arguments),
 		completed_image_ids: e.image_ids,
 		error: e.error,
 		submitted_at: e.created_at
 	};
 }
-function Ls(e) {
+function qs(e) {
 	return {
 		job_id: e.id,
 		request_id: e.request_id,
@@ -4925,14 +4982,14 @@ function Ls(e) {
 		submitted_at: e.created_at
 	};
 }
-var Rs = /* @__PURE__ */ new Set([
+var Js = /* @__PURE__ */ new Set([
 	"queued",
 	"preparing",
 	"submitting",
 	"running"
 ]);
-async function zs(e, t, n) {
-	for (let r of await e.list(t)) Rs.has(r.state) && await e.put(t, {
+async function Ys(e, t, n) {
+	for (let r of await e.list(t)) Js.has(r.state) && await e.put(t, {
 		...r,
 		state: "failed",
 		error: {
@@ -4942,39 +4999,39 @@ async function zs(e, t, n) {
 		updated_at: n
 	});
 }
-function Bs(e) {
-	let t = new cs(), n = /* @__PURE__ */ new Map();
+function Xs(e) {
+	let t = new gs(), n = /* @__PURE__ */ new Map();
 	e.queue.subscribe((e) => {
 		t.emit({
 			type: "job_updated",
-			job: Is(e)
+			job: Ks(e)
 		});
 	});
 	async function r(t) {
-		let r = e.prepare_request === void 0 ? t : await e.prepare_request(t), i = await e.origin.resolve(), a = await lo({
+		let r = e.prepare_request === void 0 ? t : await e.prepare_request(t), i = await e.origin.resolve(), a = await yo({
 			queue: e.queue,
 			plans: e.plans
 		}, {
 			...i,
 			scene_description: r.prompt
 		}, r);
-		return n.set(a.job_id, r), Is(a);
+		return n.set(a.job_id, r), Ks(a);
 	}
 	return {
 		async load() {
-			return (await e.jobs.list(e.namespace())).map(Ls);
+			return (await e.jobs.list(e.namespace())).map(qs);
 		},
 		subscribe: (e) => t.subscribe(e),
 		submit: (e) => r(e.request),
 		async cancel(t) {
-			return Is(await fo({
+			return Ks(await xo({
 				queue: e.queue,
 				plans: e.plans
 			}, t));
 		},
 		retry(t) {
 			let i = n.get(t);
-			if (i === void 0) throw Q(`Generation job ${t} was not submitted in this session, so its request cannot be replayed`);
+			if (i === void 0) throw Z(`Generation job ${t} was not submitted in this session, so its request cannot be replayed`);
 			return r({
 				...i,
 				request_id: e.new_request_id()
@@ -4993,9 +5050,9 @@ function Bs(e) {
 }
 //#endregion
 //#region src/bootstrap/capabilities/generation_context.ts
-var Vs = "inkwell:library";
-function Hs(r) {
-	return Vn.parse({
+var Zs = "inkwell:library";
+function Qs(r) {
+	return Yn.parse({
 		schema_version: 1,
 		chat_id: r.chat_id,
 		active_swipes: r.messages.map((e) => ({
@@ -5010,7 +5067,7 @@ function Hs(r) {
 		}))
 	});
 }
-var Us = class {
+var $s = class {
 	#e;
 	#t;
 	constructor(e, t) {
@@ -5018,7 +5075,7 @@ var Us = class {
 	}
 	async resolve() {
 		if (this.#e.get_active_chat_id() === null) return this.#n();
-		let e = await this.#e.get_active_chat(), t = Dn(Hs(e), this.#t), n = e.messages.at(-1);
+		let e = await this.#e.get_active_chat(), t = Fn(Qs(e), this.#t), n = e.messages.at(-1);
 		return {
 			chat_id: e.chat_id,
 			requested_swipe_id: n?.active_swipe_id ?? 0,
@@ -5027,65 +5084,65 @@ var Us = class {
 		};
 	}
 	#n() {
-		let e = Dn(Vn.parse({
+		let e = Fn(Yn.parse({
 			schema_version: 1,
-			chat_id: Vs,
+			chat_id: Zs,
 			active_swipes: [],
 			messages: []
 		}), this.#t);
 		return {
-			chat_id: Vs,
+			chat_id: Zs,
 			requested_swipe_id: 0,
 			generation_anchor: e.generation_anchor,
 			source_anchor: e.source_anchor
 		};
 	}
-}, Ws = 3e4, Gs = 12e4, Ks = 3e4;
-function qs(e) {
+}, ec = 3e4, tc = 12e4, nc = 3e4;
+function rc(e) {
 	return {
 		load: async () => (await e()).list_models(),
-		get_account: async () => (await e()).get_account(AbortSignal.timeout(Ws)),
-		refresh_models: async () => (await e()).refresh_models(AbortSignal.timeout(Gs)),
-		estimate_cost: async (t) => (await e()).estimate_cost(t, AbortSignal.timeout(Ks))
+		get_account: async () => (await e()).get_account(AbortSignal.timeout(ec)),
+		refresh_models: async () => (await e()).refresh_models(AbortSignal.timeout(tc)),
+		estimate_cost: async (t) => (await e()).estimate_cost(t, AbortSignal.timeout(nc))
 	};
 }
 //#endregion
 //#region src/modules/comfyui/editor_workflow.ts
-var Js = class extends Error {
-	constructor(e) {
-		super(e), this.name = "WorkflowConversionError";
+var ic = class extends V {
+	constructor(e, t, n = "") {
+		super(e, t, n), this.name = "WorkflowConversionError";
 	}
-}, Ys = /* @__PURE__ */ new Set([
+}, ac = /* @__PURE__ */ new Set([
 	"Note",
 	"MarkdownNote",
 	"Reroute",
 	"PrimitiveNode"
-]), Xs = 2, Zs = 4, Qs = /* @__PURE__ */ new Set([
+]), oc = 2, sc = 4, cc = /* @__PURE__ */ new Set([
 	"INT",
 	"FLOAT",
 	"STRING",
 	"BOOLEAN",
 	"COMBO"
 ]);
-function $s(e) {
+function lc(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-function ec(e) {
-	let t = $s(e) ? e.input : null;
-	return $s(t) ? [t.required, t.optional].flatMap((e) => $s(e) ? Object.entries(e).flatMap(([e, t]) => Array.isArray(t) ? [[e, t]] : []) : []) : [];
+function uc(e) {
+	let t = lc(e) ? e.input : null;
+	return lc(t) ? [t.required, t.optional].flatMap((e) => lc(e) ? Object.entries(e).flatMap(([e, t]) => Array.isArray(t) ? [[e, t]] : []) : []) : [];
 }
-function tc(e) {
+function dc(e) {
 	let [t] = e;
-	return Array.isArray(t) || typeof t == "string" && Qs.has(t);
+	return Array.isArray(t) || typeof t == "string" && cc.has(t);
 }
-function nc(e, t) {
-	let [n, r] = t, i = $s(r) && r.control_after_generate === !0 || n === "INT" && (e === "seed" || e === "noise_seed"), a = $s(r) && r.image_upload === !0;
+function fc(e, t) {
+	let [n, r] = t, i = lc(r) && r.control_after_generate === !0 || n === "INT" && (e === "seed" || e === "noise_seed"), a = lc(r) && r.image_upload === !0;
 	return +!!i + +!!a;
 }
-function rc(e, t) {
-	if (!$s(e) || !Array.isArray(e.nodes) || !Array.isArray(e.links)) throw new Js("The file is not a ComfyUI editor workflow");
-	let n = $s(e.definitions) ? e.definitions : null;
-	if (Array.isArray(n?.subgraphs) && n.subgraphs.length > 0) throw new Js("The workflow contains subgraphs; save it with Export (API) in ComfyUI instead");
+function pc(e, t) {
+	if (!lc(e) || !Array.isArray(e.nodes) || !Array.isArray(e.links)) throw new ic("workflow_not_editor_format", "The file is not a ComfyUI editor workflow");
+	let n = lc(e.definitions) ? e.definitions : null;
+	if (Array.isArray(n?.subgraphs) && n.subgraphs.length > 0) throw new ic("workflow_has_subgraphs", "The workflow contains subgraphs");
 	let r = new Map(e.nodes.map((e) => [String(e.id), e])), i = new Map(e.links.map((e) => [e[0], e])), a = (e, t = 0) => {
 		let n = e === null ? void 0 : i.get(e), o = n === void 0 ? void 0 : r.get(String(n[1]));
 		if (n === void 0 || o === void 0 || t > 32) return { kind: "none" };
@@ -5097,8 +5154,8 @@ function rc(e, t) {
 			};
 		}
 		if (o.type === "Reroute") return a(o.inputs?.[0]?.link ?? null, t + 1);
-		if (o.mode === Xs) return { kind: "none" };
-		if (o.mode === Zs) {
+		if (o.mode === oc) return { kind: "none" };
+		if (o.mode === sc) {
 			let e = o.inputs?.find((e) => e.link !== null && e.type === n[5]);
 			return a(e?.link ?? null, t + 1);
 		}
@@ -5109,16 +5166,16 @@ function rc(e, t) {
 		};
 	}, o = /* @__PURE__ */ new Set(), s = {};
 	for (let [e, n] of r) {
-		if (Ys.has(n.type) || n.mode === Xs || n.mode === Zs) continue;
+		if (ac.has(n.type) || n.mode === oc || n.mode === sc) continue;
 		let r = t.get(n.type);
 		if (r === void 0) {
 			[...i.values()].some((t) => String(t[1]) === e) && o.add(n.type);
 			continue;
 		}
 		let c = n.widgets_values ?? [], l = 0, u = {};
-		for (let [e, t] of ec(r)) {
-			let r = tc(t), i = n.inputs?.find((t) => t.name === e)?.link ?? null, o;
-			if (Array.isArray(c) ? (o = r ? c[l] : void 0, r && (l += 1 + nc(e, t))) : o = c[e], i !== null) {
+		for (let [e, t] of uc(r)) {
+			let r = dc(t), i = n.inputs?.find((t) => t.name === e)?.link ?? null, o;
+			if (Array.isArray(c) ? (o = r ? c[l] : void 0, r && (l += 1 + fc(e, t))) : o = c[e], i !== null) {
 				let t = a(i);
 				t.kind === "link" ? u[e] = [t.node_id, t.slot] : t.kind === "value" ? u[e] = t.value : r && o !== void 0 && (u[e] = o);
 			} else r && o !== void 0 && (u[e] = o);
@@ -5129,37 +5186,37 @@ function rc(e, t) {
 			_meta: { title: n.title ?? n.type }
 		};
 	}
-	if (o.size > 0) throw new Js(`The server does not have these node types: ${[...o].join(", ")}`);
-	if (Object.keys(s).length === 0) throw new Js("The workflow has no nodes the server can run");
+	if (o.size > 0) throw new ic("workflow_nodes_missing", "The server does not have some node types", [...o].join(", "));
+	if (Object.keys(s).length === 0) throw new ic("workflow_empty", "The workflow has no nodes the server can run");
 	return s;
 }
-function ic(e) {
-	return !$s(e) || !Array.isArray(e.nodes) ? [] : [...new Set(e.nodes.map((e) => e.type).filter((e) => typeof e == "string" && !Ys.has(e)))];
+function mc(e) {
+	return !lc(e) || !Array.isArray(e.nodes) ? [] : [...new Set(e.nodes.map((e) => e.type).filter((e) => typeof e == "string" && !ac.has(e)))];
 }
-function ac(e) {
+function hc(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-function oc(e) {
+function gc(e) {
 	return `/api/userdata/${encodeURIComponent(`workflows/${e}`)}`;
 }
-function sc(e) {
-	if (ac(e) && Array.isArray(e.nodes) && Array.isArray(e.links)) return "editor";
+function _c(e) {
+	if (hc(e) && Array.isArray(e.nodes) && Array.isArray(e.links)) return "editor";
 	try {
-		return ln(JSON.stringify(e)), "api";
+		return _n(JSON.stringify(e)), "api";
 	} catch (e) {
-		if (e instanceof fn) return "unreadable";
+		if (e instanceof bn) return "unreadable";
 		throw e;
 	}
 }
-async function cc(e) {
+async function vc(e) {
 	let t = await e("/api/userdata?dir=workflows&recurse=true&split=false");
-	if (!Array.isArray(t)) throw Error("ComfyUI returned an invalid workflow list");
+	if (!Array.isArray(t)) throw new V("malformed_response", "ComfyUI returned an invalid workflow list");
 	let n = t.filter((e) => typeof e == "string" && e.toLowerCase().endsWith(".json")).map((e) => e.replaceAll("\\", "/")).sort((e, t) => e.localeCompare(t)).slice(0, 200);
 	return Promise.all(n.map(async (t) => {
 		try {
 			return {
 				path: t,
-				format: sc(await e(oc(t)))
+				format: _c(await e(gc(t)))
 			};
 		} catch {
 			return {
@@ -5169,22 +5226,22 @@ async function cc(e) {
 		}
 	}));
 }
-async function lc(e, t) {
-	let n = await e(oc(t));
-	if (sc(n) !== "editor") {
+async function yc(e, t) {
+	let n = await e(gc(t));
+	if (_c(n) !== "editor") {
 		let e = JSON.stringify(n, null, 2);
-		return ln(e), e;
+		return _n(e), e;
 	}
 	let r = /* @__PURE__ */ new Map();
-	for (let t of ic(n)) {
+	for (let t of mc(n)) {
 		let n = await e(`/object_info/${encodeURIComponent(t)}`);
-		ac(n) && n[t] !== void 0 && r.set(t, n[t]);
+		hc(n) && n[t] !== void 0 && r.set(t, n[t]);
 	}
-	return JSON.stringify(rc(n, r), null, 2);
+	return JSON.stringify(pc(n, r), null, 2);
 }
 //#endregion
 //#region src/transport/browser_fetch.ts
-async function uc(e, t, n, r) {
+async function bc(e, t, n, r) {
 	let i;
 	try {
 		i = await e(t, {
@@ -5194,23 +5251,23 @@ async function uc(e, t, n, r) {
 			redirect: "error"
 		});
 	} catch (e) {
-		throw n.signal?.aborted ? new DOMException("Provider request was aborted", "AbortError") : new nn({ cause: e });
+		throw n.signal?.aborted ? new DOMException("Provider request was aborted", "AbortError") : new mn({ cause: e });
 	}
 	let a = Number(i.headers.get("content-length"));
 	if (Number.isFinite(a) && a > r) {
 		if (i.body !== null) try {
 			await i.body.cancel();
 		} catch {}
-		throw new W("malformed_response", "Provider response exceeds the byte limit");
+		throw new H("malformed_response", "Provider response exceeds the byte limit");
 	}
-	let o = await dc(i.body, r, n.signal);
+	let o = await xc(i.body, r, n.signal);
 	return {
 		status: i.status,
 		headers: Object.fromEntries(i.headers.entries()),
 		body: o
 	};
 }
-async function dc(e, t, n) {
+async function xc(e, t, n) {
 	if (e === null) return /* @__PURE__ */ new Uint8Array();
 	let r = e.getReader(), i = [], a = 0, o = !1;
 	try {
@@ -5221,11 +5278,11 @@ async function dc(e, t, n) {
 				o = !0;
 				break;
 			}
-			if (a += s.byteLength, a > t) throw new W("malformed_response", "Provider response exceeds the byte limit");
+			if (a += s.byteLength, a > t) throw new H("malformed_response", "Provider response exceeds the byte limit");
 			i.push(s);
 		}
 	} catch (e) {
-		throw n?.aborted === !0 ? new DOMException("Provider request was aborted", "AbortError") : e instanceof W ? e : new nn({ cause: e });
+		throw n?.aborted === !0 ? new DOMException("Provider request was aborted", "AbortError") : e instanceof H ? e : new mn({ cause: e });
 	} finally {
 		if (!o) try {
 			await r.cancel();
@@ -5238,12 +5295,12 @@ async function dc(e, t, n) {
 }
 //#endregion
 //#region src/transport/provider_operations.ts
-function fc(e) {
+function Sc(e) {
 	try {
-		if (!mc(e)) throw gc("Provider operation is invalid");
+		if (!wc(e)) throw Ec("Provider operation is invalid");
 		let { route: t, method: n, body: r, max_request_bytes: i, content_type: a, accept: o, max_response_bytes: s, signal: c } = e, l = r === void 0 ? i === void 0 : typeof i == "number" && Number.isSafeInteger(i) && i > 0 && i <= 2e8;
-		if (typeof t != "string" || n !== "GET" && n !== "POST" && n !== "DELETE" || r !== void 0 && !(r instanceof Uint8Array) || r !== void 0 && r instanceof Uint8Array && typeof i == "number" && r.byteLength > i || !l || !hc(a) || !hc(o) || typeof s != "number" || !Number.isSafeInteger(s) || s <= 0 || !(c instanceof AbortSignal) || c.aborted) throw gc("Provider operation is invalid");
-		if (tn(t), r === void 0) return {
+		if (typeof t != "string" || n !== "GET" && n !== "POST" && n !== "DELETE" || r !== void 0 && !(r instanceof Uint8Array) || r !== void 0 && r instanceof Uint8Array && typeof i == "number" && r.byteLength > i || !l || !Tc(a) || !Tc(o) || typeof s != "number" || !Number.isSafeInteger(s) || s <= 0 || !(c instanceof AbortSignal) || c.aborted) throw Ec("Provider operation is invalid");
+		if (pn(t), r === void 0) return {
 			route: t,
 			method: n,
 			...a === void 0 ? {} : { content_type: a },
@@ -5251,7 +5308,7 @@ function fc(e) {
 			max_response_bytes: s,
 			signal: c
 		};
-		if (!(r instanceof Uint8Array) || typeof i != "number") throw gc("Provider operation is invalid");
+		if (!(r instanceof Uint8Array) || typeof i != "number") throw Ec("Provider operation is invalid");
 		return {
 			route: t,
 			method: n,
@@ -5263,16 +5320,16 @@ function fc(e) {
 			signal: c
 		};
 	} catch (e) {
-		throw e instanceof W ? e : gc("Provider operation is invalid", e);
+		throw e instanceof H ? e : Ec("Provider operation is invalid", e);
 	}
 }
-function pc(e) {
+function Cc(e) {
 	try {
-		if (!mc(e)) throw gc("Remote provider asset operation is invalid");
+		if (!wc(e)) throw Ec("Remote provider asset operation is invalid");
 		let { url: t, allowed_origins: n, max_bytes: r, signal: i } = e;
-		if (typeof t != "string" || !Array.isArray(n) || n.length === 0 || !n.every((e) => typeof e == "string") || typeof r != "number" || !Number.isSafeInteger(r) || r <= 0 || !(i instanceof AbortSignal) || i.aborted) throw gc("Remote provider asset operation is invalid");
-		let a = new URL(t), o = n.map(D);
-		if (a.protocol !== "https:" || a.username.length > 0 || a.password.length > 0 || a.hash.length > 0 || !o.includes(a.origin)) throw gc("Remote provider asset URL is not allowlisted");
+		if (typeof t != "string" || !Array.isArray(n) || n.length === 0 || !n.every((e) => typeof e == "string") || typeof r != "number" || !Number.isSafeInteger(r) || r <= 0 || !(i instanceof AbortSignal) || i.aborted) throw Ec("Remote provider asset operation is invalid");
+		let a = new URL(t), o = n.map(O);
+		if (a.protocol !== "https:" || a.username.length > 0 || a.password.length > 0 || a.hash.length > 0 || !o.includes(a.origin)) throw Ec("Remote provider asset URL is not allowlisted");
 		return {
 			url: a.href,
 			allowed_origins: Object.freeze(o),
@@ -5280,10 +5337,10 @@ function pc(e) {
 			signal: i
 		};
 	} catch (e) {
-		throw e instanceof W ? e : gc("Remote provider asset operation is invalid", e);
+		throw e instanceof H ? e : Ec("Remote provider asset operation is invalid", e);
 	}
 }
-function mc(e) {
+function wc(e) {
 	if (typeof e != "object" || !e) return !1;
 	try {
 		let t = Object.getPrototypeOf(e);
@@ -5292,7 +5349,7 @@ function mc(e) {
 		return !1;
 	}
 }
-function hc(e) {
+function Tc(e) {
 	if (e === void 0) return !0;
 	if (typeof e != "string" || e.length === 0 || e.length > 1024) return !1;
 	for (let t of e) {
@@ -5301,12 +5358,12 @@ function hc(e) {
 	}
 	return !0;
 }
-function gc(e, t) {
-	return new W("configuration", e, t === void 0 ? void 0 : { cause: t });
+function Ec(e, t) {
+	return new H("configuration", e, t === void 0 ? void 0 : { cause: t });
 }
 //#endregion
 //#region src/transport/direct_cloud_transport.ts
-var _c = class {
+var Dc = class {
 	#e;
 	#t;
 	#n;
@@ -5316,16 +5373,16 @@ var _c = class {
 		this.#e = e.catalog_entry, this.#t = e.credential_reference, this.#n = e.secrets, this.#r = e.fetch ?? globalThis.fetch.bind(globalThis), this.#i = e.log ?? null;
 	}
 	async execute(e) {
-		let t = fc(e), n = yc(this.#e, t.route), r = await bc(this.#e, this.#t, this.#n, {
+		let t = Sc(e), n = kc(this.#e, t.route), r = await Ac(this.#e, this.#t, this.#n, {
 			...t.content_type === void 0 ? {} : { "content-type": t.content_type },
 			...t.accept === void 0 ? {} : { accept: t.accept }
-		}), i = Date.now(), a = await vc(uc(this.#r, n, {
+		}), i = Date.now(), a = await Oc(bc(this.#r, n, {
 			method: t.method,
 			...t.body === void 0 ? {} : { body: new Uint8Array(t.body).buffer },
 			headers: r,
 			signal: t.signal
 		}, t.max_response_bytes));
-		return this.#i?.write(en({
+		return this.#i?.write(fn({
 			route: t.route,
 			method: t.method,
 			status_code: a.status,
@@ -5335,62 +5392,62 @@ var _c = class {
 		})), a;
 	}
 	async fetch_remote_asset(e) {
-		let t = pc(e);
-		return uc(this.#r, t.url, {
+		let t = Cc(e);
+		return bc(this.#r, t.url, {
 			method: "GET",
 			signal: t.signal
 		}, t.max_bytes);
 	}
 };
-async function vc(e) {
+async function Oc(e) {
 	try {
 		return await e;
 	} catch (e) {
-		throw e instanceof nn ? new nn() : e;
+		throw e instanceof mn ? new mn() : e;
 	}
 }
-function yc(e, t) {
+function kc(e, t) {
 	try {
-		return Nn(e, t);
+		return Vn(e, t);
 	} catch (e) {
-		throw e instanceof jn ? new W("configuration", e.message) : e;
+		throw e instanceof zn ? new H("configuration", e.message) : e;
 	}
 }
-async function bc(e, t, n, r) {
+async function Ac(e, t, n, r) {
 	let i = {
 		...r,
 		...e.required_headers
 	};
 	if (e.auth.kind === "none") return i;
-	if (t === null) throw new W("configuration", "This provider requires a stored credential; the active profile names no vault reference");
+	if (t === null) throw new H("configuration", "This provider requires a stored credential; the active profile names no vault reference");
 	let a;
 	try {
 		a = await n.resolve_secret(t);
 	} catch (e) {
-		throw new W("configuration", xc(e));
+		throw new H("configuration", jc(e));
 	}
 	return i[e.auth.header] = e.auth.kind === "bearer" ? `Bearer ${a}` : a, i;
 }
-function xc(e) {
+function jc(e) {
 	return e instanceof Error && e.name === "SecretResolutionError" && e.message.trim() !== "" ? e.message : "The stored provider credential could not be resolved from the selected credential storage";
 }
 //#endregion
 //#region src/transport/local_direct_transport.ts
-var Sc = class {
+var Mc = class {
 	#e;
 	#t;
 	constructor(e) {
 		let t;
 		try {
-			t = D(e.base_url);
+			t = O(e.base_url);
 		} catch (e) {
-			throw new W("configuration", "Direct provider base URL is invalid", { cause: e });
+			throw new H("configuration", "Direct provider base URL is invalid", { cause: e });
 		}
 		this.#e = t, this.#t = e.fetch ?? globalThis.fetch.bind(globalThis);
 	}
 	execute(e) {
-		let t = fc(e);
-		return uc(this.#t, `${this.#e}${t.route}`, {
+		let t = Sc(e);
+		return bc(this.#t, `${this.#e}${t.route}`, {
 			method: t.method,
 			...t.body === void 0 ? {} : { body: new Uint8Array(t.body).buffer },
 			headers: {
@@ -5401,15 +5458,15 @@ var Sc = class {
 		}, t.max_response_bytes);
 	}
 	fetch_remote_asset(e) {
-		let t = pc(e);
-		return uc(this.#t, t.url, {
+		let t = Cc(e);
+		return bc(this.#t, t.url, {
 			method: "GET",
 			signal: t.signal
 		}, t.max_bytes);
 	}
-}, Cc = "vault_key", wc = "novelai_defaults", Tc = "prompt_tags", Ec = "comfyui_defaults", Dc = "sd_webui_defaults", Oc = "openai_defaults", kc = "google_defaults", Ac = "provider_profile", jc = 15e3, Mc = 5e6;
-function Nc(e, t) {
-	let n = new Sc({
+}, Q = "vault_key", Nc = "novelai_defaults", Pc = "prompt_tags", Fc = "comfyui_defaults", Ic = "sd_webui_defaults", Lc = "openai_defaults", Rc = "google_defaults", zc = "provider_profile", Bc = 15e3, Vc = 5e6;
+function Hc(e, t) {
+	let n = new Mc({
 		base_url: e,
 		...t === void 0 ? {} : { fetch: t }
 	});
@@ -5418,22 +5475,22 @@ function Nc(e, t) {
 			route: e,
 			method: "GET",
 			accept: "application/json",
-			max_response_bytes: Mc,
-			signal: AbortSignal.timeout(jc)
+			max_response_bytes: Vc,
+			signal: AbortSignal.timeout(Bc)
 		});
-		if (t.status !== 200) throw Error(`ComfyUI answered ${e} with status ${t.status.toString()}`);
+		if (t.status !== 200) throw new V("provider_unavailable", `ComfyUI answered ${e} with status ${t.status.toString()}`);
 		return JSON.parse(new TextDecoder().decode(t.body));
 	};
 }
-var Pc = 2e7, Fc = "base_url";
-function Ic(e) {
+var Uc = 2e7, Wc = "base_url";
+function Gc(e) {
 	return e === "sd_webui" || e === "comfyui";
 }
-function Lc(e) {
+function Kc(e) {
 	let t = e[0];
 	return typeof t == "string" && t.trim().length > 0 ? t : null;
 }
-function Rc(e) {
+function qc(e) {
 	let t = {
 		width: e.width,
 		height: e.height,
@@ -5447,9 +5504,9 @@ function Rc(e) {
 		...e.adetailer === void 0 ? {} : { adetailer: e.adetailer },
 		...e.lora_tokens === void 0 ? {} : { lora_tokens: e.lora_tokens }
 	};
-	return E.parse(t);
+	return D.parse(t);
 }
-function zc(e) {
+function Jc(e) {
 	let t = {
 		size: e.size,
 		quality: e.quality,
@@ -5459,30 +5516,30 @@ function zc(e) {
 	};
 	return w.parse(t);
 }
-function Bc(e) {
-	return te.parse({
+function Yc(e) {
+	return ee.parse({
 		aspect_ratio: e.aspect_ratio,
 		image_size: e.image_size,
 		output_mime_type: e.output_mime_type
 	});
 }
-function Vc(e, t) {
-	let n = ss(e, "vae_allowlist").filter((e) => typeof e == "string" && e.trim().length > 0);
+function Xc(e, t) {
+	let n = hs(e, "vae_allowlist").filter((e) => typeof e == "string" && e.trim().length > 0);
 	return t === void 0 || n.includes(t) ? e : {
 		...e,
 		vae_allowlist: [...n, t]
 	};
 }
-function Hc(e, t) {
+function Zc(e, t) {
 	let n = {
 		output_mime_type_allowlist: ["image/png"],
-		max_response_bytes: Pc,
-		max_input_asset_bytes: Pc,
-		...t?.provider_id === e.provider_id ? is(J(t)[Ac]) : {},
+		max_response_bytes: Uc,
+		max_input_asset_bytes: Uc,
+		...t?.provider_id === e.provider_id ? K(q(t)[zc]) : {},
 		model_allowlist: [e.model_id.trim()]
 	};
 	switch (e.provider_id) {
-		case "sd_webui": return Vc({
+		case "sd_webui": return Xc({
 			vae_allowlist: [],
 			adetailer_model_allowlist: [],
 			controlnet_model_allowlist: [],
@@ -5503,86 +5560,86 @@ function Hc(e, t) {
 		case "google_image": return n;
 	}
 }
-function Uc(e) {
+function Qc(e) {
 	return {
-		...is(J(e)[Ac]),
+		...K(q(e)[zc]),
 		profile_id: e.id,
 		provider_id: e.provider_id
 	};
 }
 function $(e) {
-	let t = J(e), n = is(t[Ac]);
+	let t = q(e), n = K(t[zc]);
 	return {
 		id: e.id,
 		provider_id: A.parse(e.provider_id),
-		display_name: Y(t, "display_name", e.id),
-		model_id: Lc(ss(n, "model_allowlist")),
-		workflow_id: Lc(ss(n, "workflow_allowlist")),
-		base_url: typeof t[Fc] == "string" ? t[Fc] : null,
-		credential_reference: typeof t.vault_key == "string" ? t[Cc] : null,
+		display_name: J(t, "display_name", e.id),
+		model_id: Kc(hs(n, "model_allowlist")),
+		workflow_id: Kc(hs(n, "workflow_allowlist")),
+		base_url: typeof t[Wc] == "string" ? t[Wc] : null,
+		credential_reference: typeof t.vault_key == "string" ? t[Q] : null,
 		updated_at: e.updated_at,
-		novelai_defaults: Xc(e),
-		prompt_tags: Yc(e),
-		comfyui_defaults: e.provider_id === "comfyui" ? Wc(e) : null,
-		sd_webui_defaults: e.provider_id === "sd_webui" ? Gc(e) : null,
-		openai_defaults: e.provider_id === "openai_image" ? Kc(e) : null,
-		google_defaults: e.provider_id === "google_image" ? qc(e) : null
+		novelai_defaults: al(e),
+		prompt_tags: il(e),
+		comfyui_defaults: e.provider_id === "comfyui" ? $c(e) : null,
+		sd_webui_defaults: e.provider_id === "sd_webui" ? el(e) : null,
+		openai_defaults: e.provider_id === "openai_image" ? tl(e) : null,
+		google_defaults: e.provider_id === "google_image" ? nl(e) : null
 	};
 }
-function Wc(e) {
-	let t = pn.safeParse(J(e)[Ec]);
+function $c(e) {
+	let t = xn.safeParse(q(e)[Fc]);
 	return t.success ? t.data : {};
 }
-function Gc(e) {
-	let t = J(e)[Dc];
+function el(e) {
+	let t = q(e)[Ic];
 	if (t == null) return null;
-	let n = E.safeParse(t);
+	let n = D.safeParse(t);
 	return n.success ? n.data : null;
 }
-function Kc(e) {
-	let t = J(e)[Oc];
+function tl(e) {
+	let t = q(e)[Lc];
 	if (t == null) return null;
 	let n = w.safeParse(t);
 	return n.success ? n.data : null;
 }
-function qc(e) {
-	let t = J(e)[kc];
+function nl(e) {
+	let t = q(e)[Rc];
 	if (t == null) return null;
-	let n = te.safeParse(t);
+	let n = ee.safeParse(t);
 	return n.success ? n.data : null;
 }
-function Jc(e) {
-	return Lc(ss(is(J(e)[Ac]), "workflow_allowlist"));
+function rl(e) {
+	return Kc(hs(K(q(e)[zc]), "workflow_allowlist"));
 }
-function Yc(e) {
-	let t = Bn.safeParse(J(e)[Tc]);
+function il(e) {
+	let t = Jn.safeParse(q(e)[Pc]);
 	return t.success ? t.data : null;
 }
-function Xc(e) {
-	let t = O.safeParse(J(e)[wc]);
+function al(e) {
+	let t = k.safeParse(q(e)[Nc]);
 	return t.success ? t.data : null;
 }
-function Zc(e) {
+function ol(e) {
 	return e.map((e) => ({
 		id: e,
 		label: e
 	}));
 }
-function Qc(e, t) {
+function sl(e, t) {
 	let n = /* @__PURE__ */ new Set(), r = [];
 	for (let i of [...e, ...t]) i.trim().length > 0 && !n.has(i) && (n.add(i), r.push(i));
 	return r;
 }
-function $c(e) {
-	let t = new cs(), n = e.new_id ?? (() => crypto.randomUUID());
+function cl(e) {
+	let t = new gs(), n = e.new_id ?? (() => crypto.randomUUID());
 	async function r(t) {
 		let n = await e.repository.get(e.namespace(), t);
-		if (n === null) throw Q(`Provider profile ${t} no longer exists`);
+		if (n === null) throw Z(`Provider profile ${t} no longer exists`);
 		return n;
 	}
 	function i(t, n) {
-		let r = Mn(t);
-		return r === null || n === null || e.secret_resolver === void 0 || e.secret_resolver === null ? null : new _c({
+		let r = Bn(t);
+		return r === null || n === null || e.secret_resolver === void 0 || e.secret_resolver === null ? null : new Dc({
 			catalog_entry: r,
 			credential_reference: n,
 			secrets: e.secret_resolver,
@@ -5603,11 +5660,11 @@ function $c(e) {
 		subscribe: (e) => t.subscribe(e),
 		async save(n) {
 			let r = e.namespace(), i = await e.repository.get(r, n.id), a = e.now(), o = {
-				...J(i ?? { payload: {} }),
+				...q(i ?? { payload: {} }),
 				display_name: n.display_name,
-				[Ac]: X(Hc(n, i))
+				[zc]: Y(Zc(n, i))
 			};
-			i !== null && i.provider_id !== n.provider_id && (Reflect.deleteProperty(o, Cc), Reflect.deleteProperty(o, wc), Reflect.deleteProperty(o, Ec), Reflect.deleteProperty(o, Dc), Reflect.deleteProperty(o, Oc), Reflect.deleteProperty(o, kc)), n.provider_id === "comfyui" ? o[Ec] = pn.parse(n.comfyui_defaults ?? {}) : Reflect.deleteProperty(o, Ec), n.provider_id === "sd_webui" && n.sd_webui_defaults !== void 0 ? o[Dc] = Rc(n.sd_webui_defaults) : n.provider_id !== "sd_webui" && Reflect.deleteProperty(o, Dc), n.provider_id === "openai_image" && n.openai_defaults !== void 0 ? o[Oc] = zc(n.openai_defaults) : n.provider_id !== "openai_image" && Reflect.deleteProperty(o, Oc), n.provider_id === "google_image" && n.google_defaults !== void 0 ? o[kc] = Bc(n.google_defaults) : n.provider_id !== "google_image" && Reflect.deleteProperty(o, kc), Ic(n.provider_id) && n.base_url !== null ? o[Fc] = D(n.base_url) : Reflect.deleteProperty(o, Fc);
+			i !== null && i.provider_id !== n.provider_id && (Reflect.deleteProperty(o, Q), Reflect.deleteProperty(o, Nc), Reflect.deleteProperty(o, Fc), Reflect.deleteProperty(o, Ic), Reflect.deleteProperty(o, Lc), Reflect.deleteProperty(o, Rc)), n.provider_id === "comfyui" ? o[Fc] = xn.parse(n.comfyui_defaults ?? {}) : Reflect.deleteProperty(o, Fc), n.provider_id === "sd_webui" && n.sd_webui_defaults !== void 0 ? o[Ic] = qc(n.sd_webui_defaults) : n.provider_id !== "sd_webui" && Reflect.deleteProperty(o, Ic), n.provider_id === "openai_image" && n.openai_defaults !== void 0 ? o[Lc] = Jc(n.openai_defaults) : n.provider_id !== "openai_image" && Reflect.deleteProperty(o, Lc), n.provider_id === "google_image" && n.google_defaults !== void 0 ? o[Rc] = Yc(n.google_defaults) : n.provider_id !== "google_image" && Reflect.deleteProperty(o, Rc), Gc(n.provider_id) && n.base_url !== null ? o[Wc] = O(n.base_url) : Reflect.deleteProperty(o, Wc);
 			let s = {
 				schema_version: 1,
 				id: n.id,
@@ -5616,10 +5673,10 @@ function $c(e) {
 				created_at: i?.created_at ?? a,
 				updated_at: a,
 				provider_id: n.provider_id,
-				payload: X(o)
+				payload: Y(o)
 			}, c = (await e.load_adapters())[n.provider_id];
-			if (c === void 0) throw Q(`Provider ${n.provider_id} is unavailable`);
-			c.validate_profile(Uc(s)), await e.repository.put(r, s);
+			if (c === void 0) throw Z(`Provider ${n.provider_id} is unavailable`);
+			c.validate_profile(Qc(s)), await e.repository.put(r, s);
 			let l = $(s);
 			return t.emit({
 				type: "profile_upserted",
@@ -5627,9 +5684,9 @@ function $c(e) {
 			}), l;
 		},
 		async duplicate(i, a) {
-			let o = await r(i), s = e.namespace(), c = n(), l = e.now(), u = { ...J(o) };
-			Reflect.deleteProperty(u, Cc);
-			let d = Y(u, "display_name", o.id), f = a !== void 0 && a.trim().length > 0 ? a.trim() : `${d} (Copy)`, p = {
+			let o = await r(i), s = e.namespace(), c = n(), l = e.now(), u = { ...q(o) };
+			Reflect.deleteProperty(u, Q);
+			let d = {
 				schema_version: 1,
 				id: c,
 				namespace: s,
@@ -5637,17 +5694,17 @@ function $c(e) {
 				created_at: l,
 				updated_at: l,
 				provider_id: o.provider_id,
-				payload: X({
+				payload: Y({
 					...u,
-					display_name: f
+					display_name: a.trim()
 				})
 			};
-			await e.repository.put(s, p);
-			let m = $(p);
+			await e.repository.put(s, d);
+			let f = $(d);
 			return t.emit({
 				type: "profile_upserted",
-				profile: m
-			}), m;
+				profile: f
+			}), f;
 		},
 		async remove(n) {
 			await e.repository.delete(e.namespace(), n), t.emit({
@@ -5657,15 +5714,15 @@ function $c(e) {
 		},
 		async set_credential(n, i) {
 			if (i.trim().length === 0) throw TypeError("A provider credential must not be blank");
-			if (e.secrets === null) throw Q("The selected credential storage backend is unavailable");
-			let a = await r(n), o = k(a.namespace, n);
+			if (e.secrets === null) throw Z("The selected credential storage backend is unavailable");
+			let a = await r(n), o = ie(a.namespace, n);
 			await e.secrets.write_secret(o, i);
 			let s = {
 				...a,
 				updated_at: e.now(),
-				payload: X({
-					...J(a),
-					[Cc]: o
+				payload: Y({
+					...q(a),
+					[Q]: o
 				})
 			};
 			await e.repository.put(a.namespace, s);
@@ -5681,9 +5738,9 @@ function $c(e) {
 			let o = {
 				...a,
 				updated_at: e.now(),
-				payload: X({
-					...J(a),
-					[wc]: O.parse(i)
+				payload: Y({
+					...q(a),
+					[Nc]: k.parse(i)
 				})
 			};
 			await e.repository.put(a.namespace, o);
@@ -5696,13 +5753,13 @@ function $c(e) {
 		async save_sd_webui_defaults(n, i) {
 			let a = await r(n);
 			if (a.provider_id !== "sd_webui") throw TypeError(`Provider profile ${n} is not an SD WebUI profile`);
-			let o = Rc(i), s = J(a), c = Vc(is(s[Ac]), o.vae_id), l = {
+			let o = qc(i), s = q(a), c = Xc(K(s[zc]), o.vae_id), l = {
 				...a,
 				updated_at: e.now(),
-				payload: X({
+				payload: Y({
 					...s,
-					[Ac]: c,
-					[Dc]: o
+					[zc]: c,
+					[Ic]: o
 				})
 			};
 			await e.repository.put(a.namespace, l);
@@ -5715,12 +5772,12 @@ function $c(e) {
 		async save_openai_defaults(n, i) {
 			let a = await r(n);
 			if (a.provider_id !== "openai_image") throw TypeError(`Provider profile ${n} is not an OpenAI Image profile`);
-			let o = zc(i), s = {
+			let o = Jc(i), s = {
 				...a,
 				updated_at: e.now(),
-				payload: X({
-					...J(a),
-					[Oc]: o
+				payload: Y({
+					...q(a),
+					[Lc]: o
 				})
 			};
 			await e.repository.put(a.namespace, s);
@@ -5733,12 +5790,12 @@ function $c(e) {
 		async save_google_defaults(n, i) {
 			let a = await r(n);
 			if (a.provider_id !== "google_image") throw TypeError(`Provider profile ${n} is not a Google Image profile`);
-			let o = Bc(i), s = {
+			let o = Yc(i), s = {
 				...a,
 				updated_at: e.now(),
-				payload: X({
-					...J(a),
-					[kc]: o
+				payload: Y({
+					...q(a),
+					[Rc]: o
 				})
 			};
 			await e.repository.put(a.namespace, s);
@@ -5752,9 +5809,9 @@ function $c(e) {
 			let a = await r(n), o = {
 				...a,
 				updated_at: e.now(),
-				payload: X({
-					...J(a),
-					[Tc]: Bn.parse(i)
+				payload: Y({
+					...q(a),
+					[Pc]: Jn.parse(i)
 				})
 			};
 			await e.repository.put(a.namespace, o);
@@ -5765,12 +5822,12 @@ function $c(e) {
 			}), s;
 		},
 		async clear_credential(n) {
-			let i = await r(n), a = { ...J(i) }, o = a[Cc];
-			Reflect.deleteProperty(a, Cc), typeof o == "string" && await e.secrets?.delete_secret?.(o);
+			let i = await r(n), a = { ...q(i) }, o = a[Q];
+			Reflect.deleteProperty(a, Q), typeof o == "string" && await e.secrets?.delete_secret?.(o);
 			let s = {
 				...i,
 				updated_at: e.now(),
-				payload: X(a)
+				payload: Y(a)
 			};
 			await e.repository.put(i.namespace, s);
 			let c = $(s);
@@ -5789,17 +5846,17 @@ function $c(e) {
 				}
 			};
 			try {
-				s.validate_profile(Uc(a));
+				s.validate_profile(Qc(a));
 			} catch (e) {
 				return {
 					status: "failed",
-					error: e instanceof $t ? e.provider_error : {
+					error: e instanceof dn ? e.provider_error : {
 						code: "invalid_request",
 						retryable: !1
 					}
 				};
 			}
-			let c = J(a), l = typeof c.vault_key == "string" ? c[Cc] : null;
+			let c = q(a), l = typeof c.vault_key == "string" ? c[Q] : null;
 			if (l !== null && e.secrets !== null && !await e.secrets.probe_secret(l)) return {
 				status: "failed",
 				error: {
@@ -5807,9 +5864,9 @@ function $c(e) {
 					retryable: !1
 				}
 			};
-			let u = typeof c[Fc] == "string" ? c[Fc] : null, d = AbortSignal.timeout(jc);
+			let u = typeof c[Wc] == "string" ? c[Wc] : null, d = AbortSignal.timeout(Bc);
 			if (o === "comfyui" && u !== null) try {
-				await Nc(u, e.fetch)("/system_stats");
+				await Hc(u, e.fetch)("/system_stats");
 			} catch {
 				return {
 					status: "failed",
@@ -5820,15 +5877,15 @@ function $c(e) {
 				};
 			}
 			else if (o === "sd_webui" && u !== null) try {
-				let { test_sd_webui_connection: t } = await import("./chunks/adapters-CNZD9wZl.js");
-				await t(new Sc({
+				let { test_sd_webui_connection: t } = await import("./chunks/adapters-CIpMbzk9.js");
+				await t(new Mc({
 					base_url: u,
 					...e.fetch === void 0 ? {} : { fetch: e.fetch }
 				}), d);
 			} catch (e) {
 				return {
 					status: "failed",
-					error: e instanceof $t ? e.provider_error : {
+					error: e instanceof dn ? e.provider_error : {
 						code: "provider_unavailable",
 						retryable: !0
 					}
@@ -5837,12 +5894,12 @@ function $c(e) {
 			else if ((o === "openai_image" || o === "google_image" || o === "novelai") && l !== null) {
 				let e = i(o, l);
 				if (e !== null) try {
-					let t = await import("./chunks/adapters-CNZD9wZl.js");
+					let t = await import("./chunks/adapters-CIpMbzk9.js");
 					o === "novelai" ? await t.fetch_novelai_account(e, d) : o === "openai_image" ? await t.fetch_openai_image_models(e, d) : await t.fetch_google_image_models(e, d);
 				} catch (e) {
 					return {
 						status: "failed",
-						error: e instanceof $t ? e.provider_error : {
+						error: e instanceof dn ? e.provider_error : {
 							code: "provider_unavailable",
 							retryable: !0
 						}
@@ -5854,17 +5911,25 @@ function $c(e) {
 				latency_ms: Date.now() - n
 			};
 		},
+		async load_novelai_account(e) {
+			let t = ps(q(await r(e)), Q);
+			if (t === null) throw new V("novelai_token_missing", "The NovelAI profile has no stored token");
+			let n = i("novelai", t);
+			if (n === null) throw new V("keys_unreadable", "This host cannot reveal stored credentials");
+			let { fetch_novelai_account: a } = await import("./chunks/adapters-CIpMbzk9.js");
+			return a(n, AbortSignal.timeout(Bc));
+		},
 		async list_provider_models(t) {
-			let n = await r(t), a = A.parse(n.provider_id), o = J(n), s = typeof o[Fc] == "string" ? o[Fc] : null, c = typeof o.vault_key == "string" ? o[Cc] : null, l = AbortSignal.timeout(jc);
+			let n = await r(t), a = A.parse(n.provider_id), o = q(n), s = typeof o[Wc] == "string" ? o[Wc] : null, c = typeof o.vault_key == "string" ? o[Q] : null, l = AbortSignal.timeout(Bc);
 			switch (a) {
 				case "sd_webui": {
-					if (s === null) throw Q("Set the SD WebUI server URL before refreshing server models");
-					let { fetch_sd_webui_resources: t } = await import("./chunks/adapters-CNZD9wZl.js"), n = await t(new Sc({
+					if (s === null) throw Z("Set the SD WebUI server URL before refreshing server models");
+					let { fetch_sd_webui_resources: t } = await import("./chunks/adapters-CIpMbzk9.js"), n = await t(new Mc({
 						base_url: s,
 						...e.fetch === void 0 ? {} : { fetch: e.fetch }
 					}), l);
 					return {
-						models: Zc(n.models),
+						models: ol(n.models),
 						samplers: n.samplers,
 						schedulers: n.schedulers,
 						vaes: n.vaes,
@@ -5872,10 +5937,10 @@ function $c(e) {
 					};
 				}
 				case "comfyui": {
-					if (s === null) throw Q("Set the ComfyUI server URL before refreshing server models");
-					let t = Jc(n), r = t === null ? null : await e.load_workflow(t), i = await re(Nc(s, e.fetch), r === null ? null : un(r));
+					if (s === null) throw Z("Set the ComfyUI server URL before refreshing server models");
+					let t = rl(n), r = t === null ? null : await e.load_workflow(t), i = await ne(Hc(s, e.fetch), r === null ? null : vn(r));
 					return {
-						models: Zc(i.options.model),
+						models: ol(i.options.model),
 						samplers: i.options.sampler_name,
 						schedulers: i.options.scheduler,
 						vaes: i.options.vae,
@@ -5887,9 +5952,9 @@ function $c(e) {
 					if (e.refresh_novelai_models !== void 0) try {
 						t = await e.refresh_novelai_models();
 					} catch {
-						t = e.list_novelai_models === void 0 ? ne() : await e.list_novelai_models();
+						t = e.list_novelai_models === void 0 ? te() : await e.list_novelai_models();
 					}
-					else t = e.list_novelai_models === void 0 ? ne() : await e.list_novelai_models();
+					else t = e.list_novelai_models === void 0 ? te() : await e.list_novelai_models();
 					return { models: t.map((e) => ({
 						id: e.profile.model_id,
 						label: e.profile.display_name,
@@ -5898,64 +5963,64 @@ function $c(e) {
 				}
 				case "openai_image": {
 					let e = i("openai_image", c);
-					if (e === null) return { models: Zc(ee) };
-					let { fetch_openai_image_models: t } = await import("./chunks/adapters-CNZD9wZl.js");
-					return { models: Zc(Qc((await t(e, l)).models, ee)) };
+					if (e === null) return { models: ol(E) };
+					let { fetch_openai_image_models: t } = await import("./chunks/adapters-CIpMbzk9.js");
+					return { models: ol(sl((await t(e, l)).models, E)) };
 				}
 				case "google_image": {
 					let e = i("google_image", c);
-					if (e === null) return { models: Zc(T) };
-					let { fetch_google_image_models: t } = await import("./chunks/adapters-CNZD9wZl.js");
-					return { models: Zc(Qc((await t(e, l)).models, T)) };
+					if (e === null) return { models: ol(T) };
+					let { fetch_google_image_models: t } = await import("./chunks/adapters-CIpMbzk9.js");
+					return { models: ol(sl((await t(e, l)).models, T)) };
 				}
 			}
 		},
 		list_comfyui_workflows(t) {
-			return cc(Nc(t, e.fetch));
+			return vc(Hc(t, e.fetch));
 		},
 		read_comfyui_workflow(t, n) {
-			return lc(Nc(t, e.fetch), n);
+			return yc(Hc(t, e.fetch), n);
 		},
 		async inspect_comfyui({ base_url: t, workflow_id: n }) {
 			let r = n === null ? null : await e.load_workflow(n);
-			return re(Nc(t, e.fetch), r === null ? null : un(r));
+			return ne(Hc(t, e.fetch), r === null ? null : vn(r));
 		}
 	};
 }
 //#endregion
 //#region src/bootstrap/capabilities/prompt_presets_capability.ts
-function el(e) {
-	let t = J(e);
+function ll(e) {
+	let t = q(e);
 	return {
 		id: e.id,
-		display_name: Y(t, "display_name", e.id),
-		group: as(t, "group"),
+		display_name: J(t, "display_name", e.id),
+		group: ps(t, "group"),
 		updated_at: e.updated_at
 	};
 }
-function tl(e) {
+function ul(e) {
 	return e.flatMap((e) => {
-		let t = is(e), n = as(t, "id");
+		let t = K(e), n = ps(t, "id");
 		return n === null ? [] : [{
 			id: n,
-			triggers: ss(t, "triggers").filter((e) => typeof e == "string"),
-			replacement: Y(t, "replacement", "")
+			triggers: hs(t, "triggers").filter((e) => typeof e == "string"),
+			replacement: J(t, "replacement", "")
 		}];
 	});
 }
-function nl(e) {
+function dl(e) {
 	return e.flatMap((e) => {
-		let t = is(e), n = as(t, "id");
+		let t = K(e), n = ps(t, "id");
 		return n === null ? [] : [{
 			id: n,
-			pattern: Y(t, "pattern", ""),
-			flags: Y(t, "flags", ""),
-			replacement: Y(t, "replacement", "")
+			pattern: J(t, "pattern", ""),
+			flags: J(t, "flags", ""),
+			replacement: J(t, "replacement", "")
 		}];
 	});
 }
-function rl(e) {
-	let t = new cs();
+function fl(e) {
+	let t = new gs();
 	async function n(n) {
 		await e.repository.delete(e.namespace(), n), t.emit({
 			type: "preset_removed",
@@ -5964,21 +6029,21 @@ function rl(e) {
 	}
 	return {
 		async load() {
-			return (await e.repository.list(e.namespace())).map(el);
+			return (await e.repository.list(e.namespace())).map(ll);
 		},
 		subscribe: (e) => t.subscribe(e),
 		async load_draft(t) {
 			let n = await e.repository.get(e.namespace(), t);
-			if (n === null) throw Q(`Prompt preset ${t} no longer exists`);
-			let r = J(n);
+			if (n === null) throw Z(`Prompt preset ${t} no longer exists`);
+			let r = q(n);
 			return {
 				id: n.id,
-				display_name: Y(r, "display_name", n.id),
-				group: as(r, "group"),
-				fixed_positive_prompt: Y(r, "fixed_positive_prompt", ""),
-				fixed_negative_prompt: Y(r, "fixed_negative_prompt", ""),
-				replacement_rules: tl(ss(r, "replacement_rules")),
-				regex_rules: nl(ss(r, "regex_rules"))
+				display_name: J(r, "display_name", n.id),
+				group: ps(r, "group"),
+				fixed_positive_prompt: J(r, "fixed_positive_prompt", ""),
+				fixed_negative_prompt: J(r, "fixed_negative_prompt", ""),
+				replacement_rules: ul(hs(r, "replacement_rules")),
+				regex_rules: dl(hs(r, "regex_rules"))
 			};
 		},
 		async save_draft(n) {
@@ -5989,7 +6054,7 @@ function rl(e) {
 				record_key: `${r}:${i}`,
 				created_at: a?.created_at ?? o,
 				updated_at: o,
-				payload: X({
+				payload: Y({
 					display_name: n.display_name,
 					group: n.group,
 					fixed_positive_prompt: n.fixed_positive_prompt,
@@ -5999,7 +6064,7 @@ function rl(e) {
 				})
 			};
 			await e.repository.put(r, s);
-			let c = el(s);
+			let c = ll(s);
 			return t.emit({
 				type: "preset_upserted",
 				preset: c
@@ -6007,21 +6072,21 @@ function rl(e) {
 		},
 		async duplicate(n, r) {
 			let i = e.namespace(), a = await e.repository.get(i, n);
-			if (a === null) throw Q(`Prompt preset ${n} no longer exists`);
-			let o = J(a), s = Y(o, "display_name", a.id), c = e.new_id(), l = e.now(), u = {
+			if (a === null) throw Z(`Prompt preset ${n} no longer exists`);
+			let o = q(a), s = J(o, "display_name", a.id), c = e.new_id(), l = e.now(), u = {
 				schema_version: 1,
 				id: c,
 				namespace: i,
 				record_key: `${i}:${c}`,
 				created_at: l,
 				updated_at: l,
-				payload: X({
+				payload: Y({
 					...o,
 					display_name: r !== void 0 && r.trim().length > 0 ? r.trim() : `${s} (Copy)`
 				})
 			};
 			await e.repository.put(i, u);
-			let d = el(u);
+			let d = ll(u);
 			return t.emit({
 				type: "preset_upserted",
 				preset: d
@@ -6031,18 +6096,18 @@ function rl(e) {
 		async bulk_remove(e) {
 			for (let t of e) await n(t);
 		},
-		test_regex: (e, t) => Promise.resolve(Wt(e, t))
+		test_regex: (e, t) => Promise.resolve(Zt(e, t))
 	};
 }
 //#endregion
 //#region src/bootstrap/capabilities/settings_capability.ts
-var il = "The selected credential storage backend is unavailable", al = "SillyTavern's secret store is unreachable from this page", ol = "deepl", sl = "Listing world info books needs JS-Slash-Runner";
-function cl(e) {
-	if (e === null) throw Q("Archive import and export need IndexedDB, which is unavailable on this host");
+var pl = "The selected credential storage backend is unavailable", ml = "SillyTavern's secret store is unreachable from this page", hl = "deepl", gl = "Listing world info books needs JS-Slash-Runner";
+function _l(e) {
+	if (e === null) throw Z("Archive import and export need IndexedDB, which is unavailable on this host");
 	return e;
 }
-function ll(e) {
-	let t = new cs(), n = null;
+function vl(e) {
+	let t = new gs(), n = null;
 	async function r() {
 		let t = e.settings.get_settings(), n;
 		return n = e.browser_secret_vault === null ? {
@@ -6078,51 +6143,51 @@ function ll(e) {
 		update: (e) => Promise.resolve(i(e)),
 		async set_analysis_key(t) {
 			if (t.trim().length === 0) throw TypeError("An API key must not be blank");
-			if (e.secrets === null) throw Q(il);
-			await e.secrets.write_secret(fe(e.settings.get_settings().active_namespace), t.trim());
+			if (e.secrets === null) throw Z(pl);
+			await e.secrets.write_secret(pe(e.settings.get_settings().active_namespace), t.trim());
 		},
 		list_worldbooks() {
-			return e.list_worldbooks === null ? Promise.reject(Q(sl)) : Promise.resolve(e.list_worldbooks());
+			return e.list_worldbooks === null ? Promise.reject(Z(gl)) : Promise.resolve(e.list_worldbooks());
 		},
 		async clear_analysis_key() {
-			if (e.secrets?.delete_secret === void 0) throw Q(il);
-			await e.secrets.delete_secret(fe(e.settings.get_settings().active_namespace));
+			if (e.secrets?.delete_secret === void 0) throw Z(pl);
+			await e.secrets.delete_secret(pe(e.settings.get_settings().active_namespace));
 		},
 		async set_deepl_key(t) {
-			if (e.host_secrets === null) throw Q(al);
-			await e.host_secrets.write_secret(ol, t.trim());
+			if (e.host_secrets === null) throw Z(ml);
+			await e.host_secrets.write_secret(hl, t.trim());
 		},
 		async clear_deepl_key() {
-			if (e.host_secrets?.delete_secret === void 0) throw Q(al);
-			await e.host_secrets.delete_secret(ol);
+			if (e.host_secrets?.delete_secret === void 0) throw Z(ml);
+			await e.host_secrets.delete_secret(hl);
 		},
 		async initialize_browser_secret_vault(t) {
-			if (e.browser_secret_vault === null) throw Q(il);
+			if (e.browser_secret_vault === null) throw Z(pl);
 			return e.browser_secret_vault.initialize(t);
 		},
 		async unlock_browser_secret_vault(t) {
-			if (e.browser_secret_vault === null) throw Q(il);
+			if (e.browser_secret_vault === null) throw Z(pl);
 			return e.browser_secret_vault.unlock(t);
 		},
 		async lock_browser_secret_vault() {
-			if (e.browser_secret_vault === null) throw Q(il);
+			if (e.browser_secret_vault === null) throw Z(pl);
 			return e.browser_secret_vault.lock();
 		},
 		async reset_browser_secret_vault() {
-			if (e.browser_secret_vault === null) throw Q(il);
+			if (e.browser_secret_vault === null) throw Z(pl);
 			return e.browser_secret_vault.reset();
 		},
 		async set_vocabulary_token(t) {
 			if (t.trim().length === 0) throw TypeError("A Hugging Face token must not be blank");
-			if (e.secrets === null) throw Q(il);
-			await e.secrets.write_secret(me, t.trim()), a(!0), await e.settings.flush();
+			if (e.secrets === null) throw Z(pl);
+			await e.secrets.write_secret(he, t.trim()), a(!0), await e.settings.flush();
 		},
 		async clear_vocabulary_token() {
-			if (e.secrets?.delete_secret === void 0) throw Q(il);
-			await e.secrets.delete_secret(me), a(!1), await e.settings.flush();
+			if (e.secrets?.delete_secret === void 0) throw Z(pl);
+			await e.secrets.delete_secret(he), a(!1), await e.settings.flush();
 		},
 		async import_vocabulary_package(t, r) {
-			if (n !== null) throw new be("vocabulary_import_busy", "A vocabulary import is already in progress");
+			if (n !== null) throw new xe("vocabulary_import_busy", "A vocabulary import is already in progress");
 			let i = {
 				cancelled: !1,
 				cancel() {
@@ -6131,7 +6196,7 @@ function ll(e) {
 			}, a = null;
 			n = i;
 			try {
-				let { start_vocabulary_import: o } = await import("./chunks/vocabulary_import-DlA4oo05.js").then((e) => e.r);
+				let { start_vocabulary_import: o } = await import("./chunks/vocabulary_import-BTos5Jrp.js").then((e) => e.r);
 				a = o(e.database, t, r), n = a, i.cancelled && a.cancel(), await a.completed, e.on_vocabulary_imported?.();
 			} finally {
 				(n === i || n === a) && (n = null);
@@ -6142,24 +6207,32 @@ function ll(e) {
 		},
 		async export_archive() {
 			await e.settings.flush(), await e.slims?.flush?.();
-			let { export_archive: t } = await import("./chunks/archive-DCrSOCj7.js");
-			return t({
-				database: cl(e.database),
-				namespace: e.settings.get_settings().active_namespace,
-				extension_version: e.extension_version
-			});
+			let { ArchiveExportError: t, export_archive: n } = await import("./chunks/archive-BWVnRFW_.js");
+			try {
+				return await n({
+					database: _l(e.database),
+					namespace: e.settings.get_settings().active_namespace,
+					extension_version: e.extension_version
+				});
+			} catch (e) {
+				throw e instanceof t && e.reason === "missing_asset_blob" ? new V("image_missing", e.message) : e;
+			}
 		},
 		async import_archive(n) {
-			let { import_archive: r } = await import("./chunks/archive-DCrSOCj7.js");
-			await r({
-				database: cl(e.database),
-				archive: n,
-				namespace: e.settings.get_settings().active_namespace
-			});
-			let i = await e.settings.reload_from_storage();
+			let { ArchiveImportError: r, import_archive: i } = await import("./chunks/archive-BWVnRFW_.js");
+			try {
+				await i({
+					database: _l(e.database),
+					archive: n,
+					namespace: e.settings.get_settings().active_namespace
+				});
+			} catch (e) {
+				throw e instanceof r ? new V(e.reason === "size_limit_exceeded" ? "backup_too_large" : "backup_invalid", e.message) : e;
+			}
+			let a = await e.settings.reload_from_storage();
 			await e.slims?.hydrate?.(), t.emit({
 				type: "settings_changed",
-				settings: i
+				settings: a
 			}), e.on_archive_imported?.();
 		},
 		async load_world_info_slims() {
@@ -6175,8 +6248,8 @@ function ll(e) {
 }
 //#endregion
 //#region src/bootstrap/capabilities/vocabulary_capability.ts
-var ul = 2e9, dl = 1e7, fl = 50;
-function pl(e) {
+var yl = 2e9, bl = 1e7, xl = 50;
+function Sl(e) {
 	switch (e.phase) {
 		case "verifying_catalog_manifest": return { phase: "verifying_catalog_manifest" };
 		case "downloading": return {
@@ -6189,7 +6262,7 @@ function pl(e) {
 		default: return null;
 	}
 }
-function ml(e) {
+function Cl(e) {
 	return {
 		tag: e.tag,
 		category: e.category ?? "general",
@@ -6199,26 +6272,26 @@ function ml(e) {
 		updated_at: e.updated_at
 	};
 }
-function hl(e) {
+function wl(e) {
 	let t = 2166136261;
 	for (let n = 0; n < e.length; n += 1) t = Math.imul(t ^ e.charCodeAt(n), 16777619) >>> 0;
-	return ul + t % 1e8;
+	return yl + t % 1e8;
 }
-function gl(e, t, n) {
+function Tl(e, t, n) {
 	if (n !== void 0 && n !== "" && e.category !== n) return null;
-	let r = P(e.tag), i = P(e.zh), a = e.aliases.map(P);
+	let r = N(e.tag), i = N(e.zh), a = e.aliases.map(N);
 	if (t === "") return {
-		record_id: hl(r),
+		record_id: wl(r),
 		display_text: e.tag,
 		...e.zh === "" ? {} : { translation: e.zh },
 		...e.category === "" ? {} : { category: e.category },
 		popularity: 1e6,
 		match_kind: "hot",
-		score: dl
+		score: bl
 	};
 	let o = null, s = 0;
 	return r === t ? (o = "exact", s = 15e6) : i !== "" && i === t ? (o = "translation", s = 14e6) : r.startsWith(t) ? (o = "prefix", s = 13e6) : a.some((e) => e === t || e.startsWith(t)) ? (o = "alias", s = 125e5) : i !== "" && i.includes(t) ? (o = "translation", s = 12e6) : (r.includes(t) || a.some((e) => e.includes(t))) && (o = "trigram", s = 11e6), o === null ? null : {
-		record_id: hl(r),
+		record_id: wl(r),
 		display_text: e.tag,
 		...e.zh === "" ? {} : { translation: e.zh },
 		...e.category === "" ? {} : { category: e.category },
@@ -6227,13 +6300,13 @@ function gl(e, t, n) {
 		score: s
 	};
 }
-function _l(e, t, n, r) {
+function El(e, t, n, r) {
 	if (t.length === 0) return e;
-	let i = P(n), a = /* @__PURE__ */ new Map();
-	for (let e of t) a.set(P(e.tag), e);
+	let i = N(n), a = /* @__PURE__ */ new Map();
+	for (let e of t) a.set(N(e.tag), e);
 	let o = /* @__PURE__ */ new Set(), s = [];
 	for (let t of e.results) {
-		let e = P(t.display_text);
+		let e = N(t.display_text);
 		if (o.has(e)) continue;
 		o.add(e);
 		let n = a.get(e);
@@ -6250,21 +6323,21 @@ function _l(e, t, n, r) {
 	}
 	let c = [];
 	for (let e of t) {
-		let t = P(e.tag);
+		let t = N(e.tag);
 		if (o.has(t)) continue;
-		let n = gl(e, i, r);
+		let n = Tl(e, i, r);
 		n !== null && (o.add(t), c.push(n));
 	}
 	return c.length === 0 ? {
 		results: s,
 		next_cursor: e.next_cursor
 	} : (c.sort((e, t) => t.score - e.score), {
-		results: [...c, ...s].slice(0, fl),
+		results: [...c, ...s].slice(0, xl),
 		next_cursor: e.next_cursor
 	});
 }
-function vl(e) {
-	let t = null, n = null, r = null, i = null, a = null, o = e.database ?? null, s = o === null ? null : new ce(o), c = e.namespace ?? (() => "primary"), l = e.now ?? (() => (/* @__PURE__ */ new Date()).toISOString());
+function Dl(e) {
+	let t = null, n = null, r = null, i = null, a = null, o = e.database ?? null, s = o === null ? null : new le(o), c = e.namespace ?? (() => "primary"), l = e.now ?? (() => (/* @__PURE__ */ new Date()).toISOString());
 	function u() {
 		return r ??= e.create_client();
 	}
@@ -6278,7 +6351,7 @@ function vl(e) {
 	async function f() {
 		if (s === null) return [];
 		let e = c();
-		return i !== null && a === e ? i : (i = (await s.list(e).catch(() => [])).map(ml), a = e, i);
+		return i !== null && a === e ? i : (i = (await s.list(e).catch(() => [])).map(Cl), a = e, i);
 	}
 	return {
 		async load() {
@@ -6289,13 +6362,13 @@ function vl(e) {
 		},
 		async search(e, t) {
 			let [n, r] = await Promise.all([(await u()).search(e, t === void 0 ? {} : { category: t }), f()]);
-			return _l(n, r, e, t);
+			return El(n, r, e, t);
 		},
 		async lookup(e) {
 			let t = await u();
 			if (!t.is_ready && !t.has_failed) return null;
 			let [n, r] = await Promise.all([t.lookup(e), f()]);
-			return _l(n, r, e);
+			return El(n, r, e);
 		},
 		async prepare() {
 			await (await u()).ready();
@@ -6303,11 +6376,11 @@ function vl(e) {
 		async next_page(e) {
 			let [t, n] = await Promise.all([(await u()).next_page(e), f()]);
 			if (n.length === 0) return t;
-			let r = new Map(n.map((e) => [P(e.tag), e]));
+			let r = new Map(n.map((e) => [N(e.tag), e]));
 			return {
 				next_cursor: t.next_cursor,
 				results: t.results.map((e) => {
-					let t = r.get(P(e.display_text));
+					let t = r.get(N(e.display_text));
 					return t === void 0 ? e : {
 						...e,
 						...t.zh === "" ? {} : { translation: t.zh },
@@ -6318,11 +6391,11 @@ function vl(e) {
 		},
 		async install(r, i) {
 			let a = await e.load_catalog();
-			if (n || t) throw new be("vocabulary_import_busy", "Vocabulary import in progress");
+			if (n || t) throw new xe("vocabulary_import_busy", "Vocabulary import in progress");
 			t = a;
 			try {
 				await a.install(r, (e) => {
-					let t = pl(e);
+					let t = Sl(e);
 					t !== null && i?.(t);
 				});
 			} finally {
@@ -6335,7 +6408,7 @@ function vl(e) {
 		},
 		list_custom_tags: f,
 		async upsert_custom_tag(t) {
-			if (s === null) throw Q("Custom vocabulary tags require IndexedDB, which is unavailable on this host");
+			if (s === null) throw Z("Custom vocabulary tags require IndexedDB, which is unavailable on this host");
 			let n = t.tag.trim();
 			if (n.length === 0) throw TypeError("A custom vocabulary tag must not be blank");
 			let r = c(), a = await s.get(r, n), o = l(), u = [...new Set((t.aliases ?? []).map((e) => e.trim()).filter((e) => e.length > 0 && e.toLowerCase() !== n.toLowerCase()))].slice(0, 32), d = t.zh.trim(), f = (t.notes ?? "").trim(), p = t.category.trim(), m = {
@@ -6351,15 +6424,15 @@ function vl(e) {
 				created_at: a?.created_at ?? o,
 				updated_at: o
 			};
-			return await s.put(r, m), i = null, e.on_vocabulary_mutated?.(), ml(m);
+			return await s.put(r, m), i = null, e.on_vocabulary_mutated?.(), Cl(m);
 		},
 		async delete_custom_tag(t) {
-			if (s === null) throw Q("Custom vocabulary tags require IndexedDB, which is unavailable on this host");
+			if (s === null) throw Z("Custom vocabulary tags require IndexedDB, which is unavailable on this host");
 			await s.delete(c(), t.trim()), i = null, e.on_vocabulary_mutated?.();
 		},
 		async sync_community_source(r, i) {
-			if (n || t) throw new be("vocabulary_import_busy", "Vocabulary import in progress");
-			let a = e.remote_settings?.(), s = Se({
+			if (n || t) throw new xe("vocabulary_import_busy", "Vocabulary import in progress");
+			let a = e.remote_settings?.(), s = Ce({
 				database: o,
 				...a === void 0 ? {} : { remote: a },
 				...e.secrets === void 0 ? {} : { secrets: e.secrets },
@@ -6374,8 +6447,8 @@ function vl(e) {
 			d(), e.on_vocabulary_mutated?.();
 		},
 		async import_csv_or_jsonl(r, i, a) {
-			if (n || t) throw new be("vocabulary_import_busy", "Vocabulary import in progress");
-			let s = xe(o, r, a, i === void 0 ? {} : { column_mapping: i });
+			if (n || t) throw new xe("vocabulary_import_busy", "Vocabulary import in progress");
+			let s = Se(o, r, a, i === void 0 ? {} : { column_mapping: i });
 			n = s;
 			try {
 				await s.completed;
@@ -6388,7 +6461,7 @@ function vl(e) {
 }
 //#endregion
 //#region src/host/chat_surface.ts
-var yl = "tavern-canvas/illustration-slots", bl = class {
+var Ol = "tavern-canvas/illustration-slots", kl = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Set();
 	#n = !1;
@@ -6425,16 +6498,16 @@ var yl = "tavern-canvas/illustration-slots", bl = class {
 		}
 	}
 };
-function xl(e) {
+function Al(e) {
 	let t = e?.__TAURITAVERN__?.api?.chatSurface;
 	if (typeof t != "object" || !t) return null;
 	let n = t;
 	return typeof n.isManagedOwnershipRequired == "function" && typeof n.registerParticipant == "function" ? n : null;
 }
-function Sl(e, t) {
-	let n = xl(e);
+function jl(e, t) {
+	let n = Al(e);
 	return n === null || !n.isManagedOwnershipRequired() ? !1 : (n.registerParticipant({
-		id: yl,
+		id: Ol,
 		protocolVersion: 1,
 		didCommitContent: ({ mesid: e, element: n, content: r }) => t.commit({
 			mesid: e,
@@ -6443,10 +6516,10 @@ function Sl(e, t) {
 		})
 	}), t.activate(), !0);
 }
-var Cl = new bl();
+var Ml = new kl();
 //#endregion
 //#region src/host/world_info_timers.ts
-function wl(e) {
+function Nl(e) {
 	let t = e(), n = t.chatMetadata, r = t.getCurrentChatId(), i = t.chat.length, a = n?.timedWorldInfo === void 0 ? void 0 : structuredClone(n.timedWorldInfo);
 	return { restore() {
 		let t = e();
@@ -6455,7 +6528,7 @@ function wl(e) {
 }
 //#endregion
 //#region src/host/composite_host.ts
-var Tl = class {
+var Pl = class {
 	capabilities;
 	#e;
 	#t;
@@ -6565,38 +6638,38 @@ var Tl = class {
 		return this.#t.translate_deepl(e, t, n);
 	}
 };
-function El(e, t) {
+function Fl(e, t) {
 	if (!((typeof e != "object" || !e) && typeof e != "function")) try {
 		return Reflect.get(e, t);
 	} catch {
 		return;
 	}
 }
-function Dl(e, t, n) {
-	let r = El(e, "TavernHelper"), i = El(e, "SillyTavern"), a = El(e, "fetch"), o = Pr(r), s = wr(i);
+function Il(e, t, n) {
+	let r = Fl(e, "TavernHelper"), i = Fl(e, "SillyTavern"), a = Fl(e, "fetch"), o = Hr(r), s = Mr(i);
 	if (!o.message_swipe_metadata || !o.preset_generation || !o.tavern_regex || !s.main_generation_events || !s.message_swipe_metadata || typeof a != "function") return null;
-	let c = () => i.getContext(), l = new Or(c, a);
-	return new Tl(t, new qr(r, () => {
+	let c = () => i.getContext(), l = new Ir(c, a);
+	return new Pl(t, new ti(r, () => {
 		let e = l.get_active_chat_id();
-		if (e === null) throw Error("no_chat_open");
+		if (e === null) throw new V("no_chat_open", "No chat is open");
 		return e;
-	}, () => wl(c)), l, n);
+	}, () => Nl(c)), l, n);
 }
 //#endregion
 //#region src/host/sillytavern_secret_destination.ts
-function Ol(e) {
+function Ll(e) {
 	return typeof e == "object" && !!e;
 }
-function kl(e, t) {
-	if (!Ol(e)) return !1;
+function Rl(e, t) {
+	if (!Ll(e)) return !1;
 	let n = e[t];
 	return typeof n == "string" && n.length > 0;
 }
-var Al = class {
+var zl = class {
 	#e;
 	#t;
 	constructor(e, t) {
-		this.#e = e, this.#t = br(t);
+		this.#e = e, this.#t = Or(t);
 	}
 	supports(e) {
 		return !0;
@@ -6604,27 +6677,27 @@ var Al = class {
 	async write_secret(e, t) {
 		let n = await this.#t("/api/secrets/write", {
 			method: "POST",
-			headers: Er(this.#e.getRequestHeaders()),
+			headers: Pr(this.#e.getRequestHeaders()),
 			body: JSON.stringify({
 				key: e,
 				value: t,
 				label: "Inkwell"
 			})
 		});
-		if (!n.ok) throw Error(`SillyTavern secret write failed with status ${String(n.status)}`);
+		if (!n.ok) throw new V("key_store_unavailable", `SillyTavern secret write failed with status ${String(n.status)}`);
 	}
 	async delete_secret(e) {
 		let t = await this.#t("/api/secrets/delete", {
 			method: "POST",
-			headers: Er(this.#e.getRequestHeaders()),
+			headers: Pr(this.#e.getRequestHeaders()),
 			body: JSON.stringify({ key: e })
 		});
-		if (!t.ok) throw Error(`SillyTavern secret deletion failed with status ${String(t.status)}`);
+		if (!t.ok) throw new V("key_store_unavailable", `SillyTavern secret deletion failed with status ${String(t.status)}`);
 	}
 	async probe_secret(e) {
 		let t = await this.#t("/api/secrets/view", {
 			method: "POST",
-			headers: Er(this.#e.getRequestHeaders()),
+			headers: Pr(this.#e.getRequestHeaders()),
 			body: JSON.stringify({})
 		});
 		if (!t.ok) return !1;
@@ -6634,34 +6707,34 @@ var Al = class {
 		} catch {
 			return !1;
 		}
-		return kl(n, e);
+		return Rl(n, e);
 	}
 };
-function jl(e) {
+function Bl(e) {
 	return (typeof e == "object" && !!e || typeof e == "function") && typeof e.getRequestHeaders == "function";
 }
-function Ml(e, t) {
-	return !jl(e) || typeof t != "function" ? null : new Al(e, t);
+function Vl(e, t) {
+	return !Bl(e) || typeof t != "function" ? null : new zl(e, t);
 }
 //#endregion
 //#region src/bootstrap/host_environment.ts
-function Nl(e, t) {
+function Hl(e, t) {
 	if (!((typeof e != "object" || !e) && typeof e != "function")) try {
 		return Reflect.get(e, t);
 	} catch {
 		return;
 	}
 }
-function Pl(e) {
-	let t = Nl(e, "SillyTavern"), n = Nl(t, "getContext");
+function Ul(e) {
+	let t = Hl(e, "SillyTavern"), n = Hl(t, "getContext");
 	if (typeof n == "function") try {
 		return Reflect.apply(n, t, []);
 	} catch {
 		return;
 	}
 }
-function Fl(e) {
-	let t = Pl(e), n = Nl(t, "extensionSettings"), r = Nl(t, "saveSettingsDebounced");
+function Wl(e) {
+	let t = Ul(e), n = Hl(t, "extensionSettings"), r = Hl(t, "saveSettingsDebounced");
 	return typeof n != "object" || !n || typeof r != "function" ? null : {
 		extension_settings: n,
 		save_settings: () => {
@@ -6674,26 +6747,26 @@ function Fl(e) {
 		} }
 	};
 }
-function Il(e) {
-	return Ml(Pl(e), Nl(e, "fetch"));
+function Gl(e) {
+	return Vl(Ul(e), Hl(e, "fetch"));
 }
-function Ll(e) {
-	return xa(Pl(e), Nl(e, "fetch"));
+function Kl(e) {
+	return ja(Ul(e), Hl(e, "fetch"));
 }
-function Rl(e, t) {
-	return Dl(e, t, Cl.active ? Cl : null);
+function ql(e, t) {
+	return Il(e, t, Ml.active ? Ml : null);
 }
 //#endregion
 //#region src/bootstrap/illustration_requests.ts
-async function zl(e, t) {
-	let n = await import("./chunks/prompt_tags-CAoIz8Hm.js").then((e) => e.r), r = n.effective_prompt_tags({
+async function Jl(e, t) {
+	let n = await import("./chunks/prompt_tags-BY-qZXVd.js").then((e) => e.r), r = n.effective_prompt_tags({
 		provider_id: e.provider_id,
 		model_id: e.model_id,
-		prompt_tags: Yc(e.record)
+		prompt_tags: il(e.record)
 	}), i = n.prompt_tag_presets(t);
 	return (e) => n.inject_prompt_tags(e, r, i);
 }
-function Bl(e, t) {
+function Yl(e, t) {
 	if (t === void 0) return e;
 	if (e.provider_id === "comfyui") {
 		let n = e.placeholder_values;
@@ -6708,33 +6781,33 @@ function Bl(e, t) {
 	}
 	return e.provider_id === "openai_image" ? {
 		...e,
-		size: hn(t)
+		size: Cn(t)
 	} : e.provider_id === "google_image" ? {
 		...e,
-		aspect_ratio: mn(t)
+		aspect_ratio: Sn(t)
 	} : "width" in e ? {
 		...e,
 		width: t.width,
 		height: t.height
 	} : e;
 }
-async function Vl(e, t) {
+async function Xl(e, t) {
 	if (e.provider_id !== "comfyui") return;
-	let n = Jc(e.record), r = t.find((e) => e.id === n);
+	let n = rl(e.record), r = t.find((e) => e.id === n);
 	if (r === void 0) return;
-	let { read_mapped_workflow: i } = await import("./chunks/workflow_mapping-CpOi09jJ.js").then((e) => e.v);
+	let { read_mapped_workflow: i } = await import("./chunks/workflow_mapping-Dm2n7ZOK.js").then((e) => e.v);
 	return {
 		workflow_id: r.id,
 		mapped: i(r.payload),
-		defaults: Wc(e.record)
+		defaults: $c(e.record)
 	};
 }
-function Hl(e, t) {
+function Zl(e, t) {
 	if (e.provider_id !== "comfyui" || t?.mapped.mapping.inputs.negative_prompt !== void 0) return e;
 	let n = { ...e };
 	return Reflect.deleteProperty(n, "negative_prompt"), n;
 }
-async function Ul(e, t) {
+async function Ql(e, t) {
 	if (e.load_category !== void 0) {
 		let [n, r, i, a, o] = await Promise.all([
 			e.load_category("character"),
@@ -6760,7 +6833,7 @@ async function Ul(e, t) {
 		workflow: n.workflow
 	};
 }
-function Wl(e) {
+function $l(e) {
 	async function t(t, n, r) {
 		let i = t[n];
 		if (typeof i == "string" && i.length > 0 && e.assets.read_blob !== void 0) {
@@ -6768,15 +6841,15 @@ function Wl(e) {
 			if (t !== null) return t;
 		}
 		let a = t[r];
-		return typeof a == "string" && a.length > 0 ? us(a) : null;
+		return typeof a == "string" && a.length > 0 ? vs(a) : null;
 	}
 	return {
 		async build_request({ positive_prompt: n, negative_prompt: r, character_prompts: i, size: a }) {
 			let o = await e.require_active_profile(), [{ build_generation_request: s }, c, l] = await Promise.all([
-				import("./chunks/build_generation_request-Bg6YNG7d.js").then((e) => e.t),
-				import("./chunks/character_assets-CSm-z1UL.js"),
-				Ul(e.assets, o.provider_id === "comfyui")
-			]), u = await zl(o, l.prompt_tag), f = Wa(l, e.active_chat_id()), p = S(i.map((e) => e.name), f), m = await Vl(o, l.workflow), h = o.provider_id === "sd_webui" ? Gc(o.record) : null, g = o.provider_id === "openai_image" ? Kc(o.record) : null, _ = o.provider_id === "google_image" ? qc(o.record) : null, v = c.attach_character_loras(await s({
+				import("./chunks/build_generation_request-Bh5RCuMA.js").then((e) => e.t),
+				import("./chunks/character_assets-DuhNptiR.js"),
+				Ql(e.assets, o.provider_id === "comfyui")
+			]), u = await Jl(o, l.prompt_tag), f = eo(l, e.active_chat_id()), p = S(i.map((e) => e.name), f), m = await Xl(o, l.workflow), h = o.provider_id === "sd_webui" ? el(o.record) : null, g = o.provider_id === "openai_image" ? tl(o.record) : null, _ = o.provider_id === "google_image" ? nl(o.record) : null, v = c.attach_character_loras(await s({
 				provider_id: o.provider_id,
 				positive_prompt: n,
 				negative_prompt: r,
@@ -6789,36 +6862,36 @@ function Wl(e) {
 				...g === null ? {} : { openai_defaults: g },
 				..._ === null ? {} : { google_defaults: _ }
 			}, d.parse(crypto.randomUUID())), p, f.loras), y = e.novelai;
-			if (v.provider_id !== "novelai" || v.action !== "generate" || y === null) return Hl(u(Bl(v, a)), m);
-			let [{ apply_novelai_defaults: b }, x] = await Promise.all([import("./chunks/novelai_profile_defaults-CKb8rSMX.js"), y.load_runtime()]), C = Xc(o.record), w = C === null ? v : await b(v, C, {
+			if (v.provider_id !== "novelai" || v.action !== "generate" || y === null) return Zl(u(Yl(v, a)), m);
+			let [{ apply_novelai_defaults: b }, x] = await Promise.all([import("./chunks/novelai_profile_defaults-CKb8rSMX.js"), y.load_runtime()]), C = al(o.record), w = C === null ? v : await b(v, C, {
 				store_input: (e) => x.store_input(e),
 				async load_vibe(n) {
-					let r = await y.repositories.novelai_vibes.get(e.namespace(), n), i = r === null ? {} : J(r), a = await t(i, "image_sha256", "image");
+					let r = await y.repositories.novelai_vibes.get(e.namespace(), n), i = r === null ? {} : q(r), a = await t(i, "image_sha256", "image");
 					return a === null ? null : {
 						image_bytes: a,
-						strength: os(i, "strength", .6),
-						information_extracted: os(i, "information_extracted", 1)
+						strength: ms(i, "strength", .6),
+						information_extracted: ms(i, "information_extracted", 1)
 					};
 				}
 			}), T = e.reference_strengths?.();
-			return u(Bl(await c.attach_character_references(w, p, {
-				store_reference: (e) => x.store_input(us(e)),
+			return u(Yl(await c.attach_character_references(w, p, {
+				store_reference: (e) => x.store_input(vs(e)),
 				store_reference_blob: async (t) => {
 					let n = e.assets.read_blob === void 0 ? null : await e.assets.read_blob(t);
-					if (n === null) throw Error(`Reference image blob ${t} is not in storage`);
+					if (n === null) throw new V("image_missing", `Reference image blob ${t} is not in storage`);
 					return x.store_input(n);
 				}
 			}, T), a));
 		},
 		async build_edit_request(t) {
 			let n = await e.read_active_profile();
-			if (n?.provider_id !== "novelai" || e.novelai === null) throw Error("Quick edits need an active NovelAI provider profile");
+			if (n?.provider_id !== "novelai" || e.novelai === null) throw new V("novelai_required", "Quick edits need an active NovelAI provider profile");
 			let [{ build_novelai_edit_request: r }, { compute_generation_anchor: i }, { DEFAULT_NOVELAI_MODEL_ID: a }, o] = await Promise.all([
-				import("./chunks/slot_edits-B9JIllXG.js"),
-				import("./chunks/build_generation_request-Bg6YNG7d.js").then((e) => e.t),
-				import("./chunks/novelai_request_defaults-DmJSc0ed.js").then((e) => e.r),
+				import("./chunks/slot_edits-DFwNCUVr.js"),
+				import("./chunks/build_generation_request-Bh5RCuMA.js").then((e) => e.t),
+				import("./chunks/novelai_request_defaults-DmL7r69j.js").then((e) => e.r),
 				e.assets.load_category === void 0 ? e.assets.load().then((e) => e.prompt_tag) : e.assets.load_category("prompt_tag")
-			]), s = await zl(n, o), c = d.parse(crypto.randomUUID()), l = {
+			]), s = await Jl(n, o), c = d.parse(crypto.randomUUID()), l = {
 				request_id: c,
 				generation_anchor: h.parse(await i(c)),
 				model_id: n.model_id ?? a
@@ -6834,10 +6907,10 @@ function Wl(e) {
 }
 //#endregion
 //#region src/bootstrap/image_store_ports.ts
-var Gl = 384;
-async function Kl(e, t) {
-	let n = await createImageBitmap(new Blob([new Uint8Array(e)], { type: t })), r = Math.min(1, Gl / Math.max(n.width, n.height)), i = new OffscreenCanvas(Math.max(1, Math.round(n.width * r)), Math.max(1, Math.round(n.height * r))), a = i.getContext("2d");
-	if (a === null) throw n.close(), Error("This browser cannot draw thumbnails");
+var eu = 384;
+async function tu(e, t) {
+	let n = await createImageBitmap(new Blob([new Uint8Array(e)], { type: t })), r = Math.min(1, eu / Math.max(n.width, n.height)), i = new OffscreenCanvas(Math.max(1, Math.round(n.width * r)), Math.max(1, Math.round(n.height * r))), a = i.getContext("2d");
+	if (a === null) throw n.close(), new V("browser_unsupported", "This browser cannot draw thumbnails");
 	a.drawImage(n, 0, 0, i.width, i.height), n.close();
 	let o = await i.convertToBlob({
 		type: "image/webp",
@@ -6845,30 +6918,30 @@ async function Kl(e, t) {
 	});
 	return new Uint8Array(await o.arrayBuffer());
 }
-async function ql(e, t = () => "primary") {
-	let { ComfyUiAdapter: n, GoogleImageAdapter: r, NovelAiAdapter: i, OpenAiImageAdapter: a, SdWebuiAdapter: o } = await import("./chunks/adapters-CNZD9wZl.js"), s = {
+async function nu(e, t = () => "primary") {
+	let { ComfyUiAdapter: n, GoogleImageAdapter: r, NovelAiAdapter: i, OpenAiImageAdapter: a, SdWebuiAdapter: o } = await import("./chunks/adapters-CIpMbzk9.js"), s = {
 		novelai: new i(),
 		sd_webui: new o(),
 		openai_image: new a(),
 		google_image: new r()
 	};
 	if (e !== null) {
-		let r = se(e);
+		let r = ce(e);
 		s.comfyui = new n({ workflow_store: { async load(e) {
 			let n = await r.comfy_workflows.get(t(), e);
-			return n === null ? void 0 : dn(e, un(J(n)));
+			return n === null ? void 0 : yn(e, vn(q(n)));
 		} } });
 	}
 	return s;
 }
-function Jl(e, t) {
-	let n = new vt(e);
+function ru(e, t) {
+	let n = new Et(e);
 	return { async read(r) {
 		let i = await n.get(t(), r);
-		if (i === null) throw Error(`Source asset ${r} is not in the image store`);
-		let a = await _t(e, i.sha256);
-		if (a === null) throw Error(`Source asset ${r} has no stored bytes`);
-		if (i.media_type === "video/mp4") throw Error(`Source asset ${r} is a video and cannot be a provider input`);
+		if (i === null) throw new V("image_missing", `Source asset ${r} is not in the image store`);
+		let a = await Tt(e, i.sha256);
+		if (a === null) throw new V("image_missing", `Source asset ${r} has no stored bytes`);
+		if (i.media_type === "video/mp4") throw new V("video_not_supported", `Source asset ${r} is a video and cannot be a provider input`);
 		return {
 			asset_id: r,
 			media_type: i.media_type,
@@ -6876,30 +6949,30 @@ function Jl(e, t) {
 		};
 	} };
 }
-function Yl(e) {
-	return le.omit({
+function iu(e) {
+	return ue.omit({
 		media_type: !0,
 		quarantined: !0,
 		detached_from_message: !0,
 		corrupted: !0
 	}).parse(e);
 }
-function Xl(e, t, n = {}) {
+function au(e, t, n = {}) {
 	return {
 		async put_image(r) {
-			let i = await ft(e, t(), {
+			let i = await bt(e, t(), {
 				id: r.id,
 				bytes: r.bytes,
 				claimed_media_type: r.claimed_media_type,
 				created_at: r.created_at,
-				metadata: Yl(r.metadata)
+				metadata: iu(r.metadata)
 			});
 			return n.on_image_stored?.(i), { id: i.id };
 		},
 		async read_image(n) {
-			let r = await new vt(e).get(t(), n);
+			let r = await new Et(e).get(t(), n);
 			if (r === null) return null;
-			let i = await _t(e, r.sha256);
+			let i = await Tt(e, r.sha256);
 			return i === null ? null : {
 				bytes: i,
 				media_type: r.media_type
@@ -6909,13 +6982,13 @@ function Xl(e, t, n = {}) {
 }
 //#endregion
 //#region src/bootstrap/page_lock.ts
-var Zl = "inkwell:page:";
-async function Ql(e, t) {
+var ou = "inkwell:page:";
+async function su(e, t) {
 	if (e === void 0) return {
 		sole_page: !0,
 		release: () => {}
 	};
-	let n = `${Zl}${t}`, r = () => {};
+	let n = `${ou}${t}`, r = () => {};
 	await new Promise((t) => {
 		e.request(n, () => new Promise((e) => {
 			r = e, t();
@@ -6923,48 +6996,48 @@ async function Ql(e, t) {
 	});
 	let { held: i = [] } = await e.query();
 	return {
-		sole_page: !i.some((e) => e.name !== n && e.name?.startsWith(Zl) === !0),
+		sole_page: !i.some((e) => e.name !== n && e.name?.startsWith(ou) === !0),
 		release: r
 	};
 }
 //#endregion
 //#region src/bootstrap/provider_transports.ts
-function $l(e, t = { secrets: null }) {
+function cu(e, t = { secrets: null }) {
 	let n = t.fetch;
 	switch (e.kind) {
 		case "direct_cloud": {
-			let r = Mn(e.provider_id);
+			let r = Bn(e.provider_id);
 			if (r === null || t.secrets === null) throw Error(`No direct route catalog entry and host credential resolver pair exists for ${e.provider_id}`);
-			return new _c({
+			return new Dc({
 				catalog_entry: r,
 				credential_reference: e.credential_reference,
 				secrets: t.secrets,
 				...n === void 0 ? {} : { fetch: n }
 			});
 		}
-		case "local_direct": return new Sc({
+		case "local_direct": return new Mc({
 			base_url: e.endpoint,
 			...n === void 0 ? {} : { fetch: n }
 		});
 	}
 }
-function eu(e, t) {
+function lu(e, t) {
 	let n = A.safeParse(e.provider_id).data;
 	if (n === void 0) return null;
-	let r = J(e);
+	let r = q(e);
 	return {
 		record: e,
 		provider_id: n,
-		model_id: ss(is(r.provider_profile), "model_allowlist").find((e) => typeof e == "string") ?? null,
-		base_url: as(r, "base_url"),
+		model_id: hs(K(r.provider_profile), "model_allowlist").find((e) => typeof e == "string") ?? null,
+		base_url: ps(r, "base_url"),
 		direct_cloud: {
 			provider_id: n,
-			credential_reference: as(r, Cc),
+			credential_reference: ps(r, Q),
 			secrets_readable: t
 		}
 	};
 }
-function tu(e) {
+function uu(e) {
 	return {
 		async execute(t) {
 			return (await e()).execute(t);
@@ -6976,11 +7049,11 @@ function tu(e) {
 		}
 	};
 }
-function nu(e, t, n) {
-	if (e === null || e.provider_id !== "novelai") throw new gn("The active provider profile is not a NovelAI profile");
-	if (e.credential_reference === null) throw new gn("The active NovelAI profile has no stored token; set one in Settings > Providers");
-	if (!e.secrets_readable || t === null) throw new gn("This host cannot reveal stored credentials; enable allowKeysExposure in SillyTavern's config.yaml");
-	return $l({
+function du(e, t, n) {
+	if (e === null || e.provider_id !== "novelai") throw new wn("novelai_required", "The active provider profile is not a NovelAI profile");
+	if (e.credential_reference === null) throw new wn("novelai_token_missing", "The active NovelAI profile has no stored token");
+	if (!e.secrets_readable || t === null) throw new wn("keys_unreadable", "This host cannot reveal stored credentials");
+	return cu({
 		kind: "direct_cloud",
 		provider_id: "novelai",
 		credential_reference: e.credential_reference
@@ -6991,18 +7064,18 @@ function nu(e, t, n) {
 }
 //#endregion
 //#region src/bootstrap/compose_capabilities.ts
-var ru = "IndexedDB could not be opened, so nothing that persists records can be composed", iu = "No usable SillyTavern + TavernHelper host pair was detected", au = "SillyTavern's context exposes no extensionSettings/saveSettingsDebounced pair", ou = 12e4, su = { novelai: 1500 }, cu = "This host cannot reveal stored credentials, so the analysis API key cannot be read back; enable allowKeysExposure in SillyTavern's config.yaml or switch credential storage to the encrypted browser vault";
-function lu() {
+var fu = "IndexedDB could not be opened, so nothing that persists records can be composed", pu = "No usable SillyTavern + TavernHelper host pair was detected", mu = "SillyTavern's context exposes no extensionSettings/saveSettingsDebounced pair", hu = 12e4, gu = { novelai: 1500 };
+function _u() {
 	return navigator.storage.estimate();
 }
-function uu() {
+function vu() {
 	return typeof Worker > "u" ? null : () => new Worker(new URL(
 		/* @vite-ignore */
 		"" + new URL("workers/vocabulary_worker.js", import.meta.url).href,
 		"" + import.meta.url
 	), { type: "module" });
 }
-function du(e) {
+function yu(e) {
 	try {
 		let t = e.localStorage;
 		return t === void 0 ? null : t;
@@ -7010,84 +7083,85 @@ function du(e) {
 		return null;
 	}
 }
-async function fu(e) {
-	let t = e.globals ?? globalThis, n = e.extension_version ?? "development", r = Je(), i = [], a = [];
+async function bu(e) {
+	let t = e.globals ?? globalThis, n = e.extension_version ?? "development", r = Xe(), i = [], a = [];
 	function o(e, t, n) {
-		if (i.push(hs(e, t)), t.status === "available") return t.value;
+		if (i.push(Cs(e, t)), t.status === "available") return t.value;
 		let r = t.reason;
 		return {
 			...n,
-			load: () => Promise.reject(Q(r))
+			load: () => Promise.reject(Z(r))
 		};
 	}
-	let s = e.probe.ready ? e.probe.matrix : {}, c = Rl(t, s), l = [], u = null;
+	let s = e.probe.ready ? e.probe.matrix : {}, c = ql(t, s), l = [], u = null;
 	try {
-		u = await (e.open_storage ?? st)();
+		u = await (e.open_storage ?? ht)();
 	} catch {
 		u = null;
 	}
-	let f = Fl(t), p = f === null ? null : $o(f, { database: u });
+	let f = Wl(t), p = f === null ? null : cs(f, { database: u });
 	p !== null && u !== null && await p.hydrate().catch(() => void 0);
-	let m = () => p?.get_settings().active_namespace ?? "primary", h = () => (/* @__PURE__ */ new Date()).toISOString(), g = du(t), _ = u === null ? g === null ? null : xt(g) : Ct(u, m, g);
+	let m = () => p?.get_settings().active_namespace ?? "primary", h = () => (/* @__PURE__ */ new Date()).toISOString(), g = yu(t), _ = u === null ? g === null ? null : Je(g) : ct(u, m, g);
 	_?.hydrate !== void 0 && await _.hydrate().catch(() => void 0);
-	let v = Il(t), y = Ll(t), b;
+	let v = Gl(t), y = Kl(t), b;
 	try {
-		b = (e.create_browser_secret_vault ?? cn)(t);
+		b = (e.create_browser_secret_vault ?? gn)(t);
 	} catch {
 		b = null;
 	}
 	b !== null && a.push(() => b.close());
-	let x = sn(t);
+	let x = hn(t);
 	x !== null && a.push(() => x.close());
-	let S = new Sa({
+	let S = new Ma({
 		mode: () => p?.get_settings().credential_storage_mode ?? "host",
 		host_destination: v,
 		host_resolver: y,
 		browser_vault: b,
 		device_vault: x
-	}), C = S.has_destination ? S : null, w = S.has_resolver ? S : null, T = u === null ? null : se(u), ee = await Ql(t.navigator?.locks, crypto.randomUUID());
+	}), C = S.has_destination ? S : null, w = S.has_resolver ? S : null, T = u === null ? null : ce(u), E = await su(t.navigator?.locks, crypto.randomUUID());
 	a.push(() => {
-		ee.release();
-	}), T !== null && ee.sole_page && await zs(T.generation_jobs, m(), h());
-	let te = new Ds(), E = () => {}, ne = () => {}, D = () => {}, re = null, ie = () => re ??= ql(u, m), O = /* @__PURE__ */ new Map(), k = null, A = () => {
+		E.release();
+	}), T !== null && E.sole_page && await Ys(T.generation_jobs, m(), h());
+	let ee = new Fs(), D = () => {}, te = () => {}, O = () => {}, ne = null, re = () => ne ??= nu(u, m), k = /* @__PURE__ */ new Map(), ie = null, ae = () => {
 		let e = p?.get_settings().active_provider_profile_id ?? null;
 		if (e === null) {
-			k = null;
+			ie = null;
 			return;
 		}
-		let t = O.get(e);
-		t !== void 0 && (k = t);
-	}, j = async () => {
+		let t = k.get(e);
+		t !== void 0 && (ie = t);
+	}, A = async () => {
 		if (T === null || p === null) return null;
-		let e = p.get_settings().active_provider_profile_id, t = e === null ? null : await T.provider_profiles.get(m(), e).catch(() => null), n = t === null ? null : eu(t, w !== null);
-		return n !== null && O.set(n.record.id, n.provider_id), k = n?.provider_id ?? null, n;
+		let e = p.get_settings().active_provider_profile_id, t = e === null ? null : await T.provider_profiles.get(m(), e).catch(() => null), n = t === null ? null : lu(t, w !== null);
+		return n !== null && k.set(n.record.id, n.provider_id), ie = n?.provider_id ?? null, n;
 	};
 	if (T !== null) {
 		let e = await T.provider_profiles.list(m()).catch(() => []);
 		for (let t of e) {
-			let e = eu(t, w !== null);
-			e !== null && O.set(e.record.id, e.provider_id);
+			let e = lu(t, w !== null);
+			e !== null && k.set(e.record.id, e.provider_id);
 		}
 	}
-	await j();
-	let ae = async () => {
-		let e = await j();
-		if (e === null) throw Error("No provider profile is active; choose one in Settings");
+	await A();
+	let oe = async () => {
+		let e = await A();
+		if (e === null) throw new V("no_active_profile", "No provider profile is active");
 		return e;
-	}, oe = null, M = T === null || u === null ? null : () => oe ??= import("./chunks/novelai_runtime-CzNYJ9J-.js").then((t) => t.create_novelai_runtime({
+	}, se = null, j = T === null || u === null ? null : () => se ??= import("./chunks/novelai_runtime-CngI90A5.js").then((t) => t.create_novelai_runtime({
 		vibe_encodings: T.novelai_vibe_encodings,
 		provider_inputs: T.provider_input_assets,
 		namespace: m,
-		gallery_assets: Jl(u, m),
-		transport: () => tu(async () => nu((await j())?.direct_cloud ?? null, w, e.provider_fetch)),
+		gallery_assets: ru(u, m),
+		transport: () => uu(async () => du((await A())?.direct_cloud ?? null, w, e.provider_fetch)),
+		account_reference: async () => (await A())?.direct_cloud.credential_reference ?? null,
 		fetch: e.provider_fetch ?? globalThis.fetch.bind(globalThis)
-	})), ce = M === null || u === null ? null : { async read(e, t) {
+	})), le = j === null || u === null ? null : { async read(e, t) {
 		try {
-			return await Jl(u, m).read(e, t);
+			return await ru(u, m).read(e, t);
 		} catch {
-			return (await M()).assets.read(e, t);
+			return (await j()).assets.read(e, t);
 		}
-	} }, le = M === null ? null : async (e) => e.provider_id === "novelai" ? (await M()).prepare(e, AbortSignal.timeout(ou)) : e, ue = o("novelai", M === null ? Z(ru) : ps(() => qs(async () => (await M()).service)), r.novelai), de = o("settings", p === null ? Z(au) : ps(() => ll({
+	} }, ue = j === null ? null : async (e) => e.provider_id === "novelai" ? (await j()).prepare(e, AbortSignal.timeout(hu)) : e, de = o("novelai", j === null ? X(fu) : xs(() => rc(async () => (await j()).service)), r.novelai), fe = o("settings", p === null ? X(mu) : xs(() => vl({
 		settings: p,
 		database: u,
 		extension_version: n,
@@ -7097,62 +7171,62 @@ async function fu(e) {
 		list_worldbooks: c === null ? null : () => c.list_worldbooks(),
 		slims: _,
 		on_vocabulary_imported() {
-			ne(), D(), E();
+			te(), O(), D();
 		},
 		on_archive_imported() {
-			ne(), D(), E();
+			te(), O(), D();
 		}
-	})), r.settings), pe = o("profiles", T === null ? Z(ru) : ps(() => $c({
+	})), r.settings), me = o("profiles", T === null ? X(fu) : xs(() => cl({
 		repository: T.provider_profiles,
 		namespace: m,
-		load_adapters: ie,
+		load_adapters: re,
 		secrets: C,
 		secret_resolver: w,
 		credential_present: async (e) => C === null || (p?.get_settings().credential_storage_mode ?? "host") === "host" ? null : C.probe_secret(e),
 		async load_workflow(e) {
 			let t = await T.comfy_workflows.get(m(), e);
-			return t === null ? null : J(t);
+			return t === null ? null : q(t);
 		},
-		...M === null ? {} : {
-			refresh_novelai_models: () => ue.refresh_models(),
-			list_novelai_models: () => ue.load()
+		...j === null ? {} : {
+			refresh_novelai_models: () => de.refresh_models(),
+			list_novelai_models: () => de.load()
 		},
 		...e.provider_fetch === void 0 ? {} : { fetch: e.provider_fetch },
 		now: h
 	})), r.profiles);
-	a.push(pe.subscribe((e) => {
-		e.type === "profile_upserted" ? O.set(e.profile.id, e.profile.provider_id) : O.delete(e.profile_id), A();
-	})), a.push(de.subscribe((e) => {
+	a.push(me.subscribe((e) => {
+		e.type === "profile_upserted" ? k.set(e.profile.id, e.profile.provider_id) : k.delete(e.profile_id), ae();
+	})), a.push(fe.subscribe((e) => {
 		let t = e.settings.active_provider_profile_id;
-		if (t === null) k = null;
+		if (t === null) ie = null;
 		else {
-			let e = O.get(t);
-			e === void 0 ? j().catch(() => void 0) : k = e;
+			let e = k.get(t);
+			e === void 0 ? A().catch(() => void 0) : ie = e;
 		}
 	}));
-	let me = o("prompt_presets", T === null ? Z(ru) : ps(() => rl({
+	let he = o("prompt_presets", T === null ? X(fu) : xs(() => fl({
 		repository: T.prompt_presets,
 		namespace: m,
 		now: h,
 		new_id: () => crypto.randomUUID()
-	})), r.prompt_presets), he = o("assets", T === null ? Z(ru) : ps(() => Ts({
+	})), r.prompt_presets), ge = o("assets", T === null ? X(fu) : xs(() => Ns({
 		repositories: T,
 		database: u,
 		namespace: m,
 		now: h,
 		on_storage_mutated: () => {
-			E();
+			D();
 		}
-	})), r.assets), N = new cs(), ge = o("gallery", u === null ? Z(ru) : ps(() => Ps({
+	})), r.assets), M = new gs(), _e = o("gallery", u === null ? X(fu) : xs(() => Ws({
 		database: u,
-		repository: new vt(u),
+		repository: new Et(u),
 		namespace: m,
 		now: h,
-		external_upserts: N,
+		external_upserts: M,
 		on_storage_mutated: () => {
-			E();
+			D();
 		},
-		make_thumbnail: Kl,
+		make_thumbnail: tu,
 		reveal_message: c === null ? null : (e, t) => {
 			if (c.get_active_chat_id() !== e) return "other_chat";
 			let n = c.find_message_element(t)?.closest(".mes");
@@ -7161,61 +7235,61 @@ async function fu(e) {
 				block: "center"
 			}), "revealed");
 		}
-	})), r.gallery), _e = null, ve = null, ye = null, P = o("generation", u === null ? Z(ru) : c === null ? Z(iu) : ps(() => {
-		let t = (e) => ts({
+	})), r.gallery), ve = null, ye = null, be = null, N = o("generation", u === null ? X(fu) : c === null ? X(pu) : xs(() => {
+		let t = (e) => us({
 			direct_provider_base_url: e?.base_url ?? null,
 			direct_cloud: e?.direct_cloud ?? null
-		}), n = new ro(), r = new tr({
-			executor: new co({
-				store: Xl(u, m, { on_image_stored(e) {
-					N.emit(e), E();
+		}), n = new po(), r = new lr({
+			executor: new vo({
+				store: au(u, m, { on_image_stored(e) {
+					M.emit(e), D();
 				} }),
 				ids: { next: () => crypto.randomUUID() },
 				clock: { now: h },
 				resolve_source_message: (e) => {
-					let t = _e?.source_of(e.request_id) ?? null;
+					let t = ve?.source_of(e.request_id) ?? null;
 					return t === null ? null : {
 						chat_id: t.chat_id,
 						message_id: String(t.message_id),
 						swipe_id: t.swipe_id
 					};
 				},
-				load_adapters: ie,
+				load_adapters: re,
 				profiles: { resolve: async (e) => {
-					let t = (await ie())[e], n = await j();
-					if (t === void 0 || n?.provider_id !== e) throw Error(`No stored provider profile is active for ${e}`);
-					return t.validate_profile(Uc(n.record));
+					let t = (await re())[e], n = await A();
+					if (t === void 0 || n?.provider_id !== e) throw new V("no_active_profile", `No stored provider profile is active for ${e}`);
+					return t.validate_profile(Qc(n.record));
 				} },
-				transport: tu(async () => $l(t(await j()), {
+				transport: uu(async () => cu(t(await A()), {
 					secrets: w,
 					...e.provider_fetch === void 0 ? {} : { fetch: e.provider_fetch }
 				})),
-				assets: ce ?? Jl(u, m),
-				...M === null ? {} : { postprocess: async (e, t) => e.provider_id === "novelai" && e.action === "infill" ? (await M()).finish(e, t, AbortSignal.timeout(ou)) : t },
+				assets: le ?? ru(u, m),
+				...j === null ? {} : { postprocess: async (e, t) => e.provider_id === "novelai" && e.action === "infill" ? (await j()).finish(e, t, AbortSignal.timeout(hu)) : t },
 				log: { write: () => {} },
 				plans: n
 			}),
-			persistence: new no(u, m),
+			persistence: new fo(u, m),
 			job_id_source: { next: () => crypto.randomUUID() },
-			time_source: new Hn(),
+			time_source: new Xn(),
 			global_concurrency: p?.get_settings().global_concurrency ?? 1,
-			provider_start_interval_ms: su
+			provider_start_interval_ms: gu
 		});
-		a.push(te.observe_jobs(r)), a.push(de.subscribe((e) => {
+		a.push(ee.observe_jobs(r)), a.push(fe.subscribe((e) => {
 			r.set_global_concurrency(e.settings.global_concurrency);
 		}));
-		let i = Bs({
+		let i = Xs({
 			queue: r,
 			plans: n,
-			jobs: se(u).generation_jobs,
+			jobs: ce(u).generation_jobs,
 			namespace: m,
-			origin: new Us(c, new Tn(globalThis.crypto)),
+			origin: new $s(c, new Nn(globalThis.crypto)),
 			new_request_id: () => d.parse(crypto.randomUUID()),
-			...le === null ? {} : { prepare_request: le }
+			...ue === null ? {} : { prepare_request: ue }
 		});
 		if (p !== null) {
-			let e = () => w === null ? Promise.reject(/* @__PURE__ */ Error(cu)) : w.resolve_secret(fe(p.get_settings().active_namespace)), n = (e, t, n) => {
-				te.append({
+			let e = () => w === null ? Promise.reject(new V("keys_unreadable", "The analysis API key cannot be read back")) : w.resolve_secret(pe(p.get_settings().active_namespace)), n = (e, t, n) => {
+				ee.append({
 					event_code: `analysis.${e}.${t}`,
 					module_id: "analysis",
 					generation_anchor: null,
@@ -7224,11 +7298,11 @@ async function fu(e) {
 					provider_id: null,
 					error_code: null
 				});
-			}, o = (e) => Ga(me, he, p.get_settings().illustration.prompt_preset_id, e), s = Wl({
-				assets: he,
+			}, o = (e) => to(he, ge, p.get_settings().illustration.prompt_preset_id, e), s = $l({
+				assets: ge,
 				active_chat_id: () => c.get_active_chat_id(),
-				read_active_profile: j,
-				require_active_profile: ae,
+				read_active_profile: A,
+				require_active_profile: oe,
 				reference_strengths: () => {
 					let e = p.get_settings().illustration;
 					return {
@@ -7236,51 +7310,51 @@ async function fu(e) {
 						img2img_strength: e.reference_img2img_strength
 					};
 				},
-				novelai: M === null || T === null ? null : {
-					load_runtime: M,
+				novelai: j === null || T === null ? null : {
+					load_runtime: j,
 					repositories: T
 				},
 				namespace: m
 			}), u = async (e) => {
-				let n = await ae();
+				let n = await oe();
 				return t(n), (await i.submit({
 					profile_id: n.record.id,
 					request: e
 				})).request_id;
 			}, d = async () => {
-				let e = await j();
-				return e?.provider_id === "comfyui" && Wc(e.record).character_prompt_mode === "tags" ? "tags" : "sentence";
+				let e = await A();
+				return e?.provider_id === "comfyui" && $c(e.record).character_prompt_mode === "tags" ? "tags" : "sentence";
 			}, f = (e) => new Promise((t) => setTimeout(t, e));
-			ve = new Ba({
+			ye = new Xa({
 				host: c,
 				settings: () => p.get_settings().illustration,
 				prompt_context: o,
 				resolve_analysis_key: e,
-				new_slot_id: Ha,
+				new_slot_id: Qa,
 				new_generation_id: () => crypto.randomUUID(),
 				wait: f,
 				on_attempt: n
-			}), ye = new Xa({
+			}), be = new oo({
 				build_request: s.build_request,
 				submit: u,
 				jobs: r,
 				comfyui_character_prompt_mode: d
-			}), _e = new to({
+			}), ve = new uo({
 				host: c,
 				on_attempt: n,
 				settings: () => p.get_settings().illustration,
 				auto_generation_enabled: () => p.get_settings().auto_generation_enabled,
 				prompt_context: o,
-				wardrobe: new ko({
+				wardrobe: new Ro({
 					host: c,
-					library: wo(he),
-					run: ve.create_wardrobe_executor(),
+					library: No(ge),
+					run: ye.create_wardrobe_executor(),
 					new_id: () => crypto.randomUUID(),
 					async character_tags(e, t) {
 						let { resolve_character_tags: n } = await import("./chunks/character_tags-Czk8pQ_n.js");
 						return n(e, t, async (e) => {
 							try {
-								return (await xe.lookup(e))?.results ?? null;
+								return (await Se.lookup(e))?.results ?? null;
 							} catch {
 								return null;
 							}
@@ -7288,24 +7362,24 @@ async function fu(e) {
 					}
 				}),
 				...s,
-				edits_available: () => k === "novelai",
+				edits_available: () => ie === "novelai",
 				comfyui_character_prompt_mode: d,
 				resolve_analysis_key: e,
 				submit: u,
 				jobs: r,
-				new_slot_id: Ha,
+				new_slot_id: Qa,
 				new_generation_id: () => crypto.randomUUID(),
 				wait: f,
-				analysis_runner: ve,
-				single_image_runner: ye
-			}), l.push(new Ka(_e, c));
-			let h = _e, g = p.get_settings().illustration.inline_analysis;
-			a.push(de.subscribe((e) => {
+				analysis_runner: ye,
+				single_image_runner: be
+			}), l.push(new no(ve, c));
+			let h = ve, g = p.get_settings().illustration.inline_analysis;
+			a.push(fe.subscribe((e) => {
 				e.settings.illustration.inline_analysis !== g && (g = e.settings.illustration.inline_analysis, h.sync_inline_structure().catch(() => {}));
-			})), _ !== null && l.push(new Ao(c, () => p.get_settings().world_info_overrides, _));
+			})), _ !== null && l.push(new zo(c, () => p.get_settings().world_info_overrides, _));
 		}
 		return i;
-	}), r.generation), be = e.create_vocabulary_worker === void 0 ? uu() : e.create_vocabulary_worker, xe = o("vocabulary", u === null ? Z(ru) : be === null ? Z("This host has no Worker constructor, so vocabulary search cannot run") : ps(() => vl({
+	}), r.generation), xe = e.create_vocabulary_worker === void 0 ? vu() : e.create_vocabulary_worker, Se = o("vocabulary", u === null ? X(fu) : xe === null ? X("This host has no Worker constructor, so vocabulary search cannot run") : xs(() => Dl({
 		database: u,
 		namespace: m,
 		now: h,
@@ -7313,13 +7387,13 @@ async function fu(e) {
 		secrets: w,
 		...e.provider_fetch === void 0 ? {} : { fetch_impl: e.provider_fetch },
 		register_recreate(e) {
-			ne = e;
+			te = e;
 		},
 		on_vocabulary_mutated() {
-			D(), E();
+			O(), D();
 		},
 		async load_catalog() {
-			let { open_vocabulary_catalog: e } = await import("./chunks/vocabulary_catalog_client-BeSryrZk.js").then((e) => e.t);
+			let { open_vocabulary_catalog: e } = await import("./chunks/vocabulary_catalog_client-Co5JrjNn.js").then((e) => e.t);
 			return e({
 				current_extension_version: n,
 				remote: p?.get_settings().vocabulary_remote ?? {
@@ -7333,54 +7407,54 @@ async function fu(e) {
 		},
 		async create_client() {
 			let { VocabularyClient: e } = await import("./chunks/vocabulary_client-BsYPXAJk.js");
-			return new e({ create_worker: be });
+			return new e({ create_worker: xe });
 		},
 		async read_active_package() {
-			let { VocabularyPackageStore: e } = await import("./chunks/src-DO2LaL_j.js").then((e) => e.t), t = await new e(u, "vocabulary").find_active_or_confirmed();
+			let { VocabularyPackageStore: e } = await import("./chunks/src-CYYKuGXP.js").then((e) => e.t), t = await new e(u, "vocabulary").find_active_or_confirmed();
 			return t === null ? null : {
 				package_id: t.manifest.package_id,
 				data_version: t.manifest.data_version,
 				record_count: t.manifest.record_count
 			};
 		}
-	})), r.vocabulary), Se = o("diagnostics", ps(() => ks({
+	})), r.vocabulary), Ce = o("diagnostics", xs(() => Ls({
 		capability_matrix: s,
 		helper_version: e.probe.ready ? e.probe.helper_version : null,
-		timeline: te,
+		timeline: ee,
 		resolutions: () => i,
 		settings: () => p?.get_settings() ?? null,
-		estimate_storage: e.estimate_storage ?? lu,
+		estimate_storage: e.estimate_storage ?? _u,
 		extension_version: n
 	})), r.diagnostics);
-	E = () => {
-		Se.refresh().catch(() => void 0);
+	D = () => {
+		Ce.refresh().catch(() => void 0);
 	};
-	let Ce = c === null || p === null ? null : Co({
+	let we = c === null || p === null ? null : Mo({
 		host: c,
 		settings: () => p.get_settings().translation,
-		vocabulary: xe
+		vocabulary: Se
 	});
-	return Ce?.clear_cache !== void 0 && (D = () => {
-		Ce.clear_cache?.();
+	return we?.clear_cache !== void 0 && (O = () => {
+		we.clear_cache?.();
 	}), {
 		capabilities: {
-			generation: P,
-			profiles: pe,
-			prompt_presets: me,
-			assets: he,
-			gallery: ge,
-			vocabulary: xe,
-			diagnostics: Se,
-			settings: de,
-			novelai: ue
+			generation: N,
+			profiles: me,
+			prompt_presets: he,
+			assets: ge,
+			gallery: _e,
+			vocabulary: Se,
+			diagnostics: Ce,
+			settings: fe,
+			novelai: de
 		},
 		resolutions: i,
 		host: c,
-		illustrations: _e,
-		analysis_runner: ve,
-		single_image_runner: ye,
+		illustrations: ve,
+		analysis_runner: ye,
+		single_image_runner: be,
 		slims: _,
-		translator: Ce,
+		translator: we,
 		modules: l,
 		async dispose() {
 			for (let e of [...a].reverse()) try {
@@ -7392,42 +7466,42 @@ async function fu(e) {
 }
 //#endregion
 //#region src/bootstrap/startup_error.ts
-var pu = "https://github.com/N0VI028/JS-Slash-Runner";
-function mu(e) {
+var xu = "https://github.com/N0VI028/JS-Slash-Runner";
+function Su(e) {
 	if (e.ready) return {
 		state: "ready",
 		title: "Inkwell ready",
 		message: `Connected through JS Slash Runner ${e.helper_version}.`
 	};
-	let t = `JS Slash Runner ${Jr} or newer is required.`;
+	let t = `JS Slash Runner ${ni} or newer is required.`;
 	switch (e.error_code) {
 		case "tavern_helper_missing": return {
 			state: "blocked",
 			title: "JS Slash Runner is required",
 			message: t,
-			update_url: pu
+			update_url: xu
 		};
 		case "helper_version_invalid": return {
 			state: "blocked",
 			title: "JS Slash Runner version is invalid",
 			message: `Inkwell could not verify the installed version. ${t}`,
-			update_url: pu
+			update_url: xu
 		};
 		case "helper_version_unsupported": return {
 			state: "blocked",
 			title: "Update JS Slash Runner",
 			message: t,
-			update_url: pu
+			update_url: xu
 		};
 		case "helper_api_incomplete": return {
 			state: "blocked",
 			title: "JS Slash Runner API is incomplete",
 			message: `Required public capabilities are unavailable. ${t}`,
-			update_url: pu
+			update_url: xu
 		};
 	}
 }
-function hu(e) {
+function Cu(e) {
 	return {
 		state: "failed",
 		title: "Inkwell could not start",
@@ -7437,10 +7511,10 @@ function hu(e) {
 }
 //#endregion
 //#region src/bootstrap/bootstrap.ts
-async function gu(e = {}) {
-	let t = e.document ?? document, n = e.globals ?? globalThis, r = ai(n), i, a, o = null, s = null;
+async function wu(e = {}) {
+	let t = e.document ?? document, n = e.globals ?? globalThis, r = pi(n), i, a, o = null, s = null;
 	try {
-		o = await fu({
+		o = await bu({
 			...e.composition,
 			probe: r,
 			globals: n,
@@ -7449,41 +7523,41 @@ async function gu(e = {}) {
 	} catch (e) {
 		console.error("[Inkwell] Startup failed while composing capabilities", e), s = e ?? /* @__PURE__ */ Error("Composition failed");
 	}
-	let c = r.ready ? new yn([...e.modules ?? [], ...o?.modules ?? []]) : void 0;
-	if (!r.ready) i = "blocked", a = mu(r);
-	else if (s !== null) i = "failed", a = hu(s);
+	let c = r.ready ? new Dn([...e.modules ?? [], ...o?.modules ?? []]) : void 0;
+	if (!r.ready) i = "blocked", a = Su(r);
+	else if (s !== null) i = "failed", a = Cu(s);
 	else try {
-		await c?.start_all(), i = "ready", a = mu(r);
+		await c?.start_all(), i = "ready", a = Su(r);
 	} catch (e) {
-		console.error("[Inkwell] Startup failed while starting runtime modules", e), i = "failed", a = hu(e);
+		console.error("[Inkwell] Startup failed while starting runtime modules", e), i = "failed", a = Cu(e);
 	}
-	let l = ga(t, e.stylesheet ?? ""), u = Tt(), d = await o?.capabilities.settings.load().then((e) => e.settings.locale).catch(() => null), f = () => {
+	let l = Ea(t, e.stylesheet ?? ""), u = At(), d = await o?.capabilities.settings.load().then((e) => e.settings.locale).catch(() => null), f = () => {
 		try {
 			return o?.host?.get_locale() ?? navigator.language;
 		} catch {
 			return navigator.language;
 		}
 	};
-	u.apply_locale(d ?? "auto", f());
+	await u.apply_locale(d ?? "auto", f());
 	let p = o?.capabilities.settings.subscribe((e) => {
 		u.apply_locale(e.settings.locale, f());
-	}), m = o?.slims ?? null, h = Ke(), g = Ne(Zi, {
+	}), m = o?.slims ?? null, h = Ze(), g = Pe(sa, {
 		status: a,
 		probe: r,
 		version: e.version ?? "development",
 		portalTarget: l.portal_element,
 		hostElement: l.host_element,
-		shadowRoot: Oe(l.shadow_root),
+		shadowRoot: we(l.shadow_root),
 		capabilities: o?.capabilities,
-		host: o?.host ? Oe(o.host) : null,
-		illustrations: o?.illustrations ? Oe(o.illustrations) : null,
+		host: o?.host ? we(o.host) : null,
+		illustrations: o?.illustrations ? we(o.illustrations) : null,
 		translator: o?.translator ?? null,
-		slims: m ? Oe(m) : null
+		slims: m ? we(m) : null
 	});
 	g.config.errorHandler = (e, t, n) => {
 		console.error(`[Inkwell] Unhandled error in ${n}`, e);
 	};
-	let _ = ea(t);
+	let _ = ua(t);
 	g.use(h), g.use(u.i18n), g.onUnmount(() => {
 		p?.(), l.remove(), _();
 	});
@@ -7533,15 +7607,15 @@ async function gu(e = {}) {
 }
 //#endregion
 //#region src/bootstrap/host_readiness.ts
-function _u(e, t) {
+function Tu(e, t) {
 	if (!((typeof e != "object" || !e) && typeof e != "function")) try {
 		return Reflect.get(e, t);
 	} catch {
 		return;
 	}
 }
-function vu(e) {
-	let t = _u(e, "SillyTavern"), n = _u(t, "getContext");
+function Eu(e) {
+	let t = Tu(e, "SillyTavern"), n = Tu(t, "getContext");
 	if (typeof n != "function") return Promise.resolve();
 	let r;
 	try {
@@ -7549,7 +7623,7 @@ function vu(e) {
 	} catch {
 		return Promise.resolve();
 	}
-	let i = _u(r, "eventSource"), a = _u(_u(r, "eventTypes"), "APP_READY"), o = _u(i, "on"), s = _u(i, "removeListener");
+	let i = Tu(r, "eventSource"), a = Tu(Tu(r, "eventTypes"), "APP_READY"), o = Tu(i, "on"), s = Tu(i, "removeListener");
 	if (typeof a != "string" || typeof o != "function") return Promise.resolve();
 	let { promise: c, resolve: l } = Promise.withResolvers(), u = !1, d = () => {
 		if (!u) {
@@ -7568,13 +7642,13 @@ function vu(e) {
 }
 //#endregion
 //#region src/index.ts
-function yu() {
-	Sl(globalThis, Cl);
+function Du() {
+	jl(globalThis, Ml);
 }
-globalThis.inkwellGenerateInterceptor = dr;
-var bu = vu(globalThis).then(() => gu({
-	stylesheet: la,
+globalThis.inkwellGenerateInterceptor = yr;
+var Ou = Eu(globalThis).then(() => wu({
+	stylesheet: ya,
 	version: "3.0.0"
 }));
 //#endregion
-export { bu as bootstrap_handle, yu as register_chat_surface };
+export { Ou as bootstrap_handle, Du as register_chat_surface };

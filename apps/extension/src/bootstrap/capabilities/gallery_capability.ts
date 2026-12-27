@@ -28,8 +28,14 @@ import type {
   GalleryRecordSummary,
   SourceRevealOutcome,
 } from "../../ui/contracts/ui_capabilities.js";
+import { CodedError } from "../../modules/failure.js";
 import { capability_unavailable_error } from "../capability_resolution.js";
 import { DomainEventEmitter } from "./_records.js";
+
+/** Marks a record that was imported; generated images carry the hash of their request. */
+const IMPORT_ANCHOR = Sha256Schema.parse("0".repeat(64));
+/** Stored records need a description and a provider, so this text marks an import that has neither. */
+const UNKNOWN_IMPORT = "imported image";
 
 export interface GalleryCapabilityDeps {
   readonly database: StorageDatabase;
@@ -63,7 +69,13 @@ export function gallery_record_to_summary(record: GalleryImageRecord): GalleryRe
   if (media_type === null) {
     return null;
   }
-  const provider_id: ProviderId = ProviderIdSchema.parse(record.provider_id);
+  const { generation_anchor, scene_description, negative_constraints } =
+    record.generation_parameters;
+  const imported = generation_anchor === IMPORT_ANCHOR;
+  const provider_id: ProviderId | null =
+    imported && scene_description === UNKNOWN_IMPORT
+      ? null
+      : ProviderIdSchema.parse(record.provider_id);
   const detached_from_message = record.detached_from_message;
   const corrupted = record.corrupted;
   const quarantined = detached_from_message || corrupted || record.quarantined;
@@ -83,9 +95,8 @@ export function gallery_record_to_summary(record: GalleryImageRecord): GalleryRe
     corrupted,
     note: record.note ?? "",
     tags: record.tags ?? [],
-    positive_prompt: meta?.positive_prompt ?? record.generation_parameters.scene_description,
-    negative_prompt:
-      meta?.negative_prompt ?? record.generation_parameters.negative_constraints ?? null,
+    positive_prompt: meta?.positive_prompt ?? (imported ? null : scene_description),
+    negative_prompt: meta?.negative_prompt ?? negative_constraints ?? null,
     model_id: meta?.model_id ?? null,
     seed: meta?.seed === undefined ? null : String(meta.seed),
     steps: meta?.steps ?? null,
@@ -144,7 +155,7 @@ export function create_gallery_capability(deps: GalleryCapabilityDeps): GalleryC
   async function read(record_id: Uuid): Promise<GalleryImageRecord> {
     const record = await deps.repository.get(deps.namespace(), record_id);
     if (record === null) {
-      throw capability_unavailable_error(`Gallery record ${record_id} no longer exists`);
+      throw new CodedError("image_missing", `Gallery record ${record_id} no longer exists`);
     }
     return record;
   }
@@ -178,7 +189,8 @@ export function create_gallery_capability(deps: GalleryCapabilityDeps): GalleryC
       const record = await read(record_id);
       const bytes = await read_image_bytes(deps.database, record.sha256);
       if (bytes === null) {
-        throw capability_unavailable_error(
+        throw new CodedError(
+          "image_missing",
           `Gallery record ${record_id} has no stored bytes; the blob was evicted`,
         );
       }
@@ -192,7 +204,8 @@ export function create_gallery_capability(deps: GalleryCapabilityDeps): GalleryC
       }
       const bytes = await read_image_bytes(deps.database, record.sha256);
       if (bytes === null) {
-        throw capability_unavailable_error(
+        throw new CodedError(
+          "image_missing",
           `Gallery record ${record_id} has no stored bytes; the blob was evicted`,
         );
       }
@@ -266,11 +279,11 @@ export function create_gallery_capability(deps: GalleryCapabilityDeps): GalleryC
           provider_id: input.provider_id ?? "novelai",
           source_message: null,
           generation_parameters: {
-            generation_anchor: Sha256Schema.parse("0".repeat(64)),
+            generation_anchor: IMPORT_ANCHOR,
             scene_description:
-              typeof input.positive_prompt === "string" && input.positive_prompt.trim().length > 0
-                ? input.positive_prompt.trim()
-                : "imported image",
+              input.provider_id === undefined
+                ? UNKNOWN_IMPORT
+                : `image imported from ${input.provider_id}`,
           },
           ...(input.note === undefined ? {} : { note: input.note }),
           ...(input.tags === undefined ? {} : { tags: [...new Set(input.tags)] }),

@@ -150,4 +150,25 @@ describe("attach_character_references", () => {
       noise: 0,
     });
   });
+
+  it("sends the settings chosen for each kind of reference", async () => {
+    const with_settings = (mode: CharacterReferenceMode, settings: Record<string, number>) =>
+      test_character({
+        id: mode,
+        name: mode,
+        reference: { image: `data:image/jpeg;base64,${mode}`, mode, ...settings },
+      });
+    const send = (...characters: WardrobeCharacter[]) =>
+      attach_character_references(novelai("nai-diffusion-4-5-full"), characters, PORT);
+
+    await expect(
+      send(with_settings("precise", { precise_strength: 0.7, precise_fidelity: 0.4 })),
+    ).resolves.toMatchObject({ character_references: [{ strength: 0.7, fidelity: 0.4 }] });
+    await expect(
+      send(
+        with_settings("vibe", { information_extracted: 0.5 }),
+        with_settings("img2img", { img2img_noise: 0.2 }),
+      ),
+    ).resolves.toMatchObject({ vibe_references: [{ information_extracted: 0.5 }], noise: 0.2 });
+  });
 });

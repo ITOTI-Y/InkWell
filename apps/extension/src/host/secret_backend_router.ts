@@ -4,6 +4,7 @@ import type { SecretDestinationPort } from "../host/secret_destination.js";
 import type { BrowserSecretVaultPort } from "../storage/browser_secret_vault.js";
 import type { DeviceSecretVault } from "../storage/device_secret_vault.js";
 import { SecretResolutionError, type SecretResolverPort } from "./sillytavern_secret_resolver.js";
+import { CodedError } from "../modules/failure.js";
 
 export interface SecretBackendRouterOptions {
   readonly mode: () => CredentialStorageMode;
@@ -49,17 +50,26 @@ export class SecretBackendRouter implements SecretDestinationPort, SecretResolve
   async write_secret(reference: string, plaintext_value: string): Promise<void> {
     const destination = this.#destination();
     if (destination === null) {
-      throw new Error(`${this.#mode_label()} credential storage is unavailable`);
+      throw new CodedError(
+        "key_store_unavailable",
+        `${this.#mode_label()} credential storage is unavailable`,
+      );
     }
     return destination.write_secret(reference, plaintext_value);
   }
   async delete_secret(reference: string): Promise<void> {
     const destination = this.#destination();
     if (destination === null) {
-      throw new Error(`${this.#mode_label()} credential storage is unavailable`);
+      throw new CodedError(
+        "key_store_unavailable",
+        `${this.#mode_label()} credential storage is unavailable`,
+      );
     }
     if (destination.delete_secret === undefined) {
-      throw new Error(`${this.#mode_label()} credential storage does not support deletion`);
+      throw new CodedError(
+        "key_store_unavailable",
+        `${this.#mode_label()} credential storage does not support deletion`,
+      );
     }
     return destination.delete_secret(reference);
   }

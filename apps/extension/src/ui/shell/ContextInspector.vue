@@ -100,10 +100,6 @@ function on_key_down(event: KeyboardEvent): void {
 function handle_open_preview(record_id: string): void {
   gallery_store?.open_preview(record_id);
 }
-
-function handle_quick_edit(record_id: string): void {
-  gallery_store?.open_quick_edit(record_id);
-}
 </script>
 
 <template>
@@ -147,7 +143,6 @@ function handle_quick_edit(record_id: string): void {
         :show-preview="true"
         @close="emit('close')"
         @open-preview="handle_open_preview"
-        @quick-edit="handle_quick_edit"
       />
       <template v-else-if="selection">
         <p class="text-xs font-semibold text-iw-text-muted">{{ selection_kind_label }}</p>

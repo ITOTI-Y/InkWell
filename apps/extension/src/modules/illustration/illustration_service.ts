@@ -8,7 +8,6 @@ import {
   type Wearing,
 } from "@tavern-canvas/contracts";
 import type { GenerationJobSnapshot } from "@tavern-canvas/core";
-import { ProviderTransportBoundaryError } from "@tavern-canvas/providers";
 
 import type {
   HostAdapter,
@@ -53,6 +52,7 @@ import type {
   StructuredRequest,
 } from "./structured_types.js";
 import { guidance_lines } from "./user_guidance.js";
+import { CodedError, failure_code } from "../failure.js";
 
 export type { SlotGenerationInput } from "./structured_types.js";
 export type SlotPromptContext = PromptContextSnapshot;
@@ -105,12 +105,13 @@ export type IllustrationEvent =
       readonly type: "wardrobe_failed";
       readonly location: HostSwipeLocation;
       readonly message: string;
-    };
+    }
+  | { readonly type: "wardrobe_updated"; readonly location: HostSwipeLocation };
 
 /** The active swipe's text changed between reading it and writing the markers. */
-export class MessageChangedError extends Error {
+export class MessageChangedError extends CodedError {
   constructor(message_id: number) {
-    super(`Message ${String(message_id)} changed while it was being analyzed`);
+    super("message_changed", `Message ${String(message_id)} changed while it was being analyzed`);
     this.name = "MessageChangedError";
   }
 }
@@ -127,26 +128,6 @@ const ILLUSTRATED_GENERATION_TYPES: ReadonlySet<string> = new Set([
   "regenerate",
   "continue",
 ]);
-
-/**
- * A stable code for failures the UI translates, else the error's own message. The result is
- * stored on slots in the chat file and shown in chat notices.
- */
-function error_message(error: unknown): string {
-  if (error instanceof ProviderTransportBoundaryError && error.code === "configuration") {
-    return "not_configured";
-  }
-  if (error instanceof AnalysisParseError) {
-    return "analysis_unparsable";
-  }
-  if (error instanceof AnalysisStoppedError) {
-    return error.reason;
-  }
-  if (error instanceof MessageChangedError) {
-    return "message_changed";
-  }
-  return (error instanceof Error ? error.message : String(error)).slice(0, 500);
-}
 
 export class IllustrationService {
   readonly #deps: IllustrationServiceDeps;
@@ -253,7 +234,12 @@ export class IllustrationService {
     const chat_id = this.#deps.host.get_active_chat_id();
     const swipe_id = chat_id === null ? null : this.#deps.host.get_active_swipe_id(message_id);
     if (chat_id === null || swipe_id === null) {
-      return Promise.reject(new Error(`Message ${String(message_id)} is not in the active chat`));
+      return Promise.reject(
+        new CodedError(
+          "message_unavailable",
+          `Message ${String(message_id)} is not in the active chat`,
+        ),
+      );
     }
     return Promise.resolve({ chat_id, message_id, swipe_id });
   }
@@ -262,40 +248,58 @@ export class IllustrationService {
     const chat = await this.#deps.host.get_active_chat();
     const message = chat.messages.find((candidate) => candidate.message_id === message_id);
     if (message?.role !== "assistant") {
-      throw new Error(`Message ${String(message_id)} is not an assistant reply`);
+      throw new CodedError(
+        "not_assistant_reply",
+        `Message ${String(message_id)} is not an assistant reply`,
+      );
     }
     const location = { chat_id: chat.chat_id, message_id, swipe_id: message.active_swipe_id };
     const existing = this.read(location);
     if (existing !== null) {
       return existing;
     }
-    const key = `${location.chat_id}:${String(message_id)}:${String(location.swipe_id)}`;
+    return this.#while_analyzing(location, async (signal) => {
+      this.#emit({ type: "analysis_started", location });
+      try {
+        const record = await this.#analyze_text(
+          location,
+          message.swipes[location.swipe_id]?.content ?? "",
+          signal,
+        );
+        this.#emit({ type: "slots_changed", location });
+        return record;
+      } catch (error) {
+        if (error instanceof AnalysisStoppedError && error.reason === "cancelled") {
+          this.#emit({ type: "analysis_cancelled", location });
+          throw error;
+        }
+        this.#emit({
+          type: "analysis_failed",
+          location,
+          message: failure_code(error),
+          excerpt: error instanceof AnalysisParseError ? error.excerpt : null,
+        });
+        throw error;
+      }
+    });
+  }
+
+  /** One analysis per reply at a time: each writes markers into the text the others were read from. */
+  async #while_analyzing<T>(
+    location: HostSwipeLocation,
+    run: (signal: AbortSignal) => Promise<T>,
+  ): Promise<T> {
+    const key = `${location.chat_id}:${String(location.message_id)}:${String(location.swipe_id)}`;
     if (this.#analyzing.has(key)) {
-      throw new Error(`Message ${String(message_id)} is already being analyzed`);
+      throw new CodedError(
+        "already_analyzing",
+        `Message ${String(location.message_id)} is already being analyzed`,
+      );
     }
     const controller = new AbortController();
     this.#analyzing.set(key, controller);
-    this.#emit({ type: "analysis_started", location });
     try {
-      const record = await this.#analyze_text(
-        location,
-        message.swipes[location.swipe_id]?.content ?? "",
-        controller.signal,
-      );
-      this.#emit({ type: "slots_changed", location });
-      return record;
-    } catch (error) {
-      if (error instanceof AnalysisStoppedError && error.reason === "cancelled") {
-        this.#emit({ type: "analysis_cancelled", location });
-        throw error;
-      }
-      this.#emit({
-        type: "analysis_failed",
-        location,
-        message: error_message(error),
-        excerpt: error instanceof AnalysisParseError ? error.excerpt : null,
-      });
-      throw error;
+      return await run(controller.signal);
     } finally {
       this.#analyzing.delete(key);
     }
@@ -470,9 +474,18 @@ export class IllustrationService {
   async illustrate_paragraph(message_id: number, paragraph: number): Promise<string> {
     const location = await this.active_location(message_id);
     const existing = this.read(location)?.slots.find((slot) => slot.paragraph === paragraph);
+    if (existing?.pending_request_ids.some((request_id) => this.#pending.has(request_id))) {
+      throw new CodedError(
+        "already_generating",
+        `Paragraph ${String(paragraph)} of message ${String(message_id)} is already being drawn`,
+      );
+    }
     const slot = existing ?? (await this.add_paragraphs(location, [paragraph]))[0];
     if (slot === undefined) {
-      throw new RangeError(`Message ${String(message_id)} has no paragraph ${String(paragraph)}`);
+      throw new CodedError(
+        "message_changed",
+        `Message ${String(message_id)} has no paragraph ${String(paragraph)}`,
+      );
     }
     await this.generate(location, slot.slot_id);
     return slot.slot_id;
@@ -485,14 +498,23 @@ export class IllustrationService {
     );
   }
 
-  async add_paragraphs(
+  add_paragraphs(
     location: HostSwipeLocation,
     chosen: readonly number[],
   ): Promise<readonly IllustrationSlot[]> {
+    return this.#while_analyzing(location, (signal) =>
+      this.#add_paragraphs(location, chosen, signal),
+    );
+  }
+
+  async #add_paragraphs(
+    location: HostSwipeLocation,
+    chosen: readonly number[],
+    signal: AbortSignal,
+  ): Promise<readonly IllustrationSlot[]> {
     const text = await this.#swipe_text(location);
     const paragraphs = split_paragraphs(text);
-    const previous = this.read(location);
-    const taken = new Set(previous?.slots.map((slot) => slot.paragraph) ?? []);
+    const taken = new Set(this.read(location)?.slots.map((slot) => slot.paragraph) ?? []);
     const wanted = [...new Set(chosen)]
       .filter((index) => index < paragraphs.length && !taken.has(index))
       .sort((left, right) => left - right);
@@ -522,7 +544,7 @@ export class IllustrationService {
         json_schema: analysis_json_schema(sizes),
         parse: (raw) => parse_analysis_output(raw, paragraphs.length, paragraphs.length, sizes),
       },
-      new AbortController().signal,
+      signal,
       { template_key: "analysis" },
     );
     const by_paragraph = new Map(proposals.map((proposal) => [proposal.paragraph, proposal]));
@@ -542,6 +564,8 @@ export class IllustrationService {
       snapshot,
       this.#deps.new_slot_id,
     );
+    // Pictures of the other slots may have finished while the model was answering.
+    const previous = this.read(location);
     await this.#deps.host.write_swipe_record(location, {
       schema_version: 2,
       slots: [...(previous?.slots ?? []), ...slots],
@@ -601,12 +625,18 @@ export class IllustrationService {
     if (existing.some((candidate) => candidate.slot_id === slot.slot_id)) {
       return;
     }
-    const next_slots = [...existing, slot].sort((left, right) => left.paragraph - right.paragraph);
+    const marked = insert_markers(text, [{ paragraph: slot.paragraph, slot_id: slot.slot_id }]);
+    const restored: IllustrationSlot = {
+      ...slot,
+      pending_request_ids: slot.pending_request_ids.filter((id) => this.#pending.has(id)),
+    };
+    const next_slots = [...existing, restored].sort(
+      (left, right) => left.paragraph - right.paragraph,
+    );
     await this.#deps.host.write_swipe_record(location, {
       schema_version: 2,
       slots: next_slots,
     });
-    const marked = insert_markers(text, [{ paragraph: slot.paragraph, slot_id: slot.slot_id }]);
     if (!(await this.#deps.host.replace_message_text(location.message_id, text, marked))) {
       await this.#deps.host.write_swipe_record(location, previous);
       throw new MessageChangedError(location.message_id);
@@ -625,7 +655,7 @@ export class IllustrationService {
       positive_prompt: source.positive_prompt,
       negative_prompt: source.negative_prompt,
       character_prompts: source.character_prompts,
-      ...with_size(prompt?.size ?? slot.size),
+      ...with_size(source.size),
     });
   }
 
@@ -685,18 +715,20 @@ export class IllustrationService {
     prompt?: SlotGenerationInput,
   ): Promise<void> {
     const slot = this.#require_slot(location, slot_id);
+    const source = prompt ?? slot;
     const input: SlotGenerationInput = {
-      positive_prompt: prompt?.positive_prompt ?? slot.positive_prompt,
-      negative_prompt: prompt?.negative_prompt ?? slot.negative_prompt,
-      character_prompts: prompt?.character_prompts ?? slot.character_prompts,
-      ...with_size(prompt?.size ?? slot.size),
+      positive_prompt: source.positive_prompt,
+      negative_prompt: source.negative_prompt,
+      character_prompts: source.character_prompts,
+      ...with_size(source.size),
     };
     await this.#submit_for_slot(
       location,
       slot_id,
       () => this.#single_image_runner.build_slot_request(input),
-      (current) => ({
+      ({ size: _replaced, ...current }) => ({
         ...current,
+        ...with_size(input.size),
         positive_prompt: input.positive_prompt,
         negative_prompt: input.negative_prompt,
         character_prompts: input.character_prompts.map((character) => ({
@@ -741,8 +773,8 @@ export class IllustrationService {
       request_id = await this.#deps.submit(await build());
     } catch (error) {
       await this.#update_slot(location, slot_id, (current) => ({
-        ...current,
-        last_error: error_message(error),
+        ...update(current),
+        last_error: failure_code(error),
       }));
       throw error;
     }
@@ -824,7 +856,8 @@ export class IllustrationService {
             }
           : {
               ...remove_pending(slot),
-              last_error: job.state === "cancelled" ? "cancelled" : (job.error?.code ?? "failed"),
+              last_error:
+                job.state === "cancelled" ? "cancelled" : (job.error?.code ?? "generation_failed"),
             },
       );
       if (finished_ok) {
@@ -950,11 +983,16 @@ export class IllustrationService {
   ): Promise<readonly Wearing[]> {
     try {
       if (wardrobe_reply === null) {
-        throw new Error("The analysis reply contains no wardrobe object");
+        throw new CodedError(
+          "analysis_unparsable",
+          "The analysis reply contains no wardrobe object",
+        );
       }
-      return await pending.apply(wardrobe_reply);
+      const snapshot = await pending.apply(wardrobe_reply);
+      this.#emit({ type: "wardrobe_updated", location });
+      return snapshot;
     } catch (error) {
-      this.#emit({ type: "wardrobe_failed", location, message: error_message(error) });
+      this.#emit({ type: "wardrobe_failed", location, message: failure_code(error) });
       return this.#deps.wardrobe.current(location.message_id);
     }
   }
@@ -965,9 +1003,11 @@ export class IllustrationService {
       return own;
     }
     try {
-      return await this.#deps.wardrobe.update(location.message_id);
+      const snapshot = await this.#deps.wardrobe.update(location.message_id);
+      this.#emit({ type: "wardrobe_updated", location });
+      return snapshot;
     } catch (error) {
-      this.#emit({ type: "wardrobe_failed", location, message: error_message(error) });
+      this.#emit({ type: "wardrobe_failed", location, message: failure_code(error) });
       return this.#deps.wardrobe.current(location.message_id);
     }
   }
@@ -983,8 +1023,9 @@ export class IllustrationService {
     return { library: context.library, snapshot };
   }
 
-  set_wearing(location: HostSwipeLocation, wearing: Wearing): Promise<void> {
-    return this.#deps.wardrobe.set_wearing(location, wearing);
+  async set_wearing(location: HostSwipeLocation, wearing: Wearing): Promise<void> {
+    await this.#deps.wardrobe.set_wearing(location, wearing);
+    this.#emit({ type: "wardrobe_updated", location });
   }
 
   #emit(event: IllustrationEvent): void {

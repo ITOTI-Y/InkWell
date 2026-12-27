@@ -41,6 +41,11 @@ function snap(value: number): number {
   return Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(value / SIZE_STEP) * SIZE_STEP));
 }
 
+/** The nearest size on the 64 px grid, the only sizes a size set can hold. */
+export function snap_size(size: ImageSize): ImageSize {
+  return { width: snap(size.width), height: snap(size.height) };
+}
+
 /** Changes one side and, with `ratio` set, moves the other to keep it, on the 64 px grid. */
 export function resize(
   size: ImageSize,

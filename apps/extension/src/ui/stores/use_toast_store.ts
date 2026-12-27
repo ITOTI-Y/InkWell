@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
+import { failure_code } from "../../modules/failure.js";
 import type {
   DeletionFailureView,
   DeletionSubject,
@@ -52,6 +53,7 @@ export interface DeletionToastFormatter {
   readonly deleted_title: (subject: DeletionSubject) => string;
   readonly undo_label: () => string;
   readonly failed_title: () => string;
+  readonly failure_reason: (error: unknown) => string;
 }
 
 interface PendingDeletionEntry {
@@ -69,6 +71,7 @@ const DEFAULT_FORMATTER: DeletionToastFormatter = {
       : `Deleted ${String(subject.count)} items`,
   undo_label: () => "Undo",
   failed_title: () => "Delete failed and was undone",
+  failure_reason: failure_code,
 };
 
 /**
@@ -85,9 +88,16 @@ export const useToastStore = defineStore("toast", () => {
   let formatter: DeletionToastFormatter = DEFAULT_FORMATTER;
   let sequence = 0;
 
-  const visible_toasts = computed<readonly ToastEntry[]>(() =>
-    toasts.value.slice(-MAX_VISIBLE_TOASTS),
-  );
+  /** A toast with an action such as Undo stays reachable; the others give way to newer ones. */
+  const visible_toasts = computed<readonly ToastEntry[]>(() => {
+    const room = Math.max(
+      0,
+      MAX_VISIBLE_TOASTS - toasts.value.filter((item) => item.action !== undefined).length,
+    );
+    const plain = toasts.value.filter((item) => item.action === undefined);
+    const shown = new Set(room === 0 ? [] : plain.slice(-room));
+    return toasts.value.filter((item) => item.action !== undefined || shown.has(item));
+  });
 
   function set_deletion_formatter(next: DeletionToastFormatter): void {
     formatter = next;
@@ -111,7 +121,16 @@ export const useToastStore = defineStore("toast", () => {
 
   function push(options: PushToastOptions): string {
     sequence += 1;
-    const id = options.id ?? `toast-${String(sequence)}-${String(Date.now())}`;
+    const repeated =
+      options.action === undefined
+        ? toasts.value.find(
+            (item) =>
+              item.action === undefined &&
+              item.title === options.title &&
+              item.description === options.description,
+          )
+        : undefined;
+    const id = options.id ?? repeated?.id ?? `toast-${String(sequence)}-${String(Date.now())}`;
     const duration_ms = options.duration_ms ?? DEFAULT_TOAST_DURATION_MS;
     clear_dismiss_timer(id);
 
@@ -178,7 +197,7 @@ export const useToastStore = defineStore("toast", () => {
       await entry.commit();
     } catch (caught) {
       entry.restore();
-      const message = caught instanceof Error ? caught.message : String(caught);
+      const message = formatter.failure_reason(caught);
       deletion_failure.value = { ...entry.subject, message };
       push({
         id: "deletion-failure",

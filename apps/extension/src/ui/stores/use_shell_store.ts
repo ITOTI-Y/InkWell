@@ -1,6 +1,6 @@
 import type { TavernCanvasSettings, TavernCanvasUiSettings, Uuid } from "@tavern-canvas/contracts";
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import type { GenerationDomainEvent, GenerationJobSummary } from "../contracts/ui_capabilities.js";
 import {
@@ -109,6 +109,15 @@ export const useShellStore = defineStore("shell", () => {
     return local_rail_override.value ?? settings_store.settings?.ui.rail ?? "floating";
   });
 
+  // Once a choice is stored, the stored value is the current one, whichever control changed it.
+  watch(
+    () => useSettingsStore().settings?.ui,
+    () => {
+      clear_overrides();
+    },
+    { flush: "sync" },
+  );
+
   const inspector_collapsed = computed<boolean>(() => !inspector_open.value);
   const tasks = computed<readonly TaskStripItemViewModel[]>(() => jobs_to_tasks(jobs.value));
 
@@ -128,13 +137,17 @@ export const useShellStore = defineStore("shell", () => {
     system_color_mode.value = mode;
   }
 
-  function hydrate_from_settings(settings: TavernCanvasSettings): void {
-    const ui = settings.ui;
+  function clear_overrides(): void {
     local_color_mode_override.value = null;
     local_mood_override.value = null;
     local_radius_override.value = null;
     local_density_override.value = null;
     local_rail_override.value = null;
+  }
+
+  function hydrate_from_settings(settings: TavernCanvasSettings): void {
+    const ui = settings.ui;
+    clear_overrides();
     inspector_width.value = clamp(ui.inspector_width, MIN_INSPECTOR_WIDTH, MAX_INSPECTOR_WIDTH);
     if (ui.window_bounds !== null) {
       window_bounds.value = clamp_window_bounds(ui.window_bounds);

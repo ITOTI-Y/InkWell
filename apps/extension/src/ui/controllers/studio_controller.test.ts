@@ -210,6 +210,7 @@ function build_mock_studio() {
     list_comfyui_workflows: vi.fn(),
     read_comfyui_workflow: vi.fn(),
     test_connection: vi.fn(),
+    load_novelai_account: vi.fn(),
   };
 
   const prompt_presets_harness = harness<

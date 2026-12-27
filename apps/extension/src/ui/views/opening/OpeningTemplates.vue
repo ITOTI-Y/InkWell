@@ -7,6 +7,7 @@ import {
   BUILTIN_TEMPLATE_ID,
   MAX_ROUNDS,
   MAX_STEPS,
+  MAX_TEMPLATE_NAME,
   type OpeningStep,
   type OpeningTemplate,
 } from "../../../modules/opening/opening_model.js";
@@ -22,7 +23,9 @@ import {
   SplitWorkspace,
   type CrudRailItem,
 } from "../../components/layout/index.js";
+import { error_label } from "../../error_label.js";
 import { useOpeningStore } from "../../stores/index.js";
+import { ignore_double_click } from "./ignore_double_click.js";
 
 const props = defineProps<{
   readonly templates: readonly OpeningTemplate[];
@@ -36,6 +39,9 @@ const detail_open = ref(true);
 
 const template = computed<OpeningTemplate | null>(
   () => props.templates.find((item) => item.id === selected_id.value) ?? props.templates[0] ?? null,
+);
+const save_error = computed(() =>
+  template.value === null ? null : opening_store.save_error(template.value.id),
 );
 const editable = computed(() => template.value !== null && !template.value.builtin);
 
@@ -59,7 +65,7 @@ function select_template(id: string): void {
   detail_open.value = true;
 }
 
-async function copy_of(source: OpeningTemplate | null): Promise<void> {
+const copy_of = ignore_double_click(async (source: OpeningTemplate | null) => {
   const steps: OpeningStep[] =
     source === null
       ? [
@@ -79,14 +85,17 @@ async function copy_of(source: OpeningTemplate | null): Promise<void> {
     display_name:
       source === null
         ? t("opening.templates.new_name")
-        : t("opening.templates.copy_name", { name: source.display_name }),
+        : t("opening.templates.copy_name", { name: source.display_name }).slice(
+            0,
+            MAX_TEMPLATE_NAME,
+          ),
     created_at: new Date().toISOString(),
     steps,
   };
-  await opening_store.add(item);
   selected_id.value = item.id;
   detail_open.value = true;
-}
+  await opening_store.add(item);
+});
 
 function edit(change: (item: OpeningTemplate) => void, debounce = false): void {
   if (template.value !== null && editable.value) {
@@ -188,8 +197,8 @@ async function delete_template(): Promise<void> {
     </template>
 
     <div v-if="template !== null" class="iw-main-inner">
-      <p v-if="opening_store.save_error !== null" class="iw-field-error m-0" role="alert">
-        {{ t("opening.errors.save", { reason: opening_store.save_error }) }}
+      <p v-if="save_error !== null" class="iw-field-error m-0" role="alert">
+        {{ t("opening.errors.save", { reason: error_label(t, save_error) }) }}
       </p>
 
       <PageHeader
@@ -227,7 +236,7 @@ async function delete_template(): Promise<void> {
             :id="fieldId"
             :value="template.display_name"
             class="iw-input max-w-[420px]"
-            maxlength="60"
+            :maxlength="MAX_TEMPLATE_NAME"
             @input="
               edit((item) => {
                 item.display_name = ($event.target as HTMLInputElement).value;

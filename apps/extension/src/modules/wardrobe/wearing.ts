@@ -78,7 +78,7 @@ export function replace_outfit_tags(
 ): string {
   const removed = new Set(previous.map((tag) => tag.trim().toLowerCase()));
   const tags = prompt
-    .split(",")
+    .split(/[,，]/u)
     .map((tag) => tag.trim())
     .filter((tag) => tag !== "");
   const position = tags.findIndex((tag) => removed.has(tag.toLowerCase()));

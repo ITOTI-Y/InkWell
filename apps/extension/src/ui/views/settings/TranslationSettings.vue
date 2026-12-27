@@ -2,12 +2,10 @@
 import type {
   GlossaryEntry,
   TavernCanvasSettings,
-  TranslationSettings,
   VocabularyRemoteSettings,
 } from "@tavern-canvas/contracts";
 import { Check, Pencil, Plus, Search, Trash2, X } from "lucide-vue-next";
-import { getActivePinia } from "pinia";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { catalog_url_from_input } from "../../../modules/vocabulary/catalog_url.js";
@@ -17,7 +15,8 @@ import FieldGroup from "../../components/FieldGroup.vue";
 import SegmentedControl from "../../components/SegmentedControl.vue";
 import SectionCard from "../../components/layout/SectionCard.vue";
 import type { StudioController } from "../../controllers/studio_controller.js";
-import { useToastStore, useVocabularyStore } from "../../stores/index.js";
+import { error_label } from "../../error_label.js";
+import { useSettingsStore, useToastStore, useVocabularyStore } from "../../stores/index.js";
 
 const props = defineProps<{
   readonly settings: TavernCanvasSettings | null;
@@ -25,23 +24,18 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const active_pinia = getActivePinia();
-const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
-const vocabulary_store = active_pinia !== undefined ? useVocabularyStore(active_pinia) : null;
+const toast_store = useToastStore();
+const settings_store = useSettingsStore();
+const vocabulary_store = useVocabularyStore();
 
 const MAX_GLOSSARY_ENTRIES = 200;
+const MAX_SOURCE_LENGTH = 32;
+const MAX_TARGET_LENGTH = 128;
 
 const translation = computed(() => props.settings?.translation ?? null);
 const remote = computed<VocabularyRemoteSettings | null>(
   () => props.settings?.vocabulary_remote ?? null,
 );
-
-function update_translation(partial: Partial<TranslationSettings>): Promise<void> {
-  const current = translation.value;
-  return current === null
-    ? Promise.resolve()
-    : props.controller.update_settings({ translation: { ...current, ...partial } });
-}
 
 const endpoint_options = computed(() => [
   { value: "free", label: t("settings.translation.endpoint_free") },
@@ -50,64 +44,64 @@ const endpoint_options = computed(() => [
 
 function set_endpoint(value: string): void {
   if (value === "free" || value === "pro") {
-    void update_translation({ deepl_endpoint: value });
+    void settings_store.update_translation({ deepl_endpoint: value });
   }
 }
 
 /* DeepL key (unified credential store, never written to settings) */
 const key_draft = ref("");
-const key_status = ref<"idle" | "saving" | "saved" | "cleared" | "failed">("idle");
+const key_pending = ref<"save" | "clear" | null>(null);
+const key_error = ref<string | null>(null);
 
 async function save_key(): Promise<void> {
   const value = key_draft.value.trim();
   if (value === "") {
     return;
   }
-  key_status.value = "saving";
+  key_pending.value = "save";
+  key_error.value = null;
   try {
     await props.controller.set_deepl_key(value);
     key_draft.value = "";
-    key_status.value = "saved";
-    toast_store?.success(t("settings.translation.key_saved"));
-  } catch {
-    key_status.value = "failed";
-    toast_store?.error(t("settings.translation.key_failed"));
+    toast_store.success(t("settings.translation.key_saved"));
+  } catch (error) {
+    key_error.value = t("settings.translation.key_failed", { reason: error_label(t, error) });
+  } finally {
+    key_pending.value = null;
   }
 }
 
 async function clear_key(): Promise<void> {
-  key_status.value = "saving";
+  key_pending.value = "clear";
+  key_error.value = null;
   try {
     await props.controller.clear_deepl_key();
-    key_status.value = "cleared";
-    toast_store?.info(t("settings.translation.key_cleared"));
-  } catch {
-    key_status.value = "failed";
-    toast_store?.error(t("settings.translation.key_failed"));
+    toast_store.success(t("settings.translation.key_cleared"));
+  } catch (error) {
+    key_error.value = t("settings.translation.key_failed", { reason: error_label(t, error) });
+  } finally {
+    key_pending.value = null;
   }
 }
 
-const key_status_text = computed(() => {
-  switch (key_status.value) {
-    case "saved":
-      return t("settings.translation.key_saved");
-    case "cleared":
-      return t("settings.translation.key_cleared");
-    case "failed":
-      return t("settings.translation.key_failed");
-    default:
-      return "";
-  }
-});
-
 /* Vocabulary index status, catalog URL & Hugging Face token */
-const catalog_draft = ref(remote.value?.catalog_url ?? "");
+const catalog_draft = ref("");
+watch(
+  () => remote.value?.catalog_url,
+  (stored) => {
+    if (stored !== undefined) {
+      catalog_draft.value = stored;
+    }
+  },
+  { immediate: true },
+);
 const catalog_invalid = ref(false);
 const token_draft = ref("");
-const token_status = ref<"idle" | "saving" | "failed">("idle");
+const token_pending = ref<"save" | "clear" | null>(null);
+const token_error = ref<string | null>(null);
 
 onMounted(() => {
-  if (vocabulary_store !== null && vocabulary_store.installed === null) {
+  if (vocabulary_store.installed === null) {
     void vocabulary_store.load_installed().catch(() => {});
   }
 });
@@ -121,7 +115,7 @@ async function save_catalog(): Promise<void> {
   }
   catalog_draft.value = catalog_url;
   if (catalog_url !== current.catalog_url) {
-    await props.controller.update_settings({ vocabulary_remote: { ...current, catalog_url } });
+    await settings_store.update_vocabulary_remote({ catalog_url });
   }
 }
 
@@ -130,41 +124,38 @@ async function save_token(): Promise<void> {
   if (value === "") {
     return;
   }
-  token_status.value = "saving";
+  token_pending.value = "save";
+  token_error.value = null;
   try {
     await props.controller.set_vocabulary_token(value);
     token_draft.value = "";
-    token_status.value = "idle";
-    toast_store?.success(t("settings.data.vocabulary_token_present"));
-  } catch {
-    token_status.value = "failed";
-    toast_store?.error(t("settings.data.vocabulary_token_failed"));
+    toast_store.success(t("settings.data.vocabulary_token_saved"));
+  } catch (error) {
+    token_error.value = t("settings.data.vocabulary_token_failed", {
+      reason: error_label(t, error),
+    });
+  } finally {
+    token_pending.value = null;
   }
 }
 
 async function clear_token(): Promise<void> {
-  token_status.value = "saving";
+  token_pending.value = "clear";
+  token_error.value = null;
   try {
     await props.controller.clear_vocabulary_token();
-    token_status.value = "idle";
-    toast_store?.info(t("settings.data.vocabulary_token_absent"));
-  } catch {
-    token_status.value = "failed";
-    toast_store?.error(t("settings.data.vocabulary_token_failed"));
+    toast_store.success(t("settings.data.vocabulary_token_cleared"));
+  } catch (error) {
+    token_error.value = t("settings.data.vocabulary_token_failed", {
+      reason: error_label(t, error),
+    });
+  } finally {
+    token_pending.value = null;
   }
 }
 
-const token_status_text = computed(() => {
-  if (token_status.value === "failed") {
-    return t("settings.data.vocabulary_token_failed");
-  }
-  return remote.value?.token_saved === true
-    ? t("settings.data.vocabulary_token_present")
-    : t("settings.data.vocabulary_token_absent");
-});
-
 const installed_label = computed(() => {
-  const installed = vocabulary_store?.installed ?? null;
+  const installed = vocabulary_store.installed;
   if (installed === null) {
     return t("settings.vocabulary_sources.installed_none");
   }
@@ -180,7 +171,8 @@ const glossary_entries = computed<readonly GlossaryEntry[]>(
 const glossary_query = ref("");
 const add_source = ref("");
 const add_target = ref("");
-const editing_index = ref<number | null>(null);
+/** The entry as it was when editing started; its position changes as others are added or removed. */
+const editing = ref<GlossaryEntry | null>(null);
 const edit_source = ref("");
 const edit_target = ref("");
 
@@ -196,61 +188,106 @@ const filtered_glossary = computed(() => {
     );
 });
 
-function add_glossary_entry(): void {
-  const source = add_source.value.trim();
-  const target = add_target.value.trim();
-  if (source === "" || target === "" || glossary_entries.value.length >= MAX_GLOSSARY_ENTRIES) {
-    return;
-  }
-  const next: GlossaryEntry[] = [{ source, target }, ...glossary_entries.value];
-  add_source.value = "";
-  add_target.value = "";
-  void update_translation({ glossary: next });
+function same_entry(left: GlossaryEntry, right: GlossaryEntry): boolean {
+  return left.source === right.source && left.target === right.target;
 }
 
-function start_edit_glossary(index: number, entry: GlossaryEntry): void {
-  editing_index.value = index;
+function is_editing(entry: GlossaryEntry): boolean {
+  return editing.value !== null && same_entry(editing.value, entry);
+}
+
+function entry_error(source: string, target: string): string | null {
+  return source.trim().length > MAX_SOURCE_LENGTH || target.trim().length > MAX_TARGET_LENGTH
+    ? t("settings.translation.glossary_too_long", {
+        source: MAX_SOURCE_LENGTH,
+        target: MAX_TARGET_LENGTH,
+      })
+    : null;
+}
+
+const add_error = computed(() => entry_error(add_source.value, add_target.value));
+const edit_error = computed(() => entry_error(edit_source.value, edit_target.value));
+const can_add = computed(
+  () =>
+    props.settings !== null &&
+    add_source.value.trim() !== "" &&
+    add_target.value.trim() !== "" &&
+    add_error.value === null &&
+    glossary_entries.value.length < MAX_GLOSSARY_ENTRIES,
+);
+const can_save_edit = computed(
+  () =>
+    edit_source.value.trim() !== "" && edit_target.value.trim() !== "" && edit_error.value === null,
+);
+
+async function add_glossary_entry(): Promise<void> {
+  if (!can_add.value) {
+    return;
+  }
+  const added = { source: add_source.value.trim(), target: add_target.value.trim() };
+  const saved = await settings_store.update_translation({
+    glossary: [added, ...glossary_entries.value],
+  });
+  if (saved !== null) {
+    add_source.value = "";
+    add_target.value = "";
+  }
+}
+
+function start_edit_glossary(entry: GlossaryEntry): void {
+  editing.value = entry;
   edit_source.value = entry.source;
   edit_target.value = entry.target;
 }
 
 function cancel_edit_glossary(): void {
-  editing_index.value = null;
+  editing.value = null;
 }
 
-function save_edit_glossary(index: number): void {
-  const source = edit_source.value.trim();
-  const target = edit_target.value.trim();
-  if (source === "" || target === "") {
+async function save_edit_glossary(): Promise<void> {
+  const original = editing.value;
+  if (original === null || !can_save_edit.value) {
     return;
   }
-  const next = glossary_entries.value.map((entry, i) => (i === index ? { source, target } : entry));
-  editing_index.value = null;
-  void update_translation({ glossary: next });
+  const index = glossary_entries.value.findIndex((entry) => same_entry(entry, original));
+  if (index === -1) {
+    return;
+  }
+  const edited = { source: edit_source.value.trim(), target: edit_target.value.trim() };
+  const saved = await settings_store.update_translation({
+    glossary: glossary_entries.value.with(index, edited),
+  });
+  if (saved !== null) {
+    editing.value = null;
+  }
 }
 
-function remove_glossary_entry(index: number): void {
-  const removed = glossary_entries.value[index];
-  if (removed === undefined) {
-    return;
+function remove_glossary_entry(index: number, removed: GlossaryEntry): void {
+  if (is_editing(removed)) {
+    editing.value = null;
   }
-  const previous = glossary_entries.value.map((entry) => ({ ...entry }));
-  const next = glossary_entries.value.filter((_, i) => i !== index);
-  if (editing_index.value === index) {
-    editing_index.value = null;
-  }
-  void update_translation({ glossary: next });
-  toast_store?.push({
+  void settings_store.update_translation({ glossary: glossary_entries.value.toSpliced(index, 1) });
+  toast_store.push({
     title: t("settings.translation.glossary_deleted_toast", { term: removed.source }),
     tone: "warning",
     duration_ms: 8000,
     action: {
       label: t("app.deletion.undo"),
       on_click: () => {
-        void update_translation({ glossary: previous });
+        restore_glossary_entry(index, removed);
       },
     },
   });
+}
+
+/** Puts the entry back into the stored glossary, which may have changed since, even after this view closed. */
+function restore_glossary_entry(index: number, removed: GlossaryEntry): void {
+  const stored = settings_store.settings?.translation.glossary ?? [];
+  if (stored.length >= MAX_GLOSSARY_ENTRIES) {
+    toast_store.error(t("settings.translation.glossary_full", { max: MAX_GLOSSARY_ENTRIES }));
+    return;
+  }
+  void settings_store.update_translation({ glossary: stored.toSpliced(index, 0, removed) });
 }
 </script>
 
@@ -293,21 +330,23 @@ function remove_glossary_entry(index: number): void {
                 :label="t('settings.translation.key_save')"
                 variant="primary"
                 size="sm"
-                :pending="key_status === 'saving'"
-                :disabled="key_draft.trim() === ''"
+                :pending="key_pending === 'save'"
+                :disabled="key_draft.trim() === '' || key_pending !== null"
                 @click="void save_key()"
               />
               <AppButton
                 :label="t('settings.translation.key_clear')"
                 variant="ghost"
                 size="sm"
+                :pending="key_pending === 'clear'"
+                :disabled="key_pending !== null"
                 @click="void clear_key()"
               />
             </div>
           </template>
         </FieldGroup>
 
-        <span v-if="key_status_text" class="iw-hint" role="status">{{ key_status_text }}</span>
+        <p v-if="key_error" class="iw-field-error m-0" role="alert">{{ key_error }}</p>
       </SectionCard>
 
       <SectionCard
@@ -361,8 +400,8 @@ function remove_glossary_entry(index: number): void {
                 :label="t('settings.data.vocabulary_token_save')"
                 variant="soft"
                 size="sm"
-                :pending="token_status === 'saving'"
-                :disabled="token_draft.trim() === ''"
+                :pending="token_pending === 'save'"
+                :disabled="token_draft.trim() === '' || token_pending !== null"
                 @click="void save_token()"
               />
               <AppButton
@@ -370,13 +409,22 @@ function remove_glossary_entry(index: number): void {
                 :label="t('settings.data.vocabulary_token_clear')"
                 variant="ghost"
                 size="sm"
+                :pending="token_pending === 'clear'"
+                :disabled="token_pending !== null"
                 @click="void clear_token()"
               />
             </div>
           </template>
         </FieldGroup>
 
-        <span class="iw-hint" role="status">{{ token_status_text }}</span>
+        <p v-if="token_error" class="iw-field-error m-0" role="alert">{{ token_error }}</p>
+        <span v-else class="iw-hint">
+          {{
+            remote?.token_saved === true
+              ? t("settings.data.vocabulary_token_present")
+              : t("settings.data.vocabulary_token_absent")
+          }}
+        </span>
       </SectionCard>
     </div>
 
@@ -402,7 +450,7 @@ function remove_glossary_entry(index: number): void {
           data-testid="glossary-search-input"
         />
 
-        <form class="iw-row" @submit.prevent="add_glossary_entry">
+        <form class="iw-row" @submit.prevent="void add_glossary_entry()">
           <div class="min-w-[110px] flex-1">
             <AppInput
               v-model="add_source"
@@ -425,16 +473,16 @@ function remove_glossary_entry(index: number): void {
             variant="primary"
             size="sm"
             type="submit"
-            :disabled="
-              !settings ||
-              add_source.trim() === '' ||
-              add_target.trim() === '' ||
-              glossary_entries.length >= MAX_GLOSSARY_ENTRIES
-            "
+            :disabled="!can_add"
             data-testid="glossary-add-submit"
           />
         </form>
       </div>
+
+      <p v-if="add_error" class="iw-field-error m-0" role="alert">{{ add_error }}</p>
+      <p v-else-if="glossary_entries.length >= MAX_GLOSSARY_ENTRIES" class="iw-hint m-0">
+        {{ t("settings.translation.glossary_full", { max: MAX_GLOSSARY_ENTRIES }) }}
+      </p>
 
       <div class="iw-table-wrap">
         <table class="iw-table" :aria-label="t('settings.translation.glossary_title')">
@@ -460,7 +508,7 @@ function remove_glossary_entry(index: number): void {
               :key="`${index}-${entry.source}`"
               data-testid="glossary-row"
             >
-              <template v-if="editing_index === index">
+              <template v-if="is_editing(entry)">
                 <td>
                   <AppInput
                     v-model="edit_source"
@@ -476,6 +524,7 @@ function remove_glossary_entry(index: number): void {
                     :aria-label="t('settings.translation.glossary_target')"
                     data-testid="glossary-edit-target"
                   />
+                  <p v-if="edit_error" class="iw-field-error m-0" role="alert">{{ edit_error }}</p>
                 </td>
                 <td class="whitespace-nowrap text-right">
                   <div class="inline-flex items-center gap-1.5">
@@ -484,7 +533,9 @@ function remove_glossary_entry(index: number): void {
                       :icon="Check"
                       variant="primary"
                       size="xs"
-                      @click="save_edit_glossary(index)"
+                      :disabled="!can_save_edit"
+                      data-testid="glossary-edit-save"
+                      @click="void save_edit_glossary()"
                     />
                     <AppButton
                       :label="t('common.actions.cancel')"
@@ -506,14 +557,14 @@ function remove_glossary_entry(index: number): void {
                       :icon="Pencil"
                       variant="ghost"
                       size="xs"
-                      @click="start_edit_glossary(index, entry)"
+                      @click="start_edit_glossary(entry)"
                     />
                     <AppButton
                       :label="t('settings.translation.glossary_remove')"
                       :icon="Trash2"
                       variant="destructive"
                       size="xs"
-                      @click="remove_glossary_entry(index)"
+                      @click="remove_glossary_entry(index, entry)"
                     />
                   </div>
                 </td>

@@ -26,9 +26,11 @@ import {
 } from "../../components/layout/index.js";
 import type { AssetRecordSummary } from "../../contracts/ui_capabilities.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
+import { error_label } from "../../error_label.js";
 import type { AssetFieldSpec } from "./asset_field_schema.js";
 import { read_reference_image } from "./reference_image.js";
-import { try_toast_store, use_asset_image_src } from "./store_helpers.js";
+import { report_failure, try_toast_store, use_asset_image_src } from "./store_helpers.js";
+import SaveStateBadge from "./SaveStateBadge.vue";
 import { use_asset_category_panel } from "./use_asset_category_panel.js";
 
 const NOVELAI = "novelai";
@@ -59,47 +61,27 @@ const provider_options = computed<readonly SegmentedControlOption[]>(() => [
   { value: GOOGLE, label: t("assets.vibe.provider_google") },
 ]);
 
-const FIELDS = computed<readonly AssetFieldSpec[]>(() => {
-  const base: AssetFieldSpec[] = [
-    { key: "notes", label: t("assets.vibe.notes_label"), kind: "textarea" },
-  ];
-  if (panel.values.provider !== GOOGLE) {
-    base.push(
-      {
-        key: "strength",
-        label: t("assets.vibe.strength_label"),
-        kind: "number",
-        min: 0,
-        max: 1,
-        step: 0.05,
-      },
-      {
-        key: "information_extracted",
-        label: t("assets.vibe.information_extracted_label"),
-        kind: "number",
-        min: 0,
-        max: 1,
-        step: 0.05,
-      },
-    );
-  }
-  return base;
-});
+const FIELDS = computed<readonly AssetFieldSpec[]>(() => [
+  { key: "notes", label: t("assets.vibe.notes_label"), kind: "textarea" },
+]);
 
 const panel = use_asset_category_panel(
   "vibe",
   props.controller,
   () => FIELDS.value,
   () => t("errors.validation_required"),
-  ["provider", "image", "image_sha256"],
+  ["provider", "image", "image_sha256", "strength", "information_extracted"],
   { image: "image_thumbnail" },
 );
 
-function open_create(): void {
-  panel.open_create();
-  panel.values.provider = provider_filter.value === GOOGLE ? GOOGLE : NOVELAI;
-  panel.values.strength = 0.6;
-  panel.values.information_extracted = 1;
+function create_new(): void {
+  panel.guard(() => {
+    panel.open_create({
+      provider: provider_filter.value === GOOGLE ? GOOGLE : NOVELAI,
+      strength: 0.6,
+      information_extracted: 1,
+    });
+  });
 }
 
 function payload_text(record: AssetRecordSummary, key: string): string {
@@ -136,15 +118,7 @@ const filtered_records = computed(() => {
   });
 });
 
-watch(
-  filtered_records,
-  (list) => {
-    if (!panel.dialog_open.value && list[0] !== undefined) {
-      panel.open_edit(list[0], false);
-    }
-  },
-  { immediate: true },
-);
+panel.follow_list(() => filtered_records.value);
 
 const rail_items = computed<readonly CrudRailItem[]>(() =>
   filtered_records.value.map((record, index) => {
@@ -171,7 +145,7 @@ const rail_items = computed<readonly CrudRailItem[]>(() =>
 );
 
 const checked_ids = computed<readonly Uuid[]>(() =>
-  props.records.filter((record) => checked.has(record.id)).map((record) => record.id),
+  filtered_records.value.filter((record) => checked.has(record.id)).map((record) => record.id),
 );
 
 const select_all_state = computed<boolean | "indeterminate">(() => {
@@ -201,7 +175,7 @@ function toggle_select_all(): void {
 function select_by_id(id: string): void {
   const found = filtered_records.value.find((record) => record.id === id);
   if (found !== undefined) {
-    panel.open_edit(found, true);
+    panel.select(found);
   }
 }
 
@@ -218,7 +192,7 @@ function handle_move(id: string, direction: "up" | "down"): void {
     return;
   }
   ordered.splice(target, 0, moved);
-  panel.reorder(ordered.map((record) => record.id));
+  void report_failure(t, () => panel.reorder(ordered.map((record) => record.id)));
 }
 
 function pick_random(): void {
@@ -228,7 +202,7 @@ function pick_random(): void {
   }
   const chosen = list[Math.floor(Math.random() * list.length)];
   if (chosen !== undefined) {
-    panel.random_select(chosen);
+    panel.select(chosen);
   }
 }
 
@@ -252,12 +226,21 @@ async function choose_image(event: Event): Promise<void> {
     return;
   }
   image_error.value = null;
-  try {
-    panel.values.image = await read_reference_image(file);
-  } catch {
+  const id = panel.record_id.value;
+  const image = await read_reference_image(file).catch(() => null);
+  if (panel.record_id.value !== id) {
+    return;
+  }
+  if (image === null) {
     image_error.value = t("assets.vibe.image_unreadable");
+  } else {
+    panel.values.image = image;
   }
 }
+
+watch(panel.record_id, () => {
+  image_error.value = null;
+});
 
 function remove_image(): void {
   Reflect.deleteProperty(panel.values, "image");
@@ -282,7 +265,14 @@ const info_extracted_value = computed<number>(() => {
   return typeof raw === "number" && Number.isFinite(raw) ? raw : 1;
 });
 
-const cached_models = computed(() => record_cached_models(panel.editing_record.value));
+/** The models that processed the saved image, while the form still holds that image. */
+const cached_models = computed(() => {
+  const record = panel.editing_record.value;
+  return record?.payload.image === panel.values.image &&
+    record?.payload.image_sha256 === panel.values.image_sha256
+    ? record_cached_models(record)
+    : [];
+});
 
 async function save(): Promise<void> {
   const ok = await panel.save();
@@ -300,14 +290,22 @@ async function batch_delete(): Promise<void> {
   await panel.remove_many(ids);
 }
 
-async function handle_duplicate(): Promise<void> {
-  if (panel.editing_record.value === null) {
+function handle_duplicate(): void {
+  const record = panel.editing_record.value;
+  if (record === null) {
     return;
   }
-  const copy = await panel.duplicate(panel.editing_record.value);
-  if (copy !== null) {
-    try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
-  }
+  panel.guard(() => {
+    void report_failure(t, async () => {
+      const copy = await panel.duplicate(
+        record,
+        t("common.labels.copy_name", { name: record.display_name }),
+      );
+      if (copy !== null) {
+        try_toast_store()?.success(t("assets.duplicated_toast", { name: copy.display_name }));
+      }
+    });
+  });
 }
 
 async function handle_delete_current(): Promise<void> {
@@ -341,15 +339,15 @@ const editor_title = computed(
         :search-query="search_query"
         :search-placeholder="t('common.actions.search')"
         :new-label="t('assets.vibe.add_action')"
-        :empty-text="t('assets.vibe.empty_title')"
-        :move-up-label="t('assets.move_up_action')"
-        :move-down-label="t('assets.move_down_action')"
+        :empty-text="
+          records.length === 0 ? t('assets.vibe.empty_title') : t('common.labels.no_match')
+        "
         selectable
         searchable
         reorderable
         @update:search-query="(val) => (search_query = val)"
         @select="select_by_id"
-        @create="open_create"
+        @create="create_new"
         @toggle-check="toggle_check"
         @move="handle_move"
       >
@@ -403,21 +401,14 @@ const editor_title = computed(
       </CrudRail>
     </template>
 
-    <template #drawer-actions>
-      <span
-        class="iw-badge iw-badge--pill"
-        :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-      >
-        {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-      </span>
-    </template>
-
     <div class="iw-main-inner">
       <StateSurface
         v-if="!panel.dialog_open.value"
         :status="loading ? 'loading' : 'empty'"
-        :empty-title="t('assets.vibe.empty_title')"
-        :empty-message="t('assets.vibe.empty_description')"
+        :empty-title="
+          records.length === 0 ? t('assets.vibe.empty_title') : t('common.labels.no_match')
+        "
+        :empty-message="records.length === 0 ? t('assets.vibe.empty_description') : ''"
         min-height="220px"
       >
         <template #action>
@@ -425,7 +416,7 @@ const editor_title = computed(
             :label="t('assets.vibe.add_action')"
             :icon="Plus"
             variant="primary"
-            @click="open_create"
+            @click="create_new"
           />
         </template>
       </StateSurface>
@@ -447,7 +438,7 @@ const editor_title = computed(
               :label="t('assets.duplicate_action')"
               :icon="Copy"
               size="sm"
-              @click="() => void handle_duplicate()"
+              @click="handle_duplicate"
             />
             <AppButton
               v-if="panel.editing_record.value !== null"
@@ -504,9 +495,10 @@ const editor_title = computed(
                   @click="remove_image"
                 />
               </div>
-              <span v-if="image_sha256" class="iw-badge iw-mono truncate" :title="image_sha256">
+              <span v-if="image_sha256" class="iw-badge truncate">
                 {{ t("assets.blob_stored_badge") }}
               </span>
+              <p class="iw-hint m-0">{{ t("assets.vibe.image_hint") }}</p>
               <p v-if="image_error !== null" class="iw-field-error m-0" role="alert">
                 {{ image_error }}
               </p>
@@ -537,7 +529,7 @@ const editor_title = computed(
                 </template>
               </FieldGroup>
 
-              <FieldGroup :label="t('assets.vibe.notes_label')" :hint="t('assets.vibe.image_hint')">
+              <FieldGroup :label="t('assets.vibe.notes_label')">
                 <template #default="{ fieldId, describedBy }">
                   <AppInput
                     :id="fieldId"
@@ -600,14 +592,9 @@ const editor_title = computed(
 
     <template v-if="panel.dialog_open.value" #dock>
       <div class="iw-row">
-        <span
-          class="iw-badge iw-badge--pill"
-          :class="panel.is_dirty.value ? 'iw-badge--warning' : 'iw-badge--success'"
-        >
-          {{ panel.is_dirty.value ? t("assets.unsaved_badge") : t("assets.saved_badge") }}
-        </span>
+        <SaveStateBadge :state="panel.save_state.value" />
         <span v-if="panel.save_error.value" class="iw-field-error" role="alert">
-          {{ panel.save_error.value }}
+          {{ error_label(t, panel.save_error.value) }}
         </span>
       </div>
       <div class="iw-row">

@@ -3,6 +3,7 @@ import { z } from "zod";
 export const MAX_ROUNDS = 3;
 export const MAX_STEPS = 12;
 export const MAX_OPTIONS = 5;
+export const MAX_TEMPLATE_NAME = 60;
 
 /** A step either writes world book entries or the opening message itself. */
 export const OpeningStepSchema = z.object({
@@ -42,7 +43,7 @@ export const OpeningEntrySchema = z.object({
   id: z.string().min(1),
   title: z.string().trim().min(1).max(120),
   constant: z.boolean(),
-  keys: z.array(z.string().trim().min(1).max(80)).max(12),
+  keys: z.array(z.string().trim().min(1)),
   content: z.string().max(8_000),
 });
 export type OpeningEntry = z.infer<typeof OpeningEntrySchema>;
@@ -125,7 +126,7 @@ export interface OpeningDraft extends OpeningDraftPayload {
 
 export const OpeningTemplatePayloadSchema = z.object({
   kind: z.literal("template"),
-  display_name: z.string().max(60),
+  display_name: z.string().max(MAX_TEMPLATE_NAME),
   created_at: z.string(),
   steps: z.array(OpeningStepSchema).min(1).max(MAX_STEPS),
 });
@@ -172,6 +173,10 @@ export function empty_state(): OpeningStepState {
   return { status: "pending", answers: [], question: null, entries: [], message: null };
 }
 
+export function has_output(state: OpeningStepState): boolean {
+  return state.entries.length > 0 || state.message !== null;
+}
+
 /** Steps after `index` that already have a result must be written again. */
 export function mark_later_stale(draft: OpeningDraftPayload, index: number): void {
   draft.states.forEach((state, position) => {
@@ -187,6 +192,18 @@ export function change_description(draft: OpeningDraftPayload, description: stri
   mark_later_stale(draft, -1);
 }
 
+/**
+ * A step saved while a request was running waits for a reply that never comes; it goes back to a
+ * state the user can continue from.
+ */
+export function settle_interrupted(draft: OpeningDraftPayload): void {
+  for (const state of draft.states) {
+    if (state.status === "asking" && state.question === null) {
+      state.status = has_output(state) ? "stale" : "pending";
+    }
+  }
+}
+
 type RecordLike = { readonly id: string; readonly payload: Readonly<Record<string, unknown>> };
 
 export function read_draft(record: RecordLike): OpeningDraft | null {
@@ -199,6 +216,7 @@ export function read_draft(record: RecordLike): OpeningDraft | null {
     draft.states.push(empty_state());
   }
   draft.states.length = draft.steps.length;
+  settle_interrupted(draft);
   return { ...draft, current: Math.min(draft.current, draft.steps.length - 1), id: record.id };
 }
 

@@ -5,6 +5,7 @@ import type {
   OpeningEntryInput,
   OpeningHost,
 } from "../modules/opening/opening_host.js";
+import { CodedError } from "../modules/failure.js";
 
 type RawEntry = Record<string, unknown>;
 
@@ -53,7 +54,7 @@ function is_record(value: unknown): value is Record<string, unknown> {
 
 function string_list(value: unknown, what: string): string[] {
   if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
-    throw new Error(`TavernHelper returned invalid ${what}`);
+    throw new CodedError("host_data_invalid", `TavernHelper returned invalid ${what}`);
   }
   return value;
 }
@@ -65,7 +66,7 @@ function key_text(key: unknown): string {
   if (key instanceof RegExp) {
     return `/${key.source}/${key.flags}`;
   }
-  throw new Error("TavernHelper returned an invalid world info key");
+  throw new CodedError("host_data_invalid", "TavernHelper returned an invalid world info key");
 }
 
 const REGEX_KEY = /^\/(.+)\/([dgimsuvy]*)$/u;
@@ -85,7 +86,7 @@ function key_value(text: string): string | RegExp {
 
 function to_entry(raw: unknown): OpeningBookEntry {
   if (!is_record(raw) || !is_record(raw.strategy) || !is_record(raw.position)) {
-    throw new Error("TavernHelper returned an invalid world info entry");
+    throw new CodedError("host_data_invalid", "TavernHelper returned an invalid world info entry");
   }
   const { uid, name, enabled, content } = raw;
   const { type, keys } = raw.strategy;
@@ -99,7 +100,7 @@ function to_entry(raw: unknown): OpeningBookEntry {
     !Array.isArray(keys) ||
     typeof order !== "number"
   ) {
-    throw new Error("TavernHelper returned an invalid world info entry");
+    throw new CodedError("host_data_invalid", "TavernHelper returned an invalid world info entry");
   }
   return {
     uid,
@@ -114,6 +115,12 @@ function to_entry(raw: unknown): OpeningBookEntry {
 
 function apply_input(raw: RawEntry, input: OpeningEntryInput): RawEntry {
   const strategy = is_record(raw.strategy) ? raw.strategy : {};
+  const current_keys = new Map(
+    (Array.isArray(strategy.keys) ? strategy.keys : []).map((key: unknown) => [key_text(key), key]),
+  );
+  // "vectorized" also reads as not constant, so the type only changes with the switch.
+  const keeps_type =
+    strategy.type !== undefined && (strategy.type === "constant") === input.constant;
   const position = is_record(raw.position) ? raw.position : {};
   const recursion = is_record(raw.recursion) ? raw.recursion : {};
   const { placement } = input;
@@ -124,8 +131,8 @@ function apply_input(raw: RawEntry, input: OpeningEntryInput): RawEntry {
     content: input.content,
     strategy: {
       ...strategy,
-      type: input.constant ? "constant" : "selective",
-      keys: input.keys.map(key_value),
+      type: keeps_type ? strategy.type : input.constant ? "constant" : "selective",
+      keys: input.keys.map((key) => current_keys.get(key) ?? key_value(key)),
     },
     position:
       placement === undefined
@@ -187,15 +194,72 @@ function character_worldbooks(helper: unknown): string[] {
   }
 }
 
+let last_write: Promise<unknown> = Promise.resolve();
+
+/** A save replaces the whole book, so two that overlap would drop one of the changes. */
+function in_turn<T>(write: () => Promise<T>): Promise<T> {
+  const run = last_write.then(write, write);
+  last_write = run;
+  return run;
+}
+
 export function create_opening_host(globals: unknown): OpeningHost {
   const helper = helper_surface(globals);
 
   async function raw_entries(book: string): Promise<RawEntry[]> {
     const entries = await helper.getWorldbook(book);
     if (!Array.isArray(entries) || !entries.every(is_record)) {
-      throw new Error(`TavernHelper returned invalid entries for world book ${book}`);
+      throw new CodedError(
+        "host_data_invalid",
+        `TavernHelper returned invalid entries for world book ${book}`,
+      );
     }
     return entries;
+  }
+
+  async function delete_book(name: string): Promise<void> {
+    if (!(await helper.deleteWorldbook(name))) {
+      throw new CodedError("host_write_failed", `World book ${name} was not deleted`);
+    }
+  }
+
+  async function write_entries(book: string, changes: OpeningEntryChanges): Promise<void> {
+    const current = await raw_entries(book);
+    const by_uid = new Map(current.map((raw) => [raw.uid, raw]));
+    const removed = new Set<unknown>(changes.remove);
+    const updates = new Map<unknown, OpeningEntryInput>();
+    const added: RawEntry[] = [];
+    for (const input of changes.upsert) {
+      const source_uid = input.uid ?? input.copy_of;
+      const source = source_uid === undefined ? {} : by_uid.get(source_uid);
+      if (source === undefined) {
+        throw new CodedError("entry_missing", `World book ${book} has no such entry`);
+      }
+      if (input.uid === undefined) {
+        const { uid: _uid, ...rest } = source;
+        added.push(apply_input(rest, input));
+      } else {
+        updates.set(input.uid, input);
+      }
+    }
+    const kept = current
+      .filter((raw) => !removed.has(raw.uid))
+      .map((raw) => {
+        const input = updates.get(raw.uid);
+        return input === undefined ? raw : apply_input(raw, input);
+      });
+    await helper.replaceWorldbook(book, [...kept, ...added]);
+  }
+
+  async function rename_book(from: string, to: string): Promise<void> {
+    const entries = await raw_entries(from);
+    if (!(await helper.createWorldbook(to, entries))) {
+      throw new CodedError("book_exists", `A world book named ${to} already exists`, to);
+    }
+    if (chat_worldbook() === from) {
+      await helper.rebindChatWorldbook("current", to);
+    }
+    await delete_book(from);
   }
 
   /** JS-Slash-Runner throws when no chat is open. */
@@ -215,38 +279,12 @@ export function create_opening_host(globals: unknown): OpeningHost {
     },
     async create_worldbook(name) {
       if (!(await helper.createWorldbook(name, []))) {
-        throw new Error(`A world book named ${name} already exists`);
+        throw new CodedError("book_exists", `A world book named ${name} already exists`, name);
       }
     },
-    async save_entries(book: string, changes: OpeningEntryChanges) {
-      const removed = new Set(changes.remove);
-      const updates = new Map(
-        changes.upsert.flatMap((input) => (input.uid === undefined ? [] : [[input.uid, input]])),
-      );
-      const kept = (await raw_entries(book))
-        .filter((raw) => typeof raw.uid !== "number" || !removed.has(raw.uid))
-        .map((raw) => {
-          const input = typeof raw.uid === "number" ? updates.get(raw.uid) : undefined;
-          return input === undefined ? raw : apply_input(raw, input);
-        });
-      const added = changes.upsert
-        .filter((input) => input.uid === undefined)
-        .map((input) => apply_input({}, input));
-      await helper.replaceWorldbook(book, [...kept, ...added]);
-    },
-    async delete_worldbook(name) {
-      await helper.deleteWorldbook(name);
-    },
-    async rename_worldbook(from, to) {
-      const entries = await raw_entries(from);
-      if (!(await helper.createWorldbook(to, entries))) {
-        throw new Error(`A world book named ${to} already exists`);
-      }
-      if (chat_worldbook() === from) {
-        await helper.rebindChatWorldbook("current", to);
-      }
-      await helper.deleteWorldbook(from);
-    },
+    save_entries: (book, changes) => in_turn(() => write_entries(book, changes)),
+    delete_worldbook: (name) => in_turn(() => delete_book(name)),
+    rename_worldbook: (from, to) => in_turn(() => rename_book(from, to)),
     chat_name() {
       const chat_id = sillytavern_context(globals)?.chatId;
       return typeof chat_id === "string" && chat_id !== "" ? chat_id : null;

@@ -496,10 +496,10 @@ describe("IllustrationService.analyze", () => {
 });
 
 describe("IllustrationService.illustrate_paragraph", () => {
-  it("adds a slot for one paragraph, generates it, and reuses the slot next time", async () => {
+  it("adds a slot for one paragraph, refuses it while drawing, and reuses it next time", async () => {
     const host = new MemoryHost();
     host.wardrobes.set("3:0", { schema_version: 1, wearing: [] });
-    const { service, submit } = create_service(host);
+    const { service, submit, finish } = create_service(host);
 
     await expect(service.paragraph_index_of(3, "She opened the door")).resolves.toBe(0);
     const slot_id = await service.illustrate_paragraph(3, 0);
@@ -509,9 +509,34 @@ describe("IllustrationService.illustrate_paragraph", () => {
     expect(submit).toHaveBeenCalledTimes(1);
     const analysis_calls = host.generate_calls.length;
 
+    await expect(service.illustrate_paragraph(3, 0)).rejects.toMatchObject({
+      code: "already_generating",
+    });
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(service.read(LOCATION)?.slots).toHaveLength(1);
+
+    finish("completed");
+    await vi.waitFor(() =>
+      expect(service.read(LOCATION)?.slots[0]?.active_image_id).toBe(IMAGE_ID),
+    );
     await expect(service.illustrate_paragraph(3, 0)).resolves.toBe(slot_id);
     expect(host.generate_calls).toHaveLength(analysis_calls);
     expect(submit).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses a second paragraph while the first one is still being read", async () => {
+    const host = new MemoryHost();
+    const { service, submit } = create_service(host);
+    host.hang_replies = true;
+
+    void service.illustrate_paragraph(3, 0).catch(() => undefined);
+    await vi.waitFor(() => expect(host.generate_calls.length).toBeGreaterThan(0));
+
+    await expect(service.illustrate_paragraph(3, 1)).rejects.toMatchObject({
+      code: "already_analyzing",
+    });
+    expect(host.text).toBe(REPLY);
+    expect(submit).not.toHaveBeenCalled();
   });
 });
 
@@ -560,6 +585,45 @@ describe("IllustrationService image jobs", () => {
     await expect(service.generate(LOCATION, "slot_0001")).rejects.toThrow();
 
     expect(service.read(LOCATION)?.slots[0]?.last_error).toBe("not_configured");
+  });
+
+  it("keeps the edited prompt and size when the submission fails", async () => {
+    const host = new MemoryHost();
+    const { service, submit } = create_service(host);
+    await service.analyze(3);
+    submit.mockRejectedValueOnce(new Error("offline"));
+
+    await expect(
+      service.generate(LOCATION, "slot_0001", {
+        positive_prompt: "1girl, umbrella",
+        negative_prompt: "",
+        character_prompts: [],
+        size: { width: 1216, height: 832 },
+      }),
+    ).rejects.toThrow();
+
+    expect(service.read(LOCATION)?.slots[0]).toMatchObject({
+      positive_prompt: "1girl, umbrella",
+      negative_prompt: "",
+      size: { width: 1216, height: 832 },
+      pending_request_ids: [],
+    });
+  });
+
+  it("goes back to the default size when the prompt is submitted without one", async () => {
+    const host = new MemoryHost();
+    const { service, submit } = create_service(host);
+    await service.analyze(3);
+    const prompt = { positive_prompt: "rain", negative_prompt: "", character_prompts: [] };
+    await service.generate(LOCATION, "slot_0001", {
+      ...prompt,
+      size: { width: 1216, height: 832 },
+    });
+
+    await service.generate(LOCATION, "slot_0001", prompt);
+
+    expect(submit).toHaveBeenLastCalledWith({ prompt: "rain", size: undefined });
+    expect(service.read(LOCATION)?.slots[0]?.size).toBeUndefined();
   });
 
   it("adds a finished image to its slot and marks the job attached", async () => {
@@ -651,7 +715,7 @@ describe("IllustrationService.generate_image", () => {
     await Promise.resolve();
     finish("failed");
 
-    await expect(image).rejects.toThrow("rate_limited");
+    await expect(image).rejects.toMatchObject({ code: "rate_limited" });
   });
 });
 
@@ -854,6 +918,30 @@ describe("IllustrationService.add_paragraphs", () => {
     );
     expect(service.read(LOCATION)?.slots).toHaveLength(2);
     expect(await service.open_paragraphs(LOCATION)).toEqual([]);
+  });
+
+  it("keeps a picture that finishes while the model is still answering", async () => {
+    const host = new MemoryHost();
+    const { service, finish } = create_service(host);
+    await service.analyze(3);
+    await service.generate(LOCATION, "slot_0001");
+    const answer = host.adapter.generate_with_preset;
+    vi.spyOn(host.adapter, "generate_with_preset").mockImplementation(async (request) => {
+      finish("completed");
+      await vi.waitFor(() =>
+        expect(service.read(LOCATION)?.slots[0]?.image_ids).toEqual([IMAGE_ID]),
+      );
+      return answer(request);
+    });
+
+    await service.add_paragraphs(LOCATION, [0]);
+
+    const slots = service.read(LOCATION)?.slots;
+    expect(slots).toHaveLength(2);
+    expect(slots?.find((slot) => slot.slot_id === "slot_0001")).toMatchObject({
+      image_ids: [IMAGE_ID],
+      pending_request_ids: [],
+    });
   });
 });
 

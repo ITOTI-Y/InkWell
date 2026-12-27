@@ -20,12 +20,14 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-vue-next";
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "../../components/AppIcon.vue";
+import { keep_open_for_toasts } from "../../components/keep_open_for_toasts.js";
 import { PORTAL_TARGET_KEY } from "../../contracts/portal_keys.js";
 import type { GalleryRecordSummary } from "../../contracts/ui_capabilities.js";
+import { is_typing, on_page_keydown } from "../../keyboard.js";
 import ImageMetadataInspector from "./ImageMetadataInspector.vue";
 import { use_gallery_object_url } from "./use_gallery_object_url.js";
 
@@ -55,7 +57,6 @@ const emit = defineEmits<{
   next: [];
   "toggle-pin": [];
   download: [];
-  "quick-edit": [record_id: string];
 }>();
 
 const { t } = useI18n();
@@ -136,13 +137,13 @@ function on_pointer_up(): void {
 }
 
 function on_keydown(event: KeyboardEvent): void {
-  if (!props.open) {
-    return;
-  }
-  const target = event.target as HTMLElement | null;
   if (
-    target &&
-    (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+    !props.open ||
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    is_typing(event)
   ) {
     return;
   }
@@ -164,13 +165,7 @@ function on_keydown(event: KeyboardEvent): void {
   }
 }
 
-onMounted(() => {
-  window.addEventListener("keydown", on_keydown);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", on_keydown);
-});
+onBeforeUnmount(on_page_keydown(on_keydown));
 
 const zoom_percent = computed(() => `${String(Math.round(zoom.value * 100))}%`);
 const canvas_style = computed(() => ({
@@ -178,7 +173,7 @@ const canvas_style = computed(() => ({
 }));
 
 const counter_label = computed(() => {
-  if (props.totalCount <= 0) {
+  if (props.currentIndex < 0 || props.totalCount <= 0) {
     return "";
   }
   return `${String(props.currentIndex + 1)} / ${String(props.totalCount)}`;
@@ -198,7 +193,13 @@ function handle_open_change(value: boolean): void {
 </script>
 
 <template>
-  <DialogRoot :open="open" lazy-mount unmount-on-exit @update:open="handle_open_change">
+  <DialogRoot
+    :open="open"
+    lazy-mount
+    unmount-on-exit
+    @update:open="handle_open_change"
+    @interact-outside="keep_open_for_toasts"
+  >
     <Teleport :to="portal_target" :disabled="!portal_target">
       <DialogBackdrop class="iw-dialog-backdrop !bg-[rgba(8,9,14,0.88)] !backdrop-blur-xl" />
       <DialogPositioner class="iw-dialog-positioner !p-0">
@@ -216,7 +217,9 @@ function handle_open_change(value: boolean): void {
               class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 shrink-0"
             >
               <div class="flex items-center gap-2.5 min-w-0">
-                <strong class="text-sm font-semibold truncate">{{ title_label }}</strong>
+                <strong class="text-sm font-semibold truncate max-sm:hidden">{{
+                  title_label
+                }}</strong>
                 <span
                   v-if="counter_label !== ''"
                   class="iw-badge iw-mono !bg-white/12 !text-[#f4f2ec]"
@@ -283,7 +286,7 @@ function handle_open_change(value: boolean): void {
 
                 <button
                   type="button"
-                  class="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[10px] border text-xs font-medium transition-colors"
+                  class="hidden md:inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[10px] border text-xs font-medium transition-colors"
                   :class="
                     show_inspector
                       ? 'bg-white/20 border-white/30 text-white'
@@ -294,7 +297,7 @@ function handle_open_change(value: boolean): void {
                   @click="show_inspector = !show_inspector"
                 >
                   <AppIcon :icon="PanelRight" :size="15" />
-                  <span class="hidden sm:inline">{{ t("gallery.preview.toggle_inspector") }}</span>
+                  <span>{{ t("gallery.preview.toggle_inspector") }}</span>
                 </button>
 
                 <DialogCloseTrigger
@@ -315,7 +318,7 @@ function handle_open_change(value: boolean): void {
                   v-if="hasPrevious"
                   type="button"
                   class="absolute left-3 top-1/2 -translate-y-1/2 z-10 inline-grid place-items-center w-11 h-11 rounded-full border border-white/20 bg-[rgba(18,18,24,0.72)] text-[#f6f4ee] backdrop-blur-md hover:bg-[rgba(34,34,46,0.92)] transition-colors"
-                  :aria-label="t('common.actions.back')"
+                  :aria-label="t('chat.slot.previous')"
                   @click="emit('previous')"
                 >
                   <AppIcon :icon="ChevronLeft" :size="20" />
@@ -365,7 +368,7 @@ function handle_open_change(value: boolean): void {
                   v-if="hasNext"
                   type="button"
                   class="absolute right-3 top-1/2 -translate-y-1/2 z-10 inline-grid place-items-center w-11 h-11 rounded-full border border-white/20 bg-[rgba(18,18,24,0.72)] text-[#f6f4ee] backdrop-blur-md hover:bg-[rgba(34,34,46,0.92)] transition-colors"
-                  :aria-label="t('common.actions.next')"
+                  :aria-label="t('chat.slot.next')"
                   @click="emit('next')"
                 >
                   <AppIcon :icon="ChevronRight" :size="20" />
@@ -381,7 +384,6 @@ function handle_open_change(value: boolean): void {
                   :read-bytes="readBytes"
                   :show-preview="false"
                   @close="handle_open_change(false)"
-                  @quick-edit="(id) => emit('quick-edit', id)"
                 />
               </aside>
             </div>

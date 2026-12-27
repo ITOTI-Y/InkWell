@@ -13,6 +13,7 @@ defineProps<{
   readonly deleteLabel: string;
   readonly detachLabel: string;
   readonly clearLabel: string;
+  readonly canDetach: boolean;
   readonly pending?: boolean;
 }>();
 
@@ -67,6 +68,7 @@ const emit = defineEmits<{
         :icon="Unlink"
         variant="secondary"
         size="sm"
+        :disabled="!canDetach"
         @click="emit('detach')"
       />
       <AppButton
@@ -82,7 +84,13 @@ const emit = defineEmits<{
     <div class="flex sm:hidden items-center gap-1">
       <IconButton :icon="Tag" size="sm" :label="tagLabel" @click="emit('tag')" />
       <IconButton :icon="Download" size="sm" :label="downloadLabel" @click="emit('download')" />
-      <IconButton :icon="Unlink" size="sm" :label="detachLabel" @click="emit('detach')" />
+      <IconButton
+        :icon="Unlink"
+        size="sm"
+        :label="detachLabel"
+        :disabled="!canDetach"
+        @click="emit('detach')"
+      />
       <IconButton
         :icon="Trash2"
         size="sm"

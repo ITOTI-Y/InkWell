@@ -2,6 +2,7 @@ import type { Uuid } from "@tavern-canvas/contracts";
 import type { RuntimeModule } from "@tavern-canvas/core";
 
 import type { HostAdapter } from "../../host/index.js";
+import { normalize_host_locale } from "../../i18n/locale_resolution.js";
 import type {
   AssetCategory,
   AssetRecordView,
@@ -11,7 +12,7 @@ import type {
 import type { IllustrationService, SlotPromptContext } from "./illustration_service.js";
 import { library_in_chat } from "../wardrobe/wardrobe_library.js";
 import type { SlotLibrary } from "./library_match.js";
-import { SLOT_REGEX_SCRIPTS } from "./slot_markers.js";
+import { slot_regex_scripts } from "./slot_markers.js";
 
 const SLOT_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 
@@ -97,7 +98,9 @@ export class IllustrationModule implements RuntimeModule {
 
   async start(): Promise<void> {
     try {
-      await this.#host.sync_regex_scripts(SLOT_REGEX_SCRIPTS);
+      await this.#host.sync_regex_scripts(
+        slot_regex_scripts(normalize_host_locale(this.#host.get_locale())),
+      );
       this.#regex_error = null;
     } catch (error) {
       this.#regex_error = error instanceof Error ? error.message : String(error);

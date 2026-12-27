@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { ArrowRight, Image, Languages, Shield, Sparkles } from "lucide-vue-next";
 import { getActivePinia } from "pinia";
-import { type Component, computed, defineAsyncComponent, nextTick, ref, watch } from "vue";
+import {
+  type Component,
+  computed,
+  defineAsyncComponent,
+  inject,
+  nextTick,
+  provide,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "../../components/AppIcon.vue";
@@ -10,7 +19,9 @@ import PageHeader from "../../components/layout/PageHeader.vue";
 import SplitWorkspace from "../../components/layout/SplitWorkspace.vue";
 import type { SettingsSection, StudioState } from "../../contracts/view_models.js";
 import type { StudioController } from "../../controllers/studio_controller.js";
-import { useShellStore, useToastStore } from "../../stores/index.js";
+import { error_label } from "../../error_label.js";
+import { useShellStore, useToastStore, useVocabularyStore } from "../../stores/index.js";
+import { PAGE_GUARD_KEY, type PanelGuard } from "../assets/discard_guard.js";
 import AppearanceSettings from "./AppearanceSettings.vue";
 import CredentialStorageSettings from "./CredentialStorageSettings.vue";
 import DataSettings from "./DataSettings.vue";
@@ -30,6 +41,7 @@ const { t } = useI18n();
 const active_pinia = getActivePinia();
 const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : null;
 const shell_store = active_pinia !== undefined ? useShellStore(active_pinia) : null;
+const vocabulary_store = active_pinia !== undefined ? useVocabularyStore(active_pinia) : null;
 
 const SECTIONS: readonly SettingsSection[] = [
   "illustration",
@@ -96,6 +108,18 @@ const mobile_tabs = computed<readonly AppTabItem[]>(() =>
   })),
 );
 
+/** The section on screen may hold unsaved edits; the window and the section list both ask it first. */
+let section_guard: PanelGuard | null = null;
+const attach_to_window = inject(PAGE_GUARD_KEY, null);
+provide(PAGE_GUARD_KEY, (guard) => {
+  section_guard = guard;
+  const detach = attach_to_window?.(guard);
+  return () => {
+    section_guard = null;
+    detach?.();
+  };
+});
+
 function select_section(value: string): void {
   if (
     value === "illustration" ||
@@ -103,7 +127,14 @@ function select_section(value: string): void {
     value === "translation" ||
     value === "general"
   ) {
-    props.controller.set_settings_section(value);
+    const open_section = (): void => {
+      props.controller.set_settings_section(value);
+    };
+    if (section_guard === null) {
+      open_section();
+    } else {
+      section_guard(open_section);
+    }
   }
 }
 
@@ -115,16 +146,18 @@ watch(
   () => props.state.settings.update_command.status,
   (status, previous) => {
     if (status === "success" && previous === "pending") {
+      const reported_otherwise =
+        vocabulary_store?.importing === true ||
+        toast_store?.visible_toasts.some((toast) => toast.action !== undefined) === true;
+      if (reported_otherwise) {
+        return;
+      }
       toast_store?.push({
         id: "settings-autosaved",
         title: t("settings.saved"),
         tone: "success",
         duration_ms: 1800,
       });
-    } else if (status === "error" && props.state.settings.update_command.status === "error") {
-      toast_store?.error(
-        t("settings.save_failed", { code: props.state.settings.update_command.failure.code }),
-      );
     }
   },
 );
@@ -252,7 +285,11 @@ watch(
           role="alert"
           data-testid="settings-save-failed"
         >
-          {{ t("settings.save_failed", { code: state.settings.update_command.failure.code }) }}
+          {{
+            t("settings.save_failed", {
+              reason: error_label(t, state.settings.update_command.failure.code),
+            })
+          }}
         </p>
 
         <!-- Section 1: Illustration & Analysis -->
@@ -277,7 +314,7 @@ watch(
         <!-- Section 3: Translation, Glossary & Community Danbooru Vocabulary Sources -->
         <template v-else-if="section === 'translation'">
           <TranslationSettings :settings="state.settings.settings" :controller="controller" />
-          <VocabularySourceSettings :settings="state.settings.settings" :controller="controller" />
+          <VocabularySourceSettings :settings="state.settings.settings" />
         </template>
 
         <!-- Section 4: General, Credential Vault, Archive Backup & Diagnostics -->

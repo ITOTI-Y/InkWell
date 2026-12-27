@@ -28,6 +28,7 @@ import {
 } from "./capabilities/profiles_capability.js";
 import { read_number, read_payload } from "./capabilities/_records.js";
 import type { ActiveProfile } from "./provider_transports.js";
+import { CodedError } from "../modules/failure.js";
 
 export interface IllustrationRequestDeps {
   readonly assets: AssetsCapability;
@@ -264,7 +265,10 @@ export function create_illustration_request_builders(
                 const bytes =
                   deps.assets.read_blob === undefined ? null : await deps.assets.read_blob(sha256);
                 if (bytes === null) {
-                  throw new Error(`Reference image blob ${sha256} is not in storage`);
+                  throw new CodedError(
+                    "image_missing",
+                    `Reference image blob ${sha256} is not in storage`,
+                  );
                 }
                 return runtime.store_input(bytes);
               },
@@ -279,7 +283,10 @@ export function create_illustration_request_builders(
     async build_edit_request(edit) {
       const profile = await deps.read_active_profile();
       if (profile?.provider_id !== "novelai" || deps.novelai === null) {
-        throw new Error("Quick edits need an active NovelAI provider profile");
+        throw new CodedError(
+          "novelai_required",
+          "Quick edits need an active NovelAI provider profile",
+        );
       }
       const [
         { build_novelai_edit_request },

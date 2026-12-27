@@ -4,6 +4,36 @@ import eslintPluginVue from "eslint-plugin-vue";
 import globals from "globals";
 import typescriptEslint from "typescript-eslint";
 
+const INTERFACE_TEXT_NAME = "(Label|Title|Text|Hint|Message|Description|Placeholder)$";
+
+const INTERFACE_RULES = [
+  {
+    selector:
+      'ConditionalExpression[test.operator="instanceof"][test.right.name="Error"][consequent.property.name="message"]',
+    message:
+      "Error messages are English. Show errors with error_label(), store them with failure_code().",
+  },
+  {
+    selector:
+      'CallExpression[callee.name="t"] > ObjectExpression > Property > MemberExpression[property.name="message"]',
+    message: "Error messages are English. Pass error_label(t, error) to the translated sentence.",
+  },
+  {
+    selector: `CallExpression[callee.name="withDefaults"] > ObjectExpression > Property[key.name=/${INTERFACE_TEXT_NAME}/][value.value=/[A-Za-z]{2}/]`,
+    message: "An English default hides a missing translation. Make the prop required.",
+  },
+  {
+    selector: 'MemberExpression[object.name="navigator"][property.name="clipboard"]',
+    message: "The clipboard is missing on plain-HTTP pages. Use copy_text() from ui/clipboard.ts.",
+  },
+  {
+    selector:
+      'CallExpression[callee.object.name=/^(window|document)$/][callee.property.name="addEventListener"][arguments.0.value="keydown"][arguments.length=2]',
+    message:
+      "Keys typed in the studio do not reach the page. Use on_page_keydown() from ui/keyboard.ts.",
+  },
+];
+
 export default typescriptEslint.config(
   {
     ignores: [
@@ -82,6 +112,39 @@ export default typescriptEslint.config(
     files: ["apps/extension/src/**/*.{js,ts,vue}"],
     languageOptions: {
       globals: globals.browser,
+    },
+  },
+  {
+    files: ["apps/extension/src/ui/**/*.{ts,vue}"],
+    ignores: [
+      "**/*.test.ts",
+      "apps/extension/src/ui/clipboard.ts",
+      "apps/extension/src/ui/keyboard.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": ["error", ...INTERFACE_RULES],
+      "vue/no-restricted-syntax": ["error", ...INTERFACE_RULES],
+      "vue/no-bare-strings-in-template": [
+        "error",
+        {
+          allowlist: [
+            "(",
+            ")",
+            ".",
+            "/",
+            "#",
+            "%",
+            "*",
+            "+",
+            "-",
+            ":",
+            "·",
+            "x",
+            "×",
+            "PNG / WebP / JPEG",
+          ],
+        },
+      ],
     },
   },
   {

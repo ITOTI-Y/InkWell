@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { X } from "lucide-vue-next";
-import { computed, onBeforeUnmount, onMounted, useSlots } from "vue";
+import { computed, onBeforeUnmount, useSlots } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { on_page_keydown } from "../../keyboard.js";
 import AppIcon from "../AppIcon.vue";
 
 const props = withDefaults(
@@ -38,18 +39,12 @@ function handle_close(): void {
 }
 
 function handle_keydown(event: KeyboardEvent): void {
-  if (props.open && event.key === "Escape") {
+  if (props.open && event.key === "Escape" && !event.defaultPrevented) {
     handle_close();
   }
 }
 
-onMounted(() => {
-  window.addEventListener("keydown", handle_keydown);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", handle_keydown);
-});
+onBeforeUnmount(on_page_keydown(handle_keydown));
 </script>
 
 <template>

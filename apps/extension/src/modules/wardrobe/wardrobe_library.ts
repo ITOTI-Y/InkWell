@@ -11,14 +11,24 @@ export type CharacterSubject = "girl" | "boy" | "other";
 export type LibraryOrigin = "user" | "analysis";
 export type CharacterReferenceMode = "vibe" | "img2img" | "precise";
 
-export interface CharacterReference {
+/** Numbers from 0 to 1, each stored under its name with a `reference_` prefix. */
+const REFERENCE_NUMBERS = [
+  "vibe_strength",
+  "information_extracted",
+  "img2img_strength",
+  "img2img_noise",
+  "precise_fidelity",
+  "precise_strength",
+] as const;
+
+type ReferenceNumbers = Readonly<Partial<Record<(typeof REFERENCE_NUMBERS)[number], number>>>;
+
+export interface CharacterReference extends ReferenceNumbers {
   /** Legacy Base64 JPEG data URL (empty when stored only in `image_blobs` via `image_sha256`). */
   readonly image: string;
   /** Content-addressed `image_blobs` sha256 key when stored outside JSON payloads. */
   readonly image_sha256?: string;
   readonly mode: CharacterReferenceMode;
-  readonly vibe_strength?: number;
-  readonly img2img_strength?: number;
 }
 
 export interface WardrobeCharacter {
@@ -49,7 +59,7 @@ export interface WardrobeOutfit {
   readonly chat_id: string | null;
 }
 
-/** Splits a comma-separated tag list, dropping blanks and repeats. */
+/** Splits a tag list at half-width and full-width commas, dropping blanks and repeats. */
 export function split_tags(value: unknown): readonly string[] {
   if (typeof value !== "string") {
     return [];
@@ -57,7 +67,7 @@ export function split_tags(value: unknown): readonly string[] {
   return [
     ...new Set(
       value
-        .split(",")
+        .split(/[,，]/u)
         .map((tag) => tag.trim())
         .filter((tag) => tag !== ""),
     ),
@@ -72,10 +82,12 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
-function optional_unit_number(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
-    ? value
-    : undefined;
+function reference_numbers(payload: Readonly<Record<string, unknown>>): ReferenceNumbers {
+  return Object.fromEntries(
+    REFERENCE_NUMBERS.map((key) => [key, payload[`reference_${key}`]] as const).filter(
+      ([, value]) => typeof value === "number" && value >= 0 && value <= 1,
+    ),
+  );
 }
 
 function read_reference(payload: Readonly<Record<string, unknown>>): CharacterReference | null {
@@ -84,22 +96,17 @@ function read_reference(payload: Readonly<Record<string, unknown>>): CharacterRe
     reference_image_sha256: image_sha256,
     reference_send: send,
     reference_mode: mode,
-    reference_vibe_strength,
-    reference_img2img_strength,
   } = payload;
   const has_data_url = typeof image === "string" && image !== "";
   const has_sha = typeof image_sha256 === "string" && image_sha256 !== "";
   if ((!has_data_url && !has_sha) || send !== 1) {
     return null;
   }
-  const vibe_strength = optional_unit_number(reference_vibe_strength);
-  const img2img_strength = optional_unit_number(reference_img2img_strength);
   return {
     image: has_data_url ? image : "",
     ...(has_sha ? { image_sha256 } : {}),
     mode: mode === "img2img" || mode === "precise" ? mode : "vibe",
-    ...(vibe_strength === undefined ? {} : { vibe_strength }),
-    ...(img2img_strength === undefined ? {} : { img2img_strength }),
+    ...reference_numbers(payload),
   };
 }
 

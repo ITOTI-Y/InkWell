@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-vue-next";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { slot_error_label } from "../chat/slot_error_label.js";
+import { error_label } from "../error_label.js";
 import AppIcon from "../components/AppIcon.vue";
 import type { TaskStripItemViewModel } from "../contracts/view_models.js";
 
@@ -46,7 +46,7 @@ function chip_label(item: TaskStripItemViewModel): string {
   const label = resolve_task_label(item.label_code);
   return item.error === null
     ? label
-    : label + t("nav.task_strip_error", { reason: slot_error_label(t, item.error) });
+    : label + t("nav.task_strip_error", { reason: error_label(t, item.error) });
 }
 
 function status_dot_class(status: TaskStripItemViewModel["status"]): string {

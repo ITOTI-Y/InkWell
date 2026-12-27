@@ -20,6 +20,7 @@ import { proposal_slots } from "../illustration/proposal_slots.js";
 import { chosen_size, size_field_lines, size_json_schema } from "../illustration/size_choice.js";
 import { split_paragraphs, type Paragraph } from "../illustration/slot_markers.js";
 import { guidance_lines } from "../illustration/user_guidance.js";
+import { split_tags } from "../prompt/tag_normalizer.js";
 import type { CreationScene, ImageSize, SceneFrame } from "./creation_record.js";
 
 /** NovelAI's normal canvases, the ones that cost no extra Anlas. */
@@ -468,8 +469,7 @@ const BUBBLE_TAG = /^(?:speech|thought) bubble$/u;
 
 /** Negative tags without the ban on bubbles, for a panel whose characters carry one. */
 function allow_bubbles(negative: string): string {
-  return negative
-    .split(",")
+  return split_tags(negative)
     .filter((tag) => !BUBBLE_TAG.test(tag.trim().toLowerCase()))
     .join(",");
 }

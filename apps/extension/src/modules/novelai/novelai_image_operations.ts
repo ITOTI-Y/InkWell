@@ -21,6 +21,7 @@ export interface NovelAiImageOperations {
 }
 
 import { blend_pixels, feather_infill_mask } from "./novelai_infill_compositing.js";
+import { CodedError } from "../failure.js";
 
 export const RAW_VIBE_CANVAS: ImageSize = { width: 448, height: 448 };
 const DIRECTOR_CANVASES: readonly ImageSize[] = [
@@ -78,7 +79,10 @@ function canvas_context(size: ImageSize): {
   const canvas = new OffscreenCanvas(size.width, size.height);
   const context = canvas.getContext("2d");
   if (context === null) {
-    throw new Error("A 2D canvas context is unavailable in this browser");
+    throw new CodedError(
+      "browser_unsupported",
+      "A 2D canvas context is unavailable in this browser",
+    );
   }
   return { canvas, context };
 }

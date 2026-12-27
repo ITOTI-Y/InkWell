@@ -10,6 +10,7 @@ import type { Uuid } from "@tavern-canvas/contracts";
 import { en_messages } from "../../../i18n/locales/en.js";
 import { zh_cn_messages } from "../../../i18n/locales/zh_cn.js";
 import AppSelect from "../../components/AppSelect.vue";
+import PromptCodeEditor from "../../components/editors/PromptCodeEditor.vue";
 import { CREATION_KEY, type CreationPort } from "../../contracts/creation_port.js";
 import type {
   GalleryCapability,
@@ -203,6 +204,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const TILE_LABELS = {
+  thumbnailFailedLabel: "Thumbnail unavailable",
+  pinnedLabel: "Pinned",
+  detachedLabel: "No message",
+  corruptedLabel: "Damaged",
+  corruptedTitle: "Image damaged",
+  selectLabel: "Select",
+  openLabel: "Open",
+  previewLabel: "Preview",
+} as const;
+
 describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", () => {
   it("reserves the image's aspect ratio immediately, before the image resolves", () => {
     let resolve_image!: (image: Blob) => void;
@@ -215,10 +227,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
         record: make_record(),
         selected: false,
         readImage: () => pending,
-        thumbnailFailedLabel: "Thumbnail unavailable",
-        pinnedLabel: "Pin",
-        selectLabel: "Select",
-        openLabel: "Open",
+        ...TILE_LABELS,
       },
     });
     const style = wrapper.attributes("style") ?? "";
@@ -235,10 +244,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
         record: make_record(),
         selected: false,
         readImage: () => Promise.resolve(new Blob([DETAILED_PNG])),
-        thumbnailFailedLabel: "Thumbnail unavailable",
-        pinnedLabel: "Pin",
-        selectLabel: "Select",
-        openLabel: "Open",
+        ...TILE_LABELS,
       },
     });
     await flushPromises();
@@ -256,10 +262,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
         record: make_record(),
         selected: false,
         readImage: () => Promise.reject(new Error("missing blob")),
-        thumbnailFailedLabel: "Thumbnail unavailable",
-        pinnedLabel: "Pin",
-        selectLabel: "Select",
-        openLabel: "Open",
+        ...TILE_LABELS,
       },
     });
     await flushPromises();
@@ -274,16 +277,11 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
         record: make_record({ detached_from_message: true, corrupted: false }),
         selected: false,
         readImage: () => new Promise<Blob>(() => {}),
-        thumbnailFailedLabel: "Thumbnail unavailable",
-        pinnedLabel: "Pin",
-        detachedLabel: "Detached",
-        corruptedLabel: "Corrupted",
-        selectLabel: "Select",
-        openLabel: "Open",
+        ...TILE_LABELS,
       },
     });
-    expect(detached.text()).toContain("Detached");
-    expect(detached.text()).not.toContain("Corrupted");
+    expect(detached.text()).toContain("No message");
+    expect(detached.text()).not.toContain("Damaged");
     detached.unmount();
 
     const corrupted = mount(GalleryTile, {
@@ -292,17 +290,11 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
         record: make_record({ detached_from_message: false, corrupted: true }),
         selected: false,
         readImage: () => new Promise<Blob>(() => {}),
-        thumbnailFailedLabel: "Thumbnail unavailable",
-        pinnedLabel: "Pin",
-        detachedLabel: "Detached",
-        corruptedLabel: "Corrupted",
-        corruptedTitle: "Corrupted image isolated",
-        selectLabel: "Select",
-        openLabel: "Open",
+        ...TILE_LABELS,
       },
     });
-    expect(corrupted.text()).toContain("Corrupted");
-    expect(corrupted.text()).not.toContain("Detached");
+    expect(corrupted.text()).toContain("Damaged");
+    expect(corrupted.text()).not.toContain("No message");
     corrupted.unmount();
   });
 
@@ -313,10 +305,7 @@ describe("GalleryTile: stable dimensions, object URL lifecycle, status badges", 
         record: make_record(),
         selected: false,
         readImage: () => Promise.resolve(new Blob([DETAILED_PNG])),
-        thumbnailFailedLabel: "Thumbnail unavailable",
-        pinnedLabel: "Pin",
-        selectLabel: "Select",
-        openLabel: "Open",
+        ...TILE_LABELS,
       },
     });
     await wrapper.find("[aria-pressed]").trigger("click");
@@ -539,6 +528,102 @@ describe("GalleryView: contextual EntityInspector, Note/Tags/Prompt CRUD, Redraw
 
     resolve_bytes(DETAILED_PNG);
     await flushPromises();
+  });
+
+  it("sends an emptied negative prompt as empty and drops it when another image opens", async () => {
+    const first = make_record({ positive_prompt: "harbor", negative_prompt: "lowres" });
+    const second = make_record({
+      id: "22222222-2222-4222-8222-222222222222" as Uuid,
+      positive_prompt: "forest",
+      negative_prompt: null,
+    });
+    const generate = vi.fn(() => Promise.resolve("new-image-id"));
+    const { wrapper, gallery_cap } = mount_gallery_view({
+      records: [first, second],
+      creationPort: { plan_story: vi.fn(), strip_messages: vi.fn(), plan_strip: vi.fn(), generate },
+      galleryCap: { read_bytes: vi.fn(() => Promise.resolve(PORTRAIT_PNG)) },
+    });
+    const negative = () =>
+      wrapper
+        .findAllComponents(PromptCodeEditor)
+        .find((editor) => editor.props("modelValue") === "lowres");
+    wrapper.findComponent(ImageGrid).vm.$emit("open", first.id);
+    await flushPromises();
+
+    negative()?.vm.$emit("update:modelValue", "");
+    await flushPromises();
+    await dom().find('[data-testid="gallery-redraw-btn"]').trigger("click");
+    await flushPromises();
+    expect(gallery_cap.update_metadata).toHaveBeenCalledWith(first.id, { negative_prompt: "" });
+    expect(generate).toHaveBeenLastCalledWith({
+      positive_prompt: "harbor",
+      negative_prompt: "",
+      character_prompts: [],
+    });
+
+    wrapper.findComponent(ImageGrid).vm.$emit("open", second.id);
+    await flushPromises();
+    await dom().find('[data-testid="gallery-redraw-btn"]').trigger("click");
+    await flushPromises();
+    expect(generate).toHaveBeenLastCalledWith({
+      positive_prompt: "forest",
+      negative_prompt: "",
+      character_prompts: [],
+    });
+  });
+
+  it("still refuses a second redraw after the inspector was closed and opened again", async () => {
+    const record = make_record({ positive_prompt: "harbor" });
+    const generate = vi.fn(() => new Promise<never>(() => undefined));
+    const { wrapper } = mount_gallery_view({
+      records: [record],
+      creationPort: { plan_story: vi.fn(), strip_messages: vi.fn(), plan_strip: vi.fn(), generate },
+    });
+    wrapper.findComponent(ImageGrid).vm.$emit("open", record.id);
+    await flushPromises();
+    await dom().find('[data-testid="gallery-redraw-btn"]').trigger("click");
+    await flushPromises();
+
+    useGalleryStore().select_record(null);
+    await flushPromises();
+    expect(dom().find('[data-testid="gallery-redraw-btn"]').exists()).toBe(false);
+    wrapper.findComponent(ImageGrid).vm.$emit("open", record.id);
+    await flushPromises();
+    await dom().find('[data-testid="gallery-redraw-btn"]').trigger("click");
+    await flushPromises();
+
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the studio after jumping to the source message", async () => {
+    const record = make_record();
+    const { wrapper, shell_store } = mount_gallery_view({ records: [record] });
+    shell_store.open_studio();
+    wrapper.findComponent(ImageGrid).vm.$emit("open", record.id);
+    await flushPromises();
+
+    await dom().find('button[aria-label="Go to source message"]').trigger("click");
+    await flushPromises();
+
+    expect(shell_store.studio_open).toBe(false);
+  });
+
+  it("changes image with the arrow keys, but not while the user is typing", async () => {
+    const first = make_record({ created_at: "2026-12-26T00:00:00.000Z" });
+    const second = make_record({
+      id: "22222222-2222-4222-8222-222222222222" as Uuid,
+      created_at: "2026-12-25T00:00:00.000Z",
+    });
+    const { wrapper, gallery_store } = mount_gallery_view({ records: [first, second] });
+    wrapper.findComponent(ImageGrid).vm.$emit("preview", first.id);
+    await flushPromises();
+    await flushPromises();
+    const arrow = () => new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true });
+
+    dom().find("textarea, input").element.dispatchEvent(arrow());
+    expect(gallery_store.preview_record_id).toBe(first.id);
+    document.body.dispatchEvent(arrow());
+    expect(gallery_store.preview_record_id).toBe(second.id);
   });
 });
 

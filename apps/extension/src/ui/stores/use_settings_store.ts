@@ -9,6 +9,7 @@ import type {
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
+import { failure_code } from "../../modules/failure.js";
 import type { BrowserSecretVaultStatus } from "../../storage/browser_secret_vault.js";
 import type {
   SettingsDomainEvent,
@@ -16,7 +17,6 @@ import type {
   VocabularyImportProgressView,
 } from "../contracts/ui_capabilities.js";
 import { IDLE_COMMAND_STATE, type CommandState, type UiFailure } from "../contracts/view_models.js";
-import { DEFAULT_COMMAND_FAILURE_CODE, to_ui_failure } from "../controllers/studio_state.js";
 import { useProvidersStore } from "./use_providers_store.js";
 import { useStudioRuntimeStore } from "./studio_runtime.js";
 
@@ -75,8 +75,16 @@ export const useSettingsStore = defineStore("settings", () => {
   }
 
   /** Serializes updates so edits triggered while another save is in flight are never lost. */
-  function update(partial: Partial<TavernCanvasSettings>): Promise<TavernCanvasSettings | null> {
+  function update(
+    change:
+      | Partial<TavernCanvasSettings>
+      | ((current: TavernCanvasSettings) => Partial<TavernCanvasSettings>),
+  ): Promise<TavernCanvasSettings | null> {
     const run = settings_queue.then(async () => {
+      if (settings.value === null) {
+        return null;
+      }
+      const partial = typeof change === "function" ? change(settings.value) : change;
       save_status.value = "saving";
       save_error.value = null;
       update_command.value = { status: "pending" };
@@ -86,7 +94,7 @@ export const useSettingsStore = defineStore("settings", () => {
         update_command.value = { status: "success", result };
         return result;
       } catch (error) {
-        const failure = to_ui_failure(error, DEFAULT_COMMAND_FAILURE_CODE);
+        const failure = { code: failure_code(error) };
         save_status.value = "error";
         save_error.value = failure;
         update_command.value = { status: "error", failure };
@@ -100,48 +108,35 @@ export const useSettingsStore = defineStore("settings", () => {
   function update_ui(
     partial: Partial<TavernCanvasUiSettings>,
   ): Promise<TavernCanvasSettings | null> {
-    if (settings.value === null) {
-      return Promise.resolve(null);
-    }
-    return update({ ui: { ...settings.value.ui, ...partial } });
+    return update((current) => ({ ui: { ...current.ui, ...partial } }));
   }
 
   function update_illustration(
     partial: Partial<IllustrationSettings>,
   ): Promise<TavernCanvasSettings | null> {
-    if (settings.value === null) {
-      return Promise.resolve(null);
-    }
-    return update({ illustration: { ...settings.value.illustration, ...partial } });
+    return update((current) => ({ illustration: { ...current.illustration, ...partial } }));
   }
 
   function update_translation(
     partial: Partial<TranslationSettings>,
   ): Promise<TavernCanvasSettings | null> {
-    if (settings.value === null) {
-      return Promise.resolve(null);
-    }
-    return update({ translation: { ...settings.value.translation, ...partial } });
+    return update((current) => ({ translation: { ...current.translation, ...partial } }));
   }
 
   function update_world_info_overrides(
     partial: Partial<WorldInfoOverrides>,
   ): Promise<TavernCanvasSettings | null> {
-    if (settings.value === null) {
-      return Promise.resolve(null);
-    }
-    return update({
-      world_info_overrides: { ...settings.value.world_info_overrides, ...partial },
-    });
+    return update((current) => ({
+      world_info_overrides: { ...current.world_info_overrides, ...partial },
+    }));
   }
 
   function update_vocabulary_remote(
     partial: Partial<VocabularyRemoteSettings>,
   ): Promise<TavernCanvasSettings | null> {
-    if (settings.value === null) {
-      return Promise.resolve(null);
-    }
-    return update({ vocabulary_remote: { ...settings.value.vocabulary_remote, ...partial } });
+    return update((current) => ({
+      vocabulary_remote: { ...current.vocabulary_remote, ...partial },
+    }));
   }
 
   async function list_worldbooks(): Promise<readonly string[]> {
@@ -194,8 +189,13 @@ export const useSettingsStore = defineStore("settings", () => {
   async function reset_browser_secret_vault(): Promise<void> {
     const runtime = useStudioRuntimeStore();
     const status = await runtime.capabilities.settings.reset_browser_secret_vault();
-    if (!runtime.stopped) {
-      browser_secret_vault.value = status;
+    if (runtime.stopped) {
+      return;
+    }
+    browser_secret_vault.value = status;
+    useProvidersStore().set_profiles(await runtime.capabilities.profiles.load());
+    if (settings.value?.vocabulary_remote.token_saved === true) {
+      await update_vocabulary_remote({ token_saved: false });
     }
   }
 

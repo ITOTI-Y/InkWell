@@ -12,6 +12,7 @@ import {
 import type { DeletionSubject, StudioRoute, StudioState } from "../contracts/view_models.js";
 import type { StudioController } from "../controllers/studio_controller.js";
 import { useShellStore, useToastStore } from "../stores/index.js";
+import { PAGE_GUARD_KEY, type PanelGuard } from "../views/assets/discard_guard.js";
 import StudioWorkspace from "./StudioWorkspace.vue";
 import TopCommandBar from "./TopCommandBar.vue";
 import { use_shell_viewport, type ShellViewport } from "./use_shell_viewport.js";
@@ -41,6 +42,25 @@ const toast_store = active_pinia !== undefined ? useToastStore(active_pinia) : n
 const app_root_hosts_toasts = inject(TOAST_HOST_MOUNTED_KEY, false);
 
 provide(SHELL_INSPECTOR_HOST_KEY, true);
+
+let page_guard: PanelGuard | null = null;
+provide(PAGE_GUARD_KEY, (guard) => {
+  page_guard = guard;
+  return () => {
+    if (page_guard === guard) {
+      page_guard = null;
+    }
+  };
+});
+
+/** Runs an action that takes the page off the screen; the page asks first about unsaved edits. */
+function leave_page(action: () => void): void {
+  if (page_guard === null) {
+    action();
+  } else {
+    page_guard(action);
+  }
+}
 
 /** The startup skeleton must not be raised by on-demand loads such as the vocabulary catalog. */
 const ON_DEMAND_SLICES: ReadonlySet<string> = new Set(["vocabulary"]);
@@ -75,7 +95,11 @@ function handle_set_inspector_collapsed(collapsed: boolean): void {
 }
 
 function select_route(route: StudioRoute): void {
-  emit("select-route", route);
+  if (route !== props.state.route) {
+    leave_page(() => {
+      emit("select-route", route);
+    });
+  }
 }
 
 provide(DEFER_DELETION_KEY, (subject, actions) => {
@@ -183,7 +207,7 @@ const is_maximized = computed(() => shell_store?.window_bounds.maximized ?? fals
       @cycle-mood="() => shell_store?.cycle_mood()"
       @toggle-theme="() => shell_store?.toggle_color_mode()"
       @toggle-maximize="() => shell_store?.toggle_maximized()"
-      @close="emit('close')"
+      @close="leave_page(() => emit('close'))"
     />
 
     <div class="flex min-h-0 flex-1 overflow-hidden">
@@ -203,7 +227,7 @@ const is_maximized = computed(() => shell_store?.window_bounds.maximized ?? fals
             type="button"
             class="iw-btn iw-btn--soft iw-btn--sm shrink-0"
             data-testid="partial-banner-diagnostics"
-            @click="props.controller.set_settings_section('diagnostics')"
+            @click="leave_page(() => props.controller.set_settings_section('diagnostics'))"
           >
             {{ t("settings.nav.diagnostics") }}
           </button>
