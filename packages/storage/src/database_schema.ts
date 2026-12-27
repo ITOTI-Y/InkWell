@@ -3,7 +3,7 @@ import { ProviderErrorSchema } from "@tavern-canvas/contracts";
 import { z } from "zod";
 
 export const DATABASE_NAME = "tavern_canvas_v3" as const;
-export const DATABASE_VERSION = 13 as const;
+export const DATABASE_VERSION = 14 as const;
 export const MAX_NAMESPACE_LENGTH = 128 as const;
 
 export const ASSET_CATEGORIES = [
@@ -73,6 +73,11 @@ export const STORE_DEFINITIONS = {
     indexes: ["namespace", "data_version", "kind"],
     since_version: 1,
   },
+  vocabulary_source_files: {
+    key_path: "url",
+    indexes: [],
+    since_version: 14,
+  },
   image_records: {
     key_path: "record_key",
     indexes: ["namespace", "sha256", "created_at", "last_accessed_at", "pinned"],
@@ -135,7 +140,10 @@ const LEGACY_ASSET_STORE_MIGRATIONS: readonly LegacyAssetStoreMigration[] = [
 ];
 
 export type StoreName = keyof typeof STORE_DEFINITIONS;
-export type NamespacedStoreName = Exclude<StoreName, "image_blobs" | "image_thumbnails">;
+export type NamespacedStoreName = Exclude<
+  StoreName,
+  "image_blobs" | "image_thumbnails" | "vocabulary_source_files"
+>;
 export type UuidNamespacedStoreName = Exclude<
   NamespacedStoreName,
   "assets" | "settings_documents" | "custom_vocabulary_tags"
@@ -368,6 +376,19 @@ export const VocabularyShardSchema = namespaced_schema({
 });
 export type VocabularyShard = z.infer<typeof VocabularyShardSchema>;
 
+/** Tags read from one downloaded vocabulary file, kept so that an unchanged file is not downloaded again. */
+export const VocabularySourceFileSchema = z.strictObject({
+  url: z.url(),
+  /** The server's identifier for this version of the file. */
+  version: z.string().min(1),
+  /** The filter and column mapping the tags were read with. */
+  options: z.string().min(1),
+  /** Size of the tags before compression. */
+  byte_length: z.number().int().positive(),
+  gzip: z.instanceof(ArrayBuffer),
+});
+export type VocabularySourceFile = z.infer<typeof VocabularySourceFileSchema>;
+
 export const NovelAiVibeEncodingSchema = namespaced_schema({
   image_sha256: Sha256Schema,
   model_id: z.string().min(1).max(128),
@@ -487,6 +508,7 @@ export type RecordByStore = {
   custom_vocabulary_tags: CustomVocabularyTag;
   vocabulary_packages: VocabularyPackage;
   vocabulary_shards: VocabularyShard;
+  vocabulary_source_files: VocabularySourceFile;
   image_records: ImageRecord;
   image_blobs: ImageBlob;
   image_thumbnails: ImageThumbnail;
@@ -548,6 +570,10 @@ export interface DBSchema extends IdbDBSchema {
       data_version: IDBValidKey;
       kind: IDBValidKey;
     };
+  };
+  vocabulary_source_files: {
+    key: string;
+    value: VocabularySourceFile;
   };
   image_records: {
     key: string;

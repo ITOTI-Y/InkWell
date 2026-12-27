@@ -121,16 +121,13 @@ export class PackageUpdater {
     }
   }
 
-  async report_query_failure(): Promise<StoredVocabularyPackage | null> {
+  /** `package_record_id` is the version the failed query read, which may no longer be the active one. */
+  async report_query_failure(package_record_id: string): Promise<StoredVocabularyPackage | null> {
     const active = await this.store.find_active_or_confirmed();
-    if (active === null || active.state !== "active") {
+    if (active?.record_id !== package_record_id || active.state !== "active") {
       return null;
     }
     return this.store.reselect_prior_confirmed(active.record_id);
-  }
-
-  async cleanup(): Promise<{ deleted_package_ids: string[] }> {
-    return this.store.cleanup_stale();
   }
 
   private emit(progress: PackageUpdateProgress): void {
@@ -227,6 +224,8 @@ export class PackageUpdater {
       await this.store.mark_ready(staging.record_id);
       this.emit({ phase: "activating", data_version: manifest.data_version });
       await this.store.activate(staging.record_id);
+      // The new version is already in use; anything left over is deleted after the next install.
+      await this.store.cleanup_stale().catch(() => undefined);
       this.emit({ phase: "complete", data_version: manifest.data_version });
       return {
         outcome: "updated",

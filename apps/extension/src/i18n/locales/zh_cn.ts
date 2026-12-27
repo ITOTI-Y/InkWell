@@ -1014,7 +1014,7 @@ const settings = {
     installed_none: "使用内置词库",
     sources_title: "社区词库与本地导入",
     sources_subtitle:
-      "“下载已勾选的词库”会把它们合并成一个词库，全部下载成功后替换当前词库。“单独使用”只下载这一个，并替换当前词库。",
+      "“下载已勾选的词库”会把它们合并成一个词库，全部下载成功后替换当前词库。“单独使用”只下载这一个，并替换当前词库。再次下载时会先检查更新，没有变化的文件不会重新下载。",
     deepghs_site_tags:
       "Danbooru 标签、分类和使用次数。文件较大；取消下方筛选会导入更多标签，占用的内存也明显增加。",
     amenorira_danbooru_zh: "通用、角色、画师、作品和图片信息五类标签，含中文译名、别名和说明。",
@@ -1024,7 +1024,11 @@ const settings = {
     has_header: "第一行是列名",
     sync_enabled_action: "下载已勾选的词库",
     sync_now_action: "单独使用",
+    checking: "正在检查更新",
     sync_success: "词库已更新：{name}",
+    sync_success_partial:
+      "词库已更新：{name}。下载了 {downloaded} 个文件，另有 {unchanged} 个没有变化，未重新下载。",
+    up_to_date: "词库已是最新，没有重新下载。",
     custom_url_title: "添加其他词库",
     custom_url_hint: "填写 CSV 或 JSONL 文件的下载地址，以 https:// 开头。",
     custom_url_placeholder: "https://.../tags.csv",

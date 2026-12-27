@@ -16,6 +16,7 @@ import type {
   VocabularyImportProgressView,
   VocabularyInstallProgressView,
   VocabularySearchPageView,
+  VocabularySyncResult,
 } from "../contracts/ui_capabilities.js";
 import { IDLE_COMMAND_STATE, type CommandState } from "../contracts/view_models.js";
 import { run_command, upsert_by_id } from "../controllers/studio_state.js";
@@ -165,11 +166,11 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
   }
 
   /** One import at a time: a second one would overwrite the progress of the first. */
-  async function run_import(
+  async function run_import<Result>(
     source_id: string | null,
-    operation: (report: (progress: VocabularyImportProgressView) => void) => Promise<void>,
+    operation: (report: (progress: VocabularyImportProgressView) => void) => Promise<Result>,
     on_progress?: (progress: VocabularyImportProgressView) => void,
-  ): Promise<void> {
+  ): Promise<Result> {
     if (importing.value || install_command.value.status === "pending") {
       throw new CodedError("vocabulary_import_busy", "Another vocabulary is being imported");
     }
@@ -177,12 +178,13 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
     syncing_source_id.value = source_id;
     import_progress.value = null;
     try {
-      await operation((progress) => {
+      const result = await operation((progress) => {
         import_progress.value = progress;
         on_progress?.(progress);
       });
       await load_installed();
       void useDiagnosticsStore().refresh();
+      return result;
     } finally {
       syncing_source_id.value = null;
       importing.value = false;
@@ -192,7 +194,7 @@ export const useVocabularyStore = defineStore("vocabulary", () => {
   function sync_community_source(
     sources: readonly CommunityVocabularySourceInput[],
     on_progress?: (progress: VocabularyImportProgressView) => void,
-  ): Promise<void> {
+  ): Promise<VocabularySyncResult> {
     const { vocabulary } = useStudioRuntimeStore().capabilities;
     return run_import(
       sources[0]?.id ?? null,

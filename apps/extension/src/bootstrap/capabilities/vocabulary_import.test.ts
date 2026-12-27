@@ -84,7 +84,9 @@ it("cancels a pending read and never starts the next source", async () => {
   const response = new Response(new ReadableStream<Uint8Array>({ cancel: cancelled }));
   const fetch_impl = vi.fn<typeof fetch>().mockResolvedValue(response);
   const job = start_community_source_sync({ database, fetch_impl }, [a, b]);
-  await Promise.resolve();
+  await vi.waitFor(() => {
+    expect(fetch_impl).toHaveBeenCalledOnce();
+  });
   job.cancel();
   await expect(job.completed).rejects.toMatchObject({ code: "vocabulary_import_cancelled" });
   expect(cancelled).toHaveBeenCalledOnce();
@@ -92,4 +94,111 @@ it("cancels a pending read and never starts the next source", async () => {
   expect(
     await new VocabularyPackageStore(database, "vocabulary").find_active_or_confirmed(),
   ).toBeNull();
+});
+
+function file_server(files: Record<string, { version?: string; body: string }>) {
+  const requests: string[] = [];
+  const fetch_impl: typeof fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : input.toString();
+    const method = init?.method ?? "GET";
+    requests.push(`${method} ${url.slice(url.lastIndexOf("/") + 1)}`);
+    const file = files[url];
+    if (file === undefined) return Promise.resolve(new Response(null, { status: 404 }));
+    return Promise.resolve(
+      new Response(method === "HEAD" ? null : file.body, {
+        headers: file.version === undefined ? {} : { etag: file.version },
+      }),
+    );
+  };
+  return {
+    files,
+    fetch_impl,
+    take_requests: () => requests.splice(0).sort(),
+  };
+}
+
+async function installed_tags(): Promise<readonly unknown[]> {
+  const store = new VocabularyPackageStore(await open_database(), "vocabulary");
+  const { payload } = await decode_shard_bytes(await store.shard_bytes("detail/0.msgpack.gz"));
+  if (payload.kind !== "detail") throw new Error("Missing detail shard");
+  return payload.records;
+}
+
+it("downloads only the files that changed since the last sync", async () => {
+  const database = await open_database();
+  const server = file_server({
+    [a.url]: { version: '"a1"', body: 'tag,count,notes\ncat,20,"two\nlines"\nrare,1,' },
+    [b.url]: { version: '"b1"', body: "name,zh\ncat,猫" },
+  });
+  const sources = [{ ...a, minimum_posts: 10 }, b];
+  const sync = (list: Parameters<typeof start_community_source_sync>[1]) =>
+    start_community_source_sync({ database, fetch_impl: server.fetch_impl }, list).completed;
+
+  expect(await sync(sources)).toEqual({ status: "updated", downloaded: 2, unchanged: 0 });
+  expect(server.take_requests()).toEqual(["GET a.csv", "GET b.csv"]);
+  const first = await new VocabularyPackageStore(database, "vocabulary").find_active_or_confirmed();
+
+  server.files[a.url] = { version: 'W/"a1"', body: "unused" };
+  expect(await sync(sources)).toEqual({ status: "up_to_date" });
+  expect(server.take_requests()).toEqual(["HEAD a.csv", "HEAD b.csv"]);
+  expect(
+    (await new VocabularyPackageStore(database, "vocabulary").find_active_or_confirmed())
+      ?.record_id,
+  ).toBe(first?.record_id);
+
+  server.files[b.url] = { version: '"b2"', body: "name,zh\ncat,猫咪\nfox,狐狸" };
+  expect(await sync(sources)).toEqual({ status: "updated", downloaded: 1, unchanged: 1 });
+  expect(server.take_requests()).toEqual(["GET b.csv", "HEAD a.csv", "HEAD b.csv"]);
+  expect(await installed_tags()).toMatchObject([
+    { tag: "cat", popularity: 20, translation: "猫咪", description: "two\nlines" },
+    { tag: "fox", translation: "狐狸" },
+  ]);
+
+  expect(await sync(b)).toEqual({ status: "updated", downloaded: 0, unchanged: 1 });
+  expect(server.take_requests()).toEqual(["HEAD b.csv"]);
+});
+
+it("downloads a file again when its version is unknown or it is read differently", async () => {
+  const database = await open_database();
+  const server = file_server({ [a.url]: { body: "tag,count\ncat,20\nrare,1" } });
+  const sync = (minimum_posts?: number) =>
+    start_community_source_sync(
+      { database, fetch_impl: server.fetch_impl },
+      minimum_posts === undefined ? a : { ...a, minimum_posts },
+    ).completed;
+  const updated = { status: "updated", downloaded: 1, unchanged: 0 };
+
+  expect(await sync()).toEqual(updated);
+  server.files[a.url] = { version: '"a1"', body: "tag,count\ncat,20\nrare,1" };
+  expect(await sync()).toEqual(updated);
+  expect(await sync(10)).toEqual(updated);
+  expect(await installed_tags()).toMatchObject([{ tag: "cat" }]);
+  expect(server.take_requests()).toEqual(["GET a.csv", "GET a.csv", "GET a.csv"]);
+});
+
+it("installs the downloaded copy again after a local file replaced the vocabulary", async () => {
+  const database = await open_database();
+  const server = file_server({ [a.url]: { version: '"a1"', body: "tag\ncat" } });
+  const sync = () =>
+    start_community_source_sync({ database, fetch_impl: server.fetch_impl }, a).completed;
+  await sync();
+  await start_vocabulary_import(database, new File(["tag\nfox"], "tags.csv")).completed;
+  expect(await sync()).toEqual({ status: "updated", downloaded: 0, unchanged: 1 });
+  expect(await installed_tags()).toMatchObject([{ tag: "cat" }]);
+});
+
+it("keeps finished downloads when a later file fails, and drops copies of removed sources", async () => {
+  const database = await open_database();
+  const server = file_server({ [a.url]: { version: '"a1"', body: "tag\ncat" } });
+  const sync = (list: Parameters<typeof start_community_source_sync>[1]) =>
+    start_community_source_sync({ database, fetch_impl: server.fetch_impl }, list).completed;
+  await expect(sync([a, b])).rejects.toThrow("beta: HTTP 404");
+  server.take_requests();
+
+  server.files[b.url] = { version: '"b1"', body: "tag\nfox" };
+  expect(await sync([a, b])).toEqual({ status: "updated", downloaded: 1, unchanged: 1 });
+  expect(server.take_requests()).toEqual(["GET b.csv", "HEAD a.csv"]);
+
+  await sync(b);
+  expect(await database.getAllKeys("vocabulary_source_files")).toEqual([b.url]);
 });

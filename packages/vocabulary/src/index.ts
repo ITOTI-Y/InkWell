@@ -27,7 +27,11 @@ export {
   VocabularyPackageStore,
   VOCABULARY_PACKAGE_STATES,
 } from "./package_store.js";
-export type { StoredVocabularyPackage, VocabularyPackageState } from "./package_store.js";
+export type {
+  StoredVocabularyPackage,
+  VocabularyPackageState,
+  VocabularySourceVersion,
+} from "./package_store.js";
 
 export { PackageUpdateError, PackageUpdater } from "./package_updater.js";
 export type {

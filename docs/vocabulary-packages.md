@@ -257,6 +257,13 @@ import JSONL or a legacy v2 JSON document. The Library's vocabulary tab installs
 The deepghs preset downloads the entire file and initially selects records with at least ten
 posts. Clear the filter to index every valid record; building the full index needs more memory.
 
+Before downloading, Studio compares each file's `ETag` (or `Last-Modified`) with the version it read
+last time. When every file is unchanged and the active vocabulary was built from the same files, it
+downloads nothing. Otherwise it downloads only the files that changed, reads the others from the
+copy on this device, and builds the vocabulary again. A copy holds the tags left after the filter,
+so changing the filter or the column mapping downloads the file again. A server that sends neither
+header to web pages, such as `raw.githubusercontent.com`, has its file downloaded every time.
+
 Remote files are limited to 256 MiB each. CSV and JSONL streams are split at record boundaries;
 a batch can contain at most 33,554,432 UTF-16 code units. Studio accepts up to 2,000,000 distinct
 normalized tags per import. Duplicate tags keep the first nonempty text fields, merge aliases,
@@ -270,7 +277,14 @@ Packages and shards are stored in the `tavern_canvas_v3` IndexedDB database, in 
 bytes are held base64 encoded inside the shard record, because the frozen store schema offers the
 payload field as its only extension point for binary content.
 
+The `vocabulary_source_files` store keeps the tags read from each downloaded source file, gzip
+compressed and keyed by URL. Copies of addresses that are no longer in the source list are deleted
+at the next download. Backups do not include them.
+
 Package lifecycle states are `staging`, `ready`, `active`, `confirmed`, `superseded`, and `failed`.
+After a new package is activated, the older ones are deleted except the last one that answered a
+search, which is used again if the new package cannot be read. An install that was interrupted is
+deleted once it is a day old.
 
 ## Building a package
 

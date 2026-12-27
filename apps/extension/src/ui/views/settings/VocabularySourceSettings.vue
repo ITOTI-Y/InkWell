@@ -20,6 +20,7 @@ import SectionCard from "../../components/layout/SectionCard.vue";
 import type {
   CommunityVocabularySourceInput,
   VocabularyColumnMapping,
+  VocabularySyncResult,
 } from "../../contracts/ui_capabilities.js";
 import { error_label } from "../../error_label.js";
 import { useSettingsStore, useToastStore, useVocabularyStore } from "../../stores/index.js";
@@ -243,6 +244,8 @@ const progress_percent = computed<number>(() => {
     return 0;
   }
   switch (progress.phase) {
+    case "checking":
+      return 2;
     case "reading":
       return progress.total_bytes > 0
         ? Math.min(25, Math.round((progress.received_bytes / progress.total_bytes) * 25))
@@ -272,6 +275,8 @@ const progress_label = computed(() => {
     return t("settings.data.vocabulary_import.progress_indexing");
   }
   switch (progress.phase) {
+    case "checking":
+      return t("settings.vocabulary_sources.checking");
     case "reading":
       return t("settings.data.vocabulary_import.progress_reading", {
         received: progress.received_bytes,
@@ -313,10 +318,14 @@ onBeforeUnmount(() => {
 });
 
 /** Runs one import and reports how it ended. Resolves to whether it succeeded. */
-async function run_import(import_tags: () => Promise<void>, success: string): Promise<boolean> {
+async function run_import<Result>(
+  import_tags: () => Promise<Result>,
+  success: (result: Result) => string,
+): Promise<boolean> {
   import_error.value = null;
+  let result: Result;
   try {
-    await import_tags();
+    result = await import_tags();
   } catch (error) {
     const cancelled = failure_code(error) === "vocabulary_import_cancelled";
     if (cancelled) {
@@ -328,8 +337,18 @@ async function run_import(import_tags: () => Promise<void>, success: string): Pr
     }
     return false;
   }
-  toast_store.success(success);
+  toast_store.success(success(result));
   return true;
+}
+
+function sync_message(result: VocabularySyncResult, name: string): string {
+  if (result.status === "up_to_date") {
+    return t("settings.vocabulary_sources.up_to_date");
+  }
+  const { downloaded, unchanged } = result;
+  return unchanged > 0
+    ? t("settings.vocabulary_sources.sync_success_partial", { name, downloaded, unchanged })
+    : t("settings.vocabulary_sources.sync_success", { name });
 }
 
 async function sync_sources(sources: readonly DisplaySource[]): Promise<void> {
@@ -347,9 +366,7 @@ async function sync_sources(sources: readonly DisplaySource[]): Promise<void> {
   );
   await run_import(
     () => vocabulary_store.sync_community_source(inputs),
-    t("settings.vocabulary_sources.sync_success", {
-      name: sources.map((source) => source.repo).join(", "),
-    }),
+    (result) => sync_message(result, sources.map((source) => source.repo).join(", ")),
   );
 }
 
@@ -443,7 +460,7 @@ async function commit_mapped_import(): Promise<void> {
   };
   const imported = await run_import(
     () => vocabulary_store.import_csv_or_jsonl(file, mapping),
-    t("settings.data.vocabulary_import.success"),
+    () => t("settings.data.vocabulary_import.success"),
   );
   if (imported) {
     close_mapping_preview();
@@ -460,7 +477,7 @@ async function process_selected_file(file: File): Promise<void> {
   }
   await run_import(
     () => vocabulary_store.import_local_package(file),
-    t("settings.data.vocabulary_import.success"),
+    () => t("settings.data.vocabulary_import.success"),
   );
 }
 

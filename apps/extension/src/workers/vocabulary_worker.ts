@@ -642,8 +642,11 @@ export class PackageStoreShardByteSource implements ShardByteSource {
   }
 
   async report_query_failure(): Promise<void> {
-    const { updater } = await this.#ensure_ready();
-    await updater.report_query_failure();
+    const { store, updater } = await this.#ensure_ready();
+    const used = await store.find_active_or_confirmed();
+    if (used !== null) {
+      await updater.report_query_failure(used.record_id);
+    }
   }
 
   #ensure_ready(): Promise<ReadyPackageAccess> {

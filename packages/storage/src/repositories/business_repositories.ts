@@ -42,7 +42,9 @@ import {
   type VocabularyPackage,
   VocabularyPackageSchema,
   type VocabularyShard,
+  type VocabularySourceFile,
   VocabularyShardSchema,
+  VocabularySourceFileSchema,
 } from "../database_schema.js";
 import { type ImageRecordUnion, ImageRecordUnionSchema } from "../images/image_schema.js";
 import {
@@ -937,6 +939,28 @@ export class VocabularyShardRepository extends IndexedDbRepository<
 export class ImageRecordRepository extends IndexedDbRepository<"image_records", ImageRecordUnion> {
   constructor(database: IDBPDatabase<DBSchema>) {
     super(database, "image_records", ImageRecordUnionSchema);
+  }
+}
+
+export class VocabularySourceFileRepository {
+  constructor(private readonly database: IDBPDatabase<DBSchema>) {}
+
+  async get(url: string): Promise<VocabularySourceFile | null> {
+    const raw = await this.database.get("vocabulary_source_files", url);
+    return raw === undefined ? null : VocabularySourceFileSchema.parse(raw);
+  }
+
+  async put(record: VocabularySourceFile): Promise<void> {
+    await this.database.put("vocabulary_source_files", VocabularySourceFileSchema.parse(record));
+  }
+
+  /** Deletes every file whose address is not in `urls`. */
+  async keep_only(urls: ReadonlySet<string>): Promise<void> {
+    for (const url of await this.database.getAllKeys("vocabulary_source_files")) {
+      if (!urls.has(url)) {
+        await this.database.delete("vocabulary_source_files", url);
+      }
+    }
   }
 }
 

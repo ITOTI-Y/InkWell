@@ -1048,7 +1048,7 @@ const settings = {
     installed_none: "Using bundled vocabulary",
     sources_title: "Community vocabularies and local import",
     sources_subtitle:
-      "“Download ticked” merges the ticked vocabularies into one and replaces the current vocabulary once all have downloaded. “Use only this” downloads one and replaces the current vocabulary with it.",
+      "“Download ticked” merges the ticked vocabularies into one and replaces the current vocabulary once all have downloaded. “Use only this” downloads one and replaces the current vocabulary with it. Later downloads check for updates first and skip files that have not changed.",
     deepghs_site_tags:
       "Danbooru tags with categories and usage counts. The file is large; turning off the filter below imports more tags and uses much more memory.",
     amenorira_danbooru_zh:
@@ -1060,7 +1060,11 @@ const settings = {
     has_header: "First row contains column names",
     sync_enabled_action: "Download ticked",
     sync_now_action: "Use only this",
+    checking: "Checking for updates",
     sync_success: "Vocabulary updated: {name}",
+    sync_success_partial:
+      "Vocabulary updated: {name}. Files downloaded: {downloaded}. Unchanged and not downloaded again: {unchanged}.",
+    up_to_date: "The vocabulary is up to date. Nothing was downloaded.",
     custom_url_title: "Add another vocabulary",
     custom_url_hint: "The download address of a CSV or JSONL file, starting with https://.",
     custom_url_placeholder: "https://.../tags.csv",

@@ -71,6 +71,7 @@ export type {
   UuidNamespacedStoreName,
   VocabularyPackage,
   VocabularyShard,
+  VocabularySourceFile,
 } from "./database_schema.js";
 
 export { dispose_database, open_database } from "./open_database.js";
@@ -110,6 +111,7 @@ export {
   SettingsDocumentRepository,
   VocabularyPackageRepository,
   VocabularyShardRepository,
+  VocabularySourceFileRepository,
 } from "./repositories/business_repositories.js";
 export type {
   AnyBusinessRepository,

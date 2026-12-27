@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { deleteDB } from "idb";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   vocabulary_alias_shard_partition,
@@ -597,6 +597,63 @@ describe("ImportBuilder -- activation only after one successful query", () => {
     await builder.report_query_success();
     const after = await store.find_active_or_confirmed();
     expect(after?.state).toBe("confirmed");
+  });
+
+  it("keeps only the new package and the last one that worked", async () => {
+    const database = await open_database();
+    const store = new VocabularyPackageStore(database, NAMESPACE);
+    async function import_tag(tag: string, works: boolean): Promise<string> {
+      const builder = create_builder(database);
+      await builder.import_batch({
+        format: "tavern_canvas_jsonl",
+        batch_index: 0,
+        batch_count: 1,
+        payload: jsonl([{ tag, aliases: [], popularity: 1 }]),
+      });
+      if (works) await builder.report_query_success();
+      const active = await store.find_active_or_confirmed();
+      if (active === null) throw new Error("The import is not active");
+      return active.record_id;
+    }
+    async function stored_ids(): Promise<string[]> {
+      return (await store.list_packages()).map((record) => record.record_id).sort();
+    }
+
+    await import_tag("one", true);
+    const two = await import_tag("two", true);
+    const three = await import_tag("three", false);
+    expect(await stored_ids()).toEqual([two, three].sort());
+    const four = await import_tag("four", false);
+    expect(await stored_ids()).toEqual([two, four].sort());
+
+    const owners = (await database.getAll("vocabulary_shards")).map(
+      (shard) => (shard.payload as { package_record_id: string }).package_record_id,
+    );
+    expect([...new Set(owners)].sort()).toEqual([two, four].sort());
+  });
+
+  it("deletes an interrupted install only after a day", async () => {
+    const database = await open_database();
+    const store = new VocabularyPackageStore(database, NAMESPACE);
+    const builder = create_builder(database);
+    await builder.import_batch({
+      format: "tavern_canvas_jsonl",
+      batch_index: 0,
+      batch_count: 1,
+      payload: jsonl([{ tag: "one", aliases: [], popularity: 1 }]),
+    });
+    const interrupted = await store.create_staging_package(await store.manifest());
+    expect(await store.cleanup_stale()).toEqual({ deleted_package_ids: [] });
+
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 25 * 60 * 60 * 1000 });
+    try {
+      expect(await store.cleanup_stale()).toEqual({
+        deleted_package_ids: [interrupted.record_id],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await store.find_active_or_confirmed()).not.toBeNull();
   });
 
   it("reselects the prior confirmed package on report_query_failure", async () => {

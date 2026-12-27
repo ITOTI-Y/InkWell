@@ -7,7 +7,11 @@ import {
   type VocabularyRecord,
 } from "@tavern-canvas/contracts";
 
-import type { StoredVocabularyPackage, VocabularyPackageStore } from "../package_store.js";
+import type {
+  StoredVocabularyPackage,
+  VocabularyPackageStore,
+  VocabularySourceVersion,
+} from "../package_store.js";
 import {
   parse_community_csv,
   parse_community_jsonl,
@@ -354,7 +358,7 @@ export class ImportBuilder {
     this.#on_progress?.(progress);
   }
 
-  async finish(): Promise<void> {
+  async finish(sources?: readonly VocabularySourceVersion[]): Promise<void> {
     this.#assert_not_cancelled();
     if (
       this.#finalized ||
@@ -402,7 +406,7 @@ export class ImportBuilder {
         );
       }
 
-      this.#staging = await this.#store.create_staging_package(manifest_result.data);
+      this.#staging = await this.#store.create_staging_package(manifest_result.data, sources);
 
       for (const [index, shard] of encoded.entries()) {
         this.#assert_not_cancelled();
@@ -414,6 +418,8 @@ export class ImportBuilder {
       this.#emit({ phase: "activating" });
       this.#assert_not_cancelled();
       await this.#store.activate(this.#staging.record_id);
+      // The new version is already in use; anything left over is deleted after the next import.
+      await this.#store.cleanup_stale().catch(() => undefined);
       this.#emit({
         phase: "complete",
         data_version: this.#data_version,

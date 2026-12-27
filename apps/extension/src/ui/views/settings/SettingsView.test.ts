@@ -971,6 +971,34 @@ describe("SettingsView translation & community vocabulary sources", () => {
     ]);
   });
 
+  it.each([
+    [{ status: "up_to_date" }, "The vocabulary is up to date. Nothing was downloaded."],
+    [
+      { status: "updated", downloaded: 1, unchanged: 5 },
+      "Vocabulary updated: deepghs/site_tags. Files downloaded: 1. Unchanged and not downloaded again: 5.",
+    ],
+    [{ status: "updated", downloaded: 1, unchanged: 0 }, "Vocabulary updated: deepghs/site_tags"],
+  ] as const)("says what a vocabulary download did: %o", async (result, message) => {
+    const capabilities = create_unavailable_capabilities();
+    const controller = build_controller({
+      ...capabilities,
+      settings: recording_settings_capability([]),
+      vocabulary: {
+        ...capabilities.vocabulary,
+        installed: () => Promise.resolve(null),
+        sync_community_source: () => Promise.resolve(result),
+      },
+    });
+    const { wrapper } = await mount_view_with_live_controller(controller);
+    await wrapper
+      .get('[data-testid="community-vocab-source"]')
+      .findAll("button")
+      .find((button) => button.text().trim() === "Use only this")
+      ?.trigger("click");
+    await flushPromises();
+    expect(useToastStore().visible_toasts.map((toast) => toast.title)).toContain(message);
+  });
+
   it("puts a removed source back without touching sources added since", async () => {
     const source = (id: string): VocabularySourceConfig => ({
       id,

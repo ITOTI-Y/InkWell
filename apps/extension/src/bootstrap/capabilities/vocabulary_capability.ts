@@ -21,6 +21,7 @@ import type {
   VocabularyCapability,
   VocabularyInstallProgressView,
   VocabularySearchPageView,
+  VocabularySyncResult,
 } from "../../ui/contracts/ui_capabilities.js";
 import { capability_unavailable_error } from "../capability_resolution.js";
 import { VocabularyImportError } from "./_vocabulary_import_error.js";
@@ -231,7 +232,7 @@ export function merge_custom_tags_into_page(
 
 export function create_vocabulary_capability(deps: VocabularyCapabilityDeps): VocabularyCapability {
   let installing: VocabularyCatalogClient | null = null;
-  let active_import: VocabularyImportOperation | null = null;
+  let active_import: Pick<VocabularyImportOperation, "cancel"> | null = null;
   let client: Promise<VocabularyClient> | null = null;
   let custom_tags_cache: readonly CustomVocabularyTag[] | null = null;
   let custom_tags_namespace: string | null = null;
@@ -412,15 +413,19 @@ export function create_vocabulary_capability(deps: VocabularyCapabilityDeps): Vo
         on_progress,
       );
       active_import = operation;
+      let result: VocabularySyncResult;
       try {
-        await operation.completed;
+        result = await operation.completed;
       } finally {
         if (active_import === operation) {
           active_import = null;
         }
       }
-      recreate_client();
-      deps.on_vocabulary_mutated?.();
+      if (result.status === "updated") {
+        recreate_client();
+        deps.on_vocabulary_mutated?.();
+      }
+      return result;
     },
     async import_csv_or_jsonl(file, mapping, on_progress) {
       if (active_import || installing)

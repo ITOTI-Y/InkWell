@@ -580,11 +580,17 @@ describe("PackageUpdater query confirmation lifecycle", () => {
     ]);
     const { old_active, updater } = await perform_update(database, v1, v2);
 
-    const reselected = await updater.report_query_failure();
+    const store = new VocabularyPackageStore(database, NAMESPACE);
+    const new_active = await store.find_active_or_confirmed();
+    if (new_active === null) throw new Error("The new version is not active");
+
+    expect(await updater.report_query_failure(old_active.record_id)).toBeNull();
+    expect((await store.find_active_or_confirmed())?.record_id).toBe(new_active.record_id);
+
+    const reselected = await updater.report_query_failure(new_active.record_id);
     expect(reselected?.record_id).toBe(old_active.record_id);
     expect(reselected?.state).toBe("confirmed");
 
-    const store = new VocabularyPackageStore(database, NAMESPACE);
     const active = await store.find_active_or_confirmed();
     expect(active?.record_id).toBe(old_active.record_id);
     expect(active?.manifest.data_version).toBe("1.0.0");
@@ -595,7 +601,7 @@ describe("PackageUpdater query confirmation lifecycle", () => {
   });
 });
 
-describe("PackageUpdater.cleanup", () => {
+describe("VocabularyPackageStore.cleanup_stale", () => {
   it("removes only unpinned superseded/failed staging data, never active/confirmed/pinned/in-progress data", async () => {
     const database = await open_database();
     const spec: ShardSpec = {
@@ -653,15 +659,7 @@ describe("PackageUpdater.cleanup", () => {
       require_bytes(abandoned_staging.shard_bytes, spec.path),
     );
 
-    const { client } = create_fake_client(confirmed);
-    const updater = new PackageUpdater({
-      database,
-      namespace: NAMESPACE,
-      client,
-      current_extension_version: CURRENT_EXTENSION_VERSION,
-    });
-
-    const { deleted_package_ids } = await updater.cleanup();
+    const { deleted_package_ids } = await store.cleanup_stale();
 
     expect(deleted_package_ids).toEqual([superseded_staged.record_id]);
 

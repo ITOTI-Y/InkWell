@@ -1242,6 +1242,7 @@ function create_vocabulary_capability(): VocabularyCapability {
         malformed_records: 0,
         merge_conflicts: 0,
       });
+      return { status: "updated", downloaded: 1, unchanged: 0 };
     },
     import_csv_or_jsonl: async (_file, _mapping, on_progress) => {
       on_progress?.({ phase: "indexing" });

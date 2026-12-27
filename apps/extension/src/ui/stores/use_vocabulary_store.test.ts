@@ -78,7 +78,9 @@ describe("useVocabularyStore", () => {
       sync_community_source: (_sources, on_progress) => {
         on_progress?.({ phase: "indexing" });
         return new Promise((resolve) => {
-          finish = resolve;
+          finish = () => {
+            resolve({ status: "updated", downloaded: 1, unchanged: 0 });
+          };
         });
       },
     });

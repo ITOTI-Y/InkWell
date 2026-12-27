@@ -28,7 +28,6 @@ import {
   type VocabularyShard,
 } from "@tavern-canvas/storage";
 
-/** `superseded` and `failed` versions are inert leftovers that cleanup_stale() may remove. */
 export const VOCABULARY_PACKAGE_STATES = [
   "staging",
   "ready",
@@ -42,6 +41,8 @@ export type VocabularyPackageState = (typeof VOCABULARY_PACKAGE_STATES)[number];
 const KNOWN_STATES: ReadonlySet<string> = new Set(VOCABULARY_PACKAGE_STATES);
 // Exactly one record is active or confirmed at a time; activate() enforces it.
 const ACTIVE_LIKE_STATES: ReadonlySet<VocabularyPackageState> = new Set(["active", "confirmed"]);
+/** An unfinished install younger than this may still be running in another tab. */
+const ABANDONED_INSTALL_MS = 24 * 60 * 60 * 1000;
 
 export class PackageStoreError extends Error {
   constructor(message: string) {
@@ -66,6 +67,14 @@ function as_semver_data_version(value: number | string): string {
   return value;
 }
 
+const VocabularySourceVersionSchema = z.strictObject({
+  url: z.string().min(1),
+  version: z.string().min(1),
+  options: z.string().min(1),
+});
+/** One downloaded file a package was built from: its address, its version, and how it was read. */
+export type VocabularySourceVersion = z.infer<typeof VocabularySourceVersionSchema>;
+
 const StoredPackagePayloadSchema = z.strictObject({
   package_id: VocabularyPackageIdSchema,
   changelog: z.string().min(1).max(4_096),
@@ -75,6 +84,7 @@ const StoredPackagePayloadSchema = z.strictObject({
   shard_entries: z.array(VocabularyShardEntrySchema),
   pinned: z.boolean(),
   confirmed_at: TimestampSchema.optional(),
+  sources: z.array(VocabularySourceVersionSchema).optional(),
 });
 type StoredPackagePayload = z.infer<typeof StoredPackagePayloadSchema>;
 
@@ -114,6 +124,7 @@ function package_payload_to_json(payload: StoredPackagePayload): JsonValue {
     shard_entries: payload.shard_entries,
     pinned: payload.pinned,
     ...(payload.confirmed_at === undefined ? {} : { confirmed_at: payload.confirmed_at }),
+    ...(payload.sources === undefined ? {} : { sources: payload.sources }),
   });
 }
 
@@ -140,6 +151,8 @@ export interface StoredVocabularyPackage {
   readonly state: VocabularyPackageState;
   readonly pinned: boolean;
   readonly confirmed_at: string | undefined;
+  /** Set only when every file the package was built from has a known version. */
+  readonly sources: readonly VocabularySourceVersion[] | undefined;
   readonly manifest: VocabularyManifest;
 }
 
@@ -163,8 +176,24 @@ function to_stored_package(record: VocabularyPackage): StoredVocabularyPackage {
     state: as_package_state(record.state),
     pinned: payload.pinned,
     confirmed_at: payload.confirmed_at,
+    sources: payload.sources,
     manifest: to_manifest(as_semver_data_version(record.data_version), payload),
   };
+}
+
+/** The version to return to when the active one turns out to be unusable: the last one that worked. */
+function find_prior_confirmed(
+  records: readonly VocabularyPackage[],
+): VocabularyPackage | undefined {
+  return records
+    .map((record) => ({ record, payload: parse_package_payload(record.payload) }))
+    .filter(
+      ({ record, payload }) =>
+        as_package_state(record.state) === "superseded" && payload.confirmed_at !== undefined,
+    )
+    .sort((left, right) =>
+      (right.payload.confirmed_at ?? "").localeCompare(left.payload.confirmed_at ?? ""),
+    )[0]?.record;
 }
 
 export class VocabularyPackageStore {
@@ -213,7 +242,10 @@ export class VocabularyPackageStore {
     this.active_package_cache = undefined;
   }
 
-  async create_staging_package(manifest: VocabularyManifest): Promise<StoredVocabularyPackage> {
+  async create_staging_package(
+    manifest: VocabularyManifest,
+    sources?: readonly VocabularySourceVersion[],
+  ): Promise<StoredVocabularyPackage> {
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
     const record: VocabularyPackage = {
@@ -233,6 +265,7 @@ export class VocabularyPackageStore {
         minimum_extension_version: manifest.minimum_extension_version,
         shard_entries: manifest.shards,
         pinned: false,
+        ...(sources === undefined ? {} : { sources: [...sources] }),
       }),
     };
     await this.packages.create(this.namespace, record);
@@ -322,17 +355,9 @@ export class VocabularyPackageStore {
   ): Promise<StoredVocabularyPackage | null> {
     return with_transaction(this.database, ["vocabulary_packages"], async (transaction) => {
       const records = await this.packages.list(this.namespace, transaction);
-      const candidates = records
-        .filter((record) => record.id !== failed_package_record_id)
-        .map((record) => ({ record, payload: parse_package_payload(record.payload) }))
-        .filter(
-          ({ record, payload }) =>
-            as_package_state(record.state) === "superseded" && payload.confirmed_at !== undefined,
-        )
-        .sort((left, right) =>
-          (right.payload.confirmed_at ?? "").localeCompare(left.payload.confirmed_at ?? ""),
-        );
-      const chosen = candidates[0];
+      const chosen = find_prior_confirmed(
+        records.filter((record) => record.id !== failed_package_record_id),
+      );
 
       const failed_record = records.find((record) => record.id === failed_package_record_id);
       if (failed_record !== undefined) {
@@ -351,7 +376,7 @@ export class VocabularyPackageStore {
         return null;
       }
       const restored: VocabularyPackage = {
-        ...chosen.record,
+        ...chosen,
         state: "confirmed" satisfies VocabularyPackageState,
         updated_at: new Date().toISOString(),
       };
@@ -376,13 +401,23 @@ export class VocabularyPackageStore {
     this.invalidate_active_package_cache();
   }
 
+  /** Deletes every version except the active one, the one to return to, and pinned ones. */
   async cleanup_stale(): Promise<{ deleted_package_ids: string[] }> {
     const package_records = await this.packages.list(this.namespace);
+    const prior = find_prior_confirmed(package_records);
+    const abandoned_before = Date.now() - ABANDONED_INSTALL_MS;
     const deletable = package_records.filter((record) => {
-      const payload = parse_package_payload(record.payload);
+      if (record.id === prior?.id || parse_package_payload(record.payload).pinned) {
+        return false;
+      }
       const state = as_package_state(record.state);
-      return (state === "superseded" || state === "failed") && !payload.pinned;
+      return state === "staging" || state === "ready"
+        ? Date.parse(record.updated_at) < abandoned_before
+        : !ACTIVE_LIKE_STATES.has(state);
     });
+    if (deletable.length === 0) {
+      return { deleted_package_ids: [] };
+    }
     const deletable_ids = new Set(deletable.map((record) => record.id));
 
     const shard_records = await this.shards.list(this.namespace);

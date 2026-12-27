@@ -2,15 +2,18 @@ import {
   VOCABULARY_TOKEN_REFERENCE,
   type VocabularyRemoteSettings,
 } from "@tavern-canvas/contracts";
-import type { StorageDatabase } from "@tavern-canvas/storage";
+import { VocabularySourceFileRepository, type StorageDatabase } from "@tavern-canvas/storage";
 import {
+  COMMUNITY_VOCABULARY_SOURCES,
   DEFAULT_MAX_BATCH_PAYLOAD_LENGTH,
   extract_csv_header,
   preview_community_csv,
   ImportBuilder,
   VocabularyPackageStore,
   type ExtendedVocabularyImportFormat,
+  type ImportedRecordDraft,
   type VocabularyColumnMapping,
+  type VocabularySourceVersion,
 } from "@tavern-canvas/vocabulary";
 
 import type { SecretResolverPort } from "../../host/sillytavern_secret_resolver.js";
@@ -18,6 +21,7 @@ import { with_hub_token } from "../../modules/vocabulary/vocabulary_catalog_clie
 import type {
   CommunityVocabularySourceInput,
   VocabularyImportProgressView,
+  VocabularySyncResult,
 } from "../../ui/contracts/ui_capabilities.js";
 import { VocabularyImportError } from "./_vocabulary_import_error.js";
 
@@ -28,8 +32,8 @@ const LOCAL_IMPORT_MINIMUM_EXTENSION_VERSION = "3.0.0";
 const LOCAL_IMPORT_CHANGELOG = "Imported from a local file";
 const MAX_REMOTE_SOURCE_BYTES = 256 * 1024 * 1024;
 
-export interface VocabularyImportOperation {
-  readonly completed: Promise<void>;
+export interface VocabularyImportOperation<Result = void> {
+  readonly completed: Promise<Result>;
   cancel(): void;
 }
 
@@ -198,6 +202,7 @@ async function append_stream(
   on_progress?: ProgressListener,
   minimum_posts = 0,
   byte_limit = Infinity,
+  on_records?: (records: readonly ImportedRecordDraft[]) => void,
 ): Promise<void> {
   const reader = stream.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -255,6 +260,7 @@ async function append_stream(
       minimum_posts,
     );
     accepted += result.records.length;
+    on_records?.(result.records);
   }
 
   const cancel = (): void => {
@@ -402,18 +408,74 @@ export interface CommunitySourceSyncDeps {
   readonly fetch_impl?: typeof fetch;
 }
 
+/** Raise this when the same file would be read into different tags, or old copies keep the old tags. */
+const SOURCE_READER_REVISION = 1;
+
+function reading_options(source: CommunityVocabularySourceInput): string {
+  return JSON.stringify([
+    SOURCE_READER_REVISION,
+    source.format,
+    source.minimum_posts ?? 0,
+    source.mapping ?? null,
+  ]);
+}
+
+function parse_source_url(source: CommunityVocabularySourceInput): URL {
+  if (!URL.canParse(source.url) || new URL(source.url).protocol !== "https:")
+    throw new VocabularyImportError(
+      "vocabulary_import_invalid_format",
+      source.id + ": Community vocabulary sources require HTTPS",
+    );
+  return new URL(source.url);
+}
+
+/** A server marks the same version as weak (`W/`) when it compresses the response. */
+function response_version(response: Response): string | null {
+  return (
+    response.headers.get("etag")?.replace(/^W\//u, "") ?? response.headers.get("last-modified")
+  );
+}
+
+/** Null when the server does not tell; the file is then downloaded. */
+async function current_version(
+  fetch_fn: typeof fetch,
+  url: URL,
+  signal: AbortSignal,
+): Promise<string | null> {
+  try {
+    const response = await fetch_fn(url.href, { method: "HEAD", cache: "no-cache", signal });
+    return response.ok ? response_version(response) : null;
+  } catch {
+    signal.throwIfAborted();
+    return null;
+  }
+}
+
+async function save_source_copy(
+  files: VocabularySourceFileRepository,
+  source: VocabularySourceVersion,
+  lines: readonly Blob[],
+): Promise<void> {
+  const content = new Blob([...lines]);
+  const gzip = await new Response(
+    content.stream().pipeThrough(new CompressionStream("gzip")),
+  ).arrayBuffer();
+  await files.put({ ...source, byte_length: content.size, gzip });
+}
+
 export function start_community_source_sync(
   deps: CommunitySourceSyncDeps,
   source: CommunityVocabularySourceInput | readonly CommunityVocabularySourceInput[],
   on_progress?: ProgressListener,
-): VocabularyImportOperation {
+): VocabularyImportOperation<VocabularySyncResult> {
   const sources: readonly CommunityVocabularySourceInput[] = Array.isArray(source)
     ? source
     : [source];
   const controller = new AbortController();
   const { signal } = controller;
   let builder: ImportBuilder | null = null;
-  async function run(): Promise<void> {
+
+  async function run(): Promise<VocabularySyncResult> {
     if (!deps.database)
       throw new VocabularyImportError(
         "vocabulary_import_unavailable",
@@ -427,6 +489,39 @@ export function start_community_source_sync(
       const token = await deps.secrets.resolve_secret(VOCABULARY_TOKEN_REFERENCE);
       if (token.trim()) fetch_fn = with_hub_token(fetch_fn, token);
     }
+
+    on_progress?.({ phase: "checking" });
+    const files = new VocabularySourceFileRepository(deps.database);
+    const active = await new VocabularyPackageStore(
+      deps.database,
+      VOCABULARY_NAMESPACE,
+    ).find_active_or_confirmed();
+    const installed = active?.sources ?? [];
+    const checked = await Promise.all(
+      sources.map(async (entry) => {
+        const url = parse_source_url(entry);
+        const options = reading_options(entry);
+        const same_file = (held: VocabularySourceVersion): boolean =>
+          held.url === url.href && held.options === options;
+        const copy = await files.get(url.href);
+        const held = [...installed, ...(copy === null ? [] : [copy])].filter(same_file);
+        const latest = held.length > 0 ? await current_version(fetch_fn, url, signal) : null;
+        return { entry, url, options, latest };
+      }),
+    );
+    signal.throwIfAborted();
+    if (
+      installed.length === checked.length &&
+      checked.every(({ url, options, latest }, index) => {
+        const current = installed[index];
+        return (
+          current?.url === url.href && current.options === options && current.version === latest
+        );
+      })
+    ) {
+      return { status: "up_to_date" };
+    }
+
     builder = create_builder(
       deps.database,
       {
@@ -437,17 +532,28 @@ export function start_community_source_sync(
       },
       on_progress,
     );
-    for (const entry of sources) {
+    const versions: VocabularySourceVersion[] = [];
+    let unchanged = 0;
+    for (const { entry, url, options, latest } of checked) {
       signal.throwIfAborted();
-      if (!URL.canParse(entry.url) || new URL(entry.url).protocol !== "https:")
-        throw new VocabularyImportError(
-          "vocabulary_import_invalid_format",
-          "Community vocabulary sources require HTTPS",
-        );
-      const url = new URL(entry.url);
       try {
+        const copy = latest === null ? null : await files.get(url.href);
+        if (copy?.options === options && copy.version === latest) {
+          await append_stream(
+            builder,
+            new Blob([copy.gzip]).stream().pipeThrough(new DecompressionStream("gzip")),
+            "copy.jsonl",
+            { format_override: "jsonl" },
+            copy.byte_length,
+            signal,
+            on_progress,
+          );
+          versions.push({ url: url.href, options, version: copy.version });
+          unchanged += 1;
+          continue;
+        }
         on_progress?.({ phase: "reading", received_bytes: 0, total_bytes: 0 });
-        const response = await fetch_fn(url.href, { signal });
+        const response = await fetch_fn(url.href, { cache: "no-cache", signal });
         if (!response.ok || !response.body) {
           await response.body?.cancel();
           throw new VocabularyImportError(
@@ -463,6 +569,8 @@ export function start_community_source_sync(
             "Download: " + String(total) + " / " + String(MAX_REMOTE_SOURCE_BYTES) + " bytes",
           );
         }
+        const version = response_version(response);
+        const lines: Blob[] = [];
         await append_stream(
           builder,
           response.body,
@@ -476,14 +584,36 @@ export function start_community_source_sync(
           on_progress,
           entry.minimum_posts,
           MAX_REMOTE_SOURCE_BYTES,
+          version === null
+            ? undefined
+            : (records) => {
+                lines.push(new Blob(records.map((record) => JSON.stringify(record) + "\n")));
+              },
         );
+        if (version !== null) {
+          const downloaded = { url: url.href, options, version };
+          versions.push(downloaded);
+          // Without a copy, for example when storage is full, the file is downloaded again next time.
+          await save_source_copy(files, downloaded, lines).catch(() => undefined);
+        }
       } catch (error) {
         const failure = normalize_import_error(error);
         throw new VocabularyImportError(failure.code, entry.id + ": " + failure.message);
       }
     }
     signal.throwIfAborted();
-    await builder.finish();
+    await files.keep_only(
+      new Set([
+        ...checked.map(({ url }) => url.href),
+        ...COMMUNITY_VOCABULARY_SOURCES.flatMap((preset) => [
+          preset.url,
+          ...(preset.additional_urls ?? []),
+        ]),
+        ...(deps.remote?.sources ?? []).map((saved) => new URL(saved.url).href),
+      ]),
+    );
+    await builder.finish(versions.length === checked.length ? versions : undefined);
+    return { status: "updated", downloaded: checked.length - unchanged, unchanged };
   }
   return {
     cancel() {

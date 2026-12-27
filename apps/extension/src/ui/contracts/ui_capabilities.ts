@@ -391,7 +391,13 @@ export type VocabularyInstallProgressView =
   | { readonly phase: "verifying_package" }
   | { readonly phase: "installing" };
 
+/** `unchanged` counts files read from the copy on this device instead of being downloaded. */
+export type VocabularySyncResult =
+  | { readonly status: "up_to_date" }
+  | { readonly status: "updated"; readonly downloaded: number; readonly unchanged: number };
+
 export type VocabularyImportProgressView =
+  | { readonly phase: "checking" }
   | {
       readonly phase: "reading";
       readonly received_bytes: number;
@@ -453,7 +459,7 @@ export interface VocabularyCapability {
   sync_community_source(
     source: CommunityVocabularySourceInput | readonly CommunityVocabularySourceInput[],
     on_progress?: (progress: VocabularyImportProgressView) => void,
-  ): Promise<void>;
+  ): Promise<VocabularySyncResult>;
   import_csv_or_jsonl(
     file: Blob,
     mapping?: VocabularyColumnMapping,
