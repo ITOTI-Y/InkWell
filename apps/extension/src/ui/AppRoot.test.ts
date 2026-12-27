@@ -19,8 +19,10 @@ beforeAll(async () => {
     import("./shell/ContextInspector.vue"),
     import("./shell/InspectorSheet.vue"),
     import("./shell/MobileBottomNav.vue"),
+    import("./chat/ChatLayer.vue"),
+    import("./views/settings/SettingsView.vue"),
   ]);
-});
+}, 60_000);
 
 function mock_matches(dark_color_scheme: boolean): void {
   vi.spyOn(window, "matchMedia").mockImplementation(
