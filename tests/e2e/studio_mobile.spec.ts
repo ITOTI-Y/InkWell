@@ -65,6 +65,24 @@ for (const viewport of [MOBILE_SMALL, MOBILE_LARGE]) {
           .toBe(true);
       }
     });
+    test("tapping a checkbox or switch keeps the settings page in place", async ({ page }) => {
+      await navigate_to_route(page, "settings", "zh-CN");
+      const settings = page.getByTestId("settings-view");
+      const shell = settings.locator(".iw-split");
+
+      await settings.getByRole("tab", { name: "翻译" }).tap();
+      const source = page.getByTestId("community-vocab-source").nth(1);
+      await source.locator(".iw-check-label").tap();
+      await expect(source.getByRole("checkbox")).toBeChecked();
+      await expect(source).toBeInViewport();
+      expect(await shell.evaluate((el) => el.scrollTop)).toBe(0);
+
+      await settings.getByRole("tab", { name: "插图" }).tap();
+      const toggle = settings.locator(".iw-switch-row:visible").last();
+      await toggle.tap();
+      await expect(toggle).toBeInViewport();
+      expect(await shell.evaluate((el) => el.scrollTop)).toBe(0);
+    });
     test("archive and source headers retain readable lines", async ({ page }) => {
       await navigate_to_route(page, "settings", "zh-CN");
       const settings = page.getByTestId("settings-view");

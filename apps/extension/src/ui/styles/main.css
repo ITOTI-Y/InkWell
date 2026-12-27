@@ -987,6 +987,7 @@
   }
 
   .iw-rail {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -1035,6 +1036,7 @@
   }
 
   .iw-rail-body {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -1143,6 +1145,8 @@
   }
 
   .iw-main {
+    /* Without this, focusing a control's hidden input scrolls the clipped page shell and blanks the page. */
+    position: relative;
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -1971,6 +1975,7 @@
 
   /* Ark UI Switch */
   .iw-switch-row {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2029,6 +2034,8 @@
 
   /* Ark UI Checkbox */
   .iw-check-row {
+    /* Without this, focusing a control's hidden input scrolls the clipped page shell and blanks the page. */
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 9px;
@@ -2902,6 +2909,7 @@
   }
 
   .iw-gallery-canvas {
+    position: relative;
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -2962,6 +2970,7 @@
   }
 
   .iw-inspector-body {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -3114,6 +3123,7 @@
   }
 
   .iw-dialog-body {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -3142,6 +3152,7 @@
   }
 
   .iw-popover-content {
+    position: relative;
     min-width: 200px;
     max-width: min(400px, calc(100vw - 24px));
     max-height: 60dvh;
