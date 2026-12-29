@@ -15,7 +15,7 @@ import {
 
 // Publishes the verified build into apps/extension/public/vocabulary/baseline, or under --check
 // rebuilds into a scratch directory and byte-compares every manifest/shard against the committed
-// output (the CI gate). Never hand-edit generated shards; re-run this script.
+// output (`pnpm check:baseline`). Never hand-edit generated shards; re-run this script.
 //
 // The baseline is the top 50,000 records by popularity of
 // data/vocabulary/raw_vocabulary_tags_public.jsonl and carries zh translations (see

@@ -18,7 +18,7 @@ env:
   MIN_POST_COUNT: "10"
   # Without the secret the run only reports; nothing is read from or written to the dataset.
   HAS_HF_TOKEN: ${{ secrets.HF_TOKEN != '' }}
-  DANBOORU_USER_AGENT: tavern-canvas-vocabulary-refresh/1.0 (+https://github.com/ITOTI-Y/tavern-canvas)
+  DANBOORU_USER_AGENT: tavern-canvas-vocabulary-refresh/1.0 (+https://github.com/ITOTI-Y/InkWell)
 
 jobs:
   refresh:
@@ -44,7 +44,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
 
       - name: Download the published data
         if: env.HAS_HF_TOKEN == 'true'
@@ -113,7 +115,7 @@ jobs:
           fi
 
       - name: Keep the refresh results
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: vocabulary-refresh
           path: |

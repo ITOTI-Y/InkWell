@@ -142,9 +142,21 @@ pnpm test:e2e         # Playwright end to end tests
 
 `pnpm check` runs `pnpm build`, which rewrites `dist/`. Commit that change with the rest.
 
+Tests run locally; no GitHub workflow repeats them. Before pushing to `main`, run the whole gate,
+which adds the end to end tests, the release archive audit and the comparison of the committed
+`dist/` with the build:
+
+```bash
+pnpm exec playwright install --with-deps --only-shell chromium # once per Playwright version
+pnpm verify:release
+```
+
 The Studio visual tests compare against the `*-linux.png` baselines in
-`tests/e2e/studio_visual.spec.ts-snapshots/`, rendered on the GitHub Ubuntu runner that CI uses.
-After a change to the Studio's look, run the **Visual snapshots** workflow from the Actions tab,
-download its `studio-visual-snapshots` artifact into that directory, and commit the images.
-Snapshots rendered on Windows or under WSL differ from the runner's in font rendering and are not
-committed.
+`tests/e2e/studio_visual.spec.ts-snapshots/`, rendered on Ubuntu with Playwright's own Chromium and
+Noto Sans CJK SC as the Chinese font. Another browser or Chinese font renders the text differently
+and fails them. After a change to the Studio's look, render them again, look at the changed images
+and commit them:
+
+```bash
+pnpm test:e2e:playwright tests/e2e/studio_visual.spec.ts --project=studio --update-snapshots
+```

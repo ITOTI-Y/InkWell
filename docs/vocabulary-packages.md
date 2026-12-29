@@ -314,8 +314,9 @@ Regenerating the bundled baseline:
 
 ```bash
 pnpm --filter @tavern-canvas/vocabulary-builder generate-baseline
-pnpm exec tsx tools/vocabulary_builder/scripts/generate_baseline.ts --check
+pnpm check:baseline
 ```
 
 The `--check` mode rebuilds into a temporary directory and byte compares every file against the
-committed baseline. CI runs it, so a hand edited or stale shard fails the build.
+committed baseline. `pnpm verify:release` runs it, so a hand edited or stale shard fails the release
+gate.
