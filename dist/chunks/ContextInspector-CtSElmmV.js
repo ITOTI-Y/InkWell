@@ -16,7 +16,7 @@ var v = ["aria-label"], y = [
 	},
 	emits: ["resize", "close"],
 	setup(e, { emit: F }) {
-		let I = n(() => import("./ImageMetadataInspector-BHvSWt2j.js").then((e) => e.n)), L = e, R = F, { t: z } = c(), B = u(!1), V = g(), H = V === void 0 ? null : _(V), U = l(() => {
+		let I = n(() => import("./ImageMetadataInspector-CgV_mzME.js").then((e) => e.n)), L = e, R = F, { t: z } = c(), B = u(!1), V = g(), H = V === void 0 ? null : _(V), U = l(() => {
 			let e = L.selection?.record_id;
 			return e === void 0 || H === null ? null : H.records.find((t) => t.id === e) ?? null;
 		}), W = l(() => L.selection ? z("common.inspector.selection.kind_gallery_record") : null), G = l(() => L.selection?.record_id ?? null), K = l(() => ({ "--iw-inspector-w": `${String(q(L.width))}px` }));

@@ -2175,7 +2175,7 @@ var Yi = /* @__PURE__ */ we({
 		opening: {}
 	},
 	setup(e) {
-		let t = e, n = je(() => import("./chunks/ChatLayer-BGtALGVO.js")), r = je(() => import("./chunks/StudioShell-BAr-I2zo.js")), { t: i } = Re(), a = Xe() ?? Ye();
+		let t = e, n = je(() => import("./chunks/ChatLayer-BGtALGVO.js")), r = je(() => import("./chunks/StudioShell-DywI2Nn3.js")), { t: i } = Re(), a = Xe() ?? Ye();
 		Qe(a);
 		let o = ft(a), s = nt(a), c = dt(a), l = $e(a), u = et(a), d = ct(a), f = rt(a), p = Ki();
 		function m() {

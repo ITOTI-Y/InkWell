@@ -14,7 +14,7 @@ var C = ["aria-label"], w = { class: "iw-inspector-head" }, T = { class: "iw-car
 	},
 	emits: ["update:open"],
 	setup(e, { emit: I }) {
-		let L = r(() => import("./ImageMetadataInspector-BHvSWt2j.js").then((e) => e.n)), R = e, z = I, { t: B } = f(), V = S(), H = y(), U = H === void 0 ? null : b(H), W = m(() => {
+		let L = r(() => import("./ImageMetadataInspector-CgV_mzME.js").then((e) => e.n)), R = e, z = I, { t: B } = f(), V = S(), H = y(), U = H === void 0 ? null : b(H), W = m(() => {
 			let e = R.selection?.record_id;
 			return e === void 0 || U === null ? null : U.records.find((t) => t.id === e) ?? null;
 		});

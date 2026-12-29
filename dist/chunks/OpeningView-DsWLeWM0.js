@@ -22,7 +22,7 @@ import { t as Ne } from "./keyboard-CvwNYkWK.js";
 import { t as Pe } from "./AppSwitch-CrrTNKDw.js";
 import { t as G } from "./AppCollapsible-DgRnKPdX.js";
 import { t as Fe } from "./ConfirmDialog-Bffoph4W.js";
-import { t as Ie } from "./clipboard-BJyuV5K_.js";
+import { t as Ie } from "./clipboard-fwfIs86X.js";
 import { n as Le, t as K } from "./SectionCard-DJAloEzJ.js";
 import { t as Re } from "./SplitWorkspace-fT_evnrd.js";
 //#region ../../node_modules/.pnpm/lucide-vue-next@1.0.0_vue@3.5.40_typescript@6.0.3_/node_modules/lucide-vue-next/dist/esm/icons/arrow-left.js

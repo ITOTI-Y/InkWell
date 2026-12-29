@@ -10,7 +10,7 @@ import { n as he } from "./AppTooltip-DC7LdgfF.js";
 import { n as w, r as ge } from "./provider_labels-CH-Mlgdn.js";
 import { t as _e } from "./zoom-in-0GJXCsoI.js";
 import { t as ve } from "./creation_port-CiZWBydV.js";
-import { t as ye } from "./clipboard-BJyuV5K_.js";
+import { t as ye } from "./clipboard-fwfIs86X.js";
 //#region ../../node_modules/.pnpm/lucide-vue-next@1.0.0_vue@3.5.40_typescript@6.0.3_/node_modules/lucide-vue-next/dist/esm/icons/external-link.js
 var be = h("external-link", [
 	["path", {

@@ -124,7 +124,7 @@ var G = b("feather", [
 		controller: {}
 	},
 	setup(e) {
-		let t = c(() => import("./GalleryView-DMebMaPK.js")), n = c(() => import("./SettingsView-B_nLNunK.js")), i = c(() => import("./AssetsView-BFNr80D_.js")), a = c(() => import("./CreateView-CXb9A-3U.js")), o = c(() => import("./OpeningView-DQaZZ1WS.js"));
+		let t = c(() => import("./GalleryView-DW7wBCcz.js")), n = c(() => import("./SettingsView-DpmE6HAU.js")), i = c(() => import("./AssetsView-jcXD-wTc.js")), a = c(() => import("./CreateView-CXb9A-3U.js")), o = c(() => import("./OpeningView-DsWLeWM0.js"));
 		return (s, c) => e.state.route === "gallery" ? (r(), h(d(t), {
 			key: 0,
 			state: e.state,
@@ -473,7 +473,7 @@ var G = b("feather", [
 		"close"
 	],
 	setup(e, { emit: t }) {
-		let a = c(() => import("./ContextInspector-D13E-2j1.js")), o = c(() => import("./InspectorSheet-DRzqT6Q9.js")), s = c(() => import("./MobileBottomNav-CooIFbYY.js")), f = e, m = t, { t: v } = _(), b = U(f.viewport), S = E(), T = S === void 0 ? null : O(S), k = S === void 0 ? null : D(S), A = n(ee, !1);
+		let a = c(() => import("./ContextInspector-CtSElmmV.js")), o = c(() => import("./InspectorSheet-BTycO57q.js")), s = c(() => import("./MobileBottomNav-CooIFbYY.js")), f = e, m = t, { t: v } = _(), b = U(f.viewport), S = E(), T = S === void 0 ? null : O(S), k = S === void 0 ? null : D(S), A = n(ee, !1);
 		i(ne, !0);
 		let j = null;
 		i(W, (e) => (j = e, () => {

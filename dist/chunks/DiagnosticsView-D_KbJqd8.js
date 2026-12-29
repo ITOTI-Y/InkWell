@@ -6,7 +6,7 @@ import { i as re, n as O, p as k, t as A } from "./StateSurface-BBic8gqj.js";
 import { n as j, t as M } from "./download-D3PJU17w.js";
 import { n as N, t as P } from "./AppButton-9DvIzQbJ.js";
 import { n as ie, r as ae } from "./provider_labels-CH-Mlgdn.js";
-import { t as oe } from "./clipboard-BJyuV5K_.js";
+import { t as oe } from "./clipboard-fwfIs86X.js";
 import { n as se, t as F } from "./SectionCard-DJAloEzJ.js";
 //#region src/host/host_adapter.ts
 var ce = [

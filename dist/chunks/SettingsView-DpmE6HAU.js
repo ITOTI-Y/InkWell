@@ -5534,7 +5534,7 @@ var ja = { class: "flex flex-col gap-2.5 rounded-xl border border-[var(--iw-hair
 		controller: {}
 	},
 	setup(e) {
-		let t = x(() => import("./DiagnosticsView-Cl-BgqIs.js")), n = e, { t: r } = ne(), i = ce(), a = i === void 0 ? null : le(i), o = i === void 0 ? null : G(i), s = i === void 0 ? null : V(i), c = [
+		let t = x(() => import("./DiagnosticsView-D_KbJqd8.js")), n = e, { t: r } = ne(), i = ce(), a = i === void 0 ? null : le(i), o = i === void 0 ? null : G(i), s = i === void 0 ? null : V(i), c = [
 			"illustration",
 			"providers",
 			"translation",
