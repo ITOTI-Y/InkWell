@@ -274,6 +274,46 @@ describe("fetch_danbooru_tags", () => {
     expect(waits).toEqual([5_000]);
   });
 
+  it("waits out a failed connection and a response cut off midway", async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    const fetch_impl: FetchLike = () => {
+      calls += 1;
+      if (calls === 1) {
+        return Promise.reject(new TypeError("fetch failed"));
+      }
+      if (calls === 2) {
+        return Promise.resolve({
+          ...json_response([]),
+          json: () => Promise.reject(new TypeError("terminated")),
+        });
+      }
+      return Promise.resolve(json_response([{ id: 1, name: "cat", post_count: 20, category: 0 }]));
+    };
+    const generator = fetch_danbooru_tags({
+      user_agent: "test-bot/1.0",
+      fetch_impl,
+      delay_fn: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+    });
+
+    const page = await generator.next();
+    expect(page.value).toEqual([expect.objectContaining({ name: "cat" })]);
+    expect(waits).toEqual([5_000, 15_000]);
+  });
+
+  it("reports the connection error once it outlasts every retry", async () => {
+    const generator = fetch_danbooru_tags({
+      user_agent: "test-bot/1.0",
+      fetch_impl: () => Promise.reject(new TypeError("fetch failed")),
+      delay_fn: () => Promise.resolve(),
+    });
+
+    await expect(generator.next()).rejects.toThrow("fetch failed");
+  });
+
   it("throws DanbooruApiError once a rate limit outlasts every retry", async () => {
     const fetch_impl: FetchLike = () =>
       Promise.resolve(json_response({ error: "rate limited" }, false, 429));

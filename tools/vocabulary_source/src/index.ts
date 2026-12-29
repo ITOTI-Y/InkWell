@@ -236,6 +236,9 @@ if (entry_path !== undefined && resolve(entry_path) === fileURLToPath(import.met
     await run_cli(process.argv.slice(2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
+    if (error instanceof Error && error.cause !== undefined) {
+      console.error(error.cause);
+    }
     process.exitCode = 1;
   }
 }

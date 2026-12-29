@@ -87,7 +87,7 @@ function resolve_options(options: DanbooruClientOptions): ResolvedClientOptions 
   };
 }
 
-/** Rate limiting and transient server errors are waited out; other failures stop the crawl. */
+/** Rate limiting, transient server errors and dropped connections are waited out; other failures stop the crawl. */
 const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([429, 500, 502, 503, 504]);
 const RETRY_BACKOFF_MS: readonly number[] = [5_000, 15_000, 30_000, 60_000, 120_000];
 
@@ -101,25 +101,29 @@ async function fetch_json(
     url.searchParams.set(key, value);
   }
 
-  let response = await resolved.fetch_impl(url.toString(), {
-    headers: { "User-Agent": resolved.user_agent, Accept: "application/json" },
-  });
-  for (const backoff_ms of RETRY_BACKOFF_MS) {
-    if (response.ok || !RETRYABLE_STATUSES.has(response.status)) {
-      break;
+  for (let attempt = 0; ; attempt += 1) {
+    const backoff_ms = RETRY_BACKOFF_MS[attempt];
+    try {
+      const response = await resolved.fetch_impl(url.toString(), {
+        headers: { "User-Agent": resolved.user_agent, Accept: "application/json" },
+      });
+      if (response.ok) {
+        return await response.json();
+      }
+      if (backoff_ms === undefined || !RETRYABLE_STATUSES.has(response.status)) {
+        throw new DanbooruApiError(
+          `Danbooru API request to ${url.toString()} failed: ${String(response.status)} ${response.statusText}`,
+          response.status,
+        );
+      }
+    } catch (error) {
+      // `fetch` rejects with a TypeError when the connection fails, also while the body is read.
+      if (backoff_ms === undefined || !(error instanceof TypeError)) {
+        throw error;
+      }
     }
     await resolved.delay_fn(backoff_ms);
-    response = await resolved.fetch_impl(url.toString(), {
-      headers: { "User-Agent": resolved.user_agent, Accept: "application/json" },
-    });
   }
-  if (!response.ok) {
-    throw new DanbooruApiError(
-      `Danbooru API request to ${url.toString()} failed: ${String(response.status)} ${response.statusText}`,
-      response.status,
-    );
-  }
-  return response.json();
 }
 
 /**
